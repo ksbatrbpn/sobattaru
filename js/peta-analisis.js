@@ -91,8 +91,12 @@
     '.pa-lbl{background:none;border:0}.pa-lbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:#ffe600;font:700 11px/1.15 Arial,sans-serif;white-space:nowrap;text-align:center;-webkit-text-stroke:2.4px rgba(0,0,0,.55);paint-order:stroke fill;pointer-events:none}'+
     '.pa-legend i.ln{height:0;border-top:2px solid;width:18px;vertical-align:3px}'+
     '.pa-ta-sm{min-height:86px!important}'+
-    '#petaAnalisisModal.pa-cutting .pt-badge{display:none}.pa-cutbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #f3d39a;font-size:11.5px;color:#1d2b29}.pa-cutbar span{width:100%;text-align:center;font-weight:700}.pa-cutbar button{padding:5px 9px;border:1px solid #c9dad5;border-radius:7px;background:#fff;color:#0b4f44;font-size:11.5px;font-weight:800;cursor:pointer}.pa-cutbar button.primary{background:#b42318;border-color:#b42318;color:#fff}.pa-cutbar button:disabled{opacity:.45;cursor:default}'+
+    '#petaAnalisisModal.pa-cutting .pt-badge{display:none}.pa-cutbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #f3d39a;font-size:11.5px;color:#1d2b29}.pa-cutbar #paCutMsg{text-align:center;font-weight:700}.pa-cutbar #paCutMsg.ok{color:#11683f}.pa-cutbar #paCutMsg.err{color:#b42318}.pa-cutbar button{padding:5px 9px;border:1px solid #c9dad5;border-radius:7px;background:#fff;color:#0b4f44;font-size:11.5px;font-weight:800;cursor:pointer}.pa-cutbar button.primary{background:#b42318;border-color:#b42318;color:#fff}.pa-cutbar button:disabled{opacity:.45;cursor:default}'+
     '#petaAnalisisModal.pa-cutting .pt-map{cursor:crosshair}#petaAnalisisModal.pa-cutting .pa-later{display:none}#petaAnalisisModal:not(.pa-cutting) .pa-cut-only{display:none}#petaAnalisisModal.pa-cutting .pa-done-only{display:none}'+
+    '.pa-modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #c9dad5;border-radius:8px;overflow:hidden}.pa-cutbar .pa-modes button{border:0;border-radius:0;padding:6px 4px;font-size:11px}.pa-cutbar .pa-modes button.on{background:#0b4f44;color:#fff}'+
+    '.pa-cutopt{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.pa-cutopt label{display:flex;flex-direction:column;gap:2px;flex:1 1 120px;margin:0!important;font-size:10.5px;font-weight:700;color:#41544f}.pa-cutopt input,.pa-cutopt select{padding:5px 6px;border:1px solid #c9d8d4;border-radius:6px;font:inherit;font-size:12px;font-weight:400}.pa-cutopt[hidden]{display:none}'+
+    '.pa-cutbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}'+
+    '.pa-kav small{display:block;color:#5b6e69;font-size:10px;font-weight:400}.pa-kav small.off{color:#b42318}'+
     '.pa-step{display:flex;gap:8px;align-items:flex-start;margin:0 0 9px;padding:8px 10px;border-radius:9px;background:#fff7e6;border:1px solid #f3d39a;font-size:12px;line-height:1.45;color:#5c3b00}.pa-step b{color:#7a4a00}'+
     '.pa-next{display:flex;width:100%;justify-content:center;margin-top:10px}'+
     'body.pa-open .field-explorer-toggle{visibility:hidden}'+
@@ -107,13 +111,19 @@
       '<div class="pt-body">'+
         '<div class="pt-preview">'+
           '<div class="pt-frame-wrap" id="paFrameWrap"><div class="pt-frame" id="paFrame"><div id="paMap" class="pt-map"></div><div class="pt-badge" id="paBadge">Skala 1 : 1.500</div><div class="pt-zoom"><button type="button" data-pa-zoom="1" aria-label="Perbesar (skala lebih detail)">+</button><button type="button" data-pa-zoom="-1" aria-label="Perkecil">−</button></div></div></div>'+
-          '<div class="pa-cutbar pa-cut-only" id="paCutBar"><span id="paCutMsg">Ketuk peta untuk membuat garis potong yang melintasi bidang.</span><button type="button" id="paCutUndoPt">Hapus titik</button><button type="button" class="primary" id="paCutDo"><i class="fas fa-cut" aria-hidden="true"></i> Potong</button><button type="button" id="paCutUndo">Urungkan potongan</button></div>'+
+          '<div class="pa-cutbar pa-cut-only" id="paCutBar">'+
+            '<div class="pa-modes"><button type="button" class="on" data-pa-cutmode="free">Potong bebas</button><button type="button" data-pa-cutmode="target">Luas target</button><button type="button" data-pa-cutmode="strip">Jalan/sungai</button></div>'+
+            '<div class="pa-cutopt" id="paOptTarget" hidden><label>Luas target (m²)<input id="paTarget" inputmode="decimal" placeholder="mis. 2000"></label><label>Cara menyesuaikan<select id="paTgtMethod"><option value="geser">Geser garis sejajar</option><option value="putar">Putar pada titik awal</option></select></label><button type="button" id="paTgtSwap" title="Luas target dihitung untuk bagian di sisi lain garis">Tukar sisi</button></div>'+
+            '<div class="pa-cutopt" id="paOptStrip" hidden><label>Jenis<select id="paStripType"><option value="jalan">Jalan</option><option value="sungai">Sungai</option></select></label><label>Lebar (m)<input id="paStripW" value="6" inputmode="decimal"></label></div>'+
+            '<span id="paCutMsg">Ketuk peta untuk membuat garis potong yang melintasi bidang.</span>'+
+            '<div class="pa-cutbtns"><button type="button" id="paCutUndoPt">Hapus titik</button><button type="button" class="primary" id="paCutDo"><i class="fas fa-cut" aria-hidden="true"></i> <span id="paCutDoTxt">Potong</span></button><button type="button" id="paCutUndo">Urungkan potongan</button></div>'+
+          '</div>'+
           '<div class="pt-legend pa-legend" id="paLegend"></div>'+
           '<p class="pt-hint" id="paHint">Garis merah: kavling (tersedia). Arsir biru: bagian kavling yang tidak tersedia.</p>'+
         '</div>'+
         '<div class="pt-form">'+
           '<section class="pt-sec"><h3><i class="fas fa-th-large" aria-hidden="true"></i>Pecah bidang</h3>'+
-            '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong yang melintasi bidang, lalu tekan <b>Potong</b>. Ulangi sampai semua kavling terbentuk, atau gunakan <b>Bagi otomatis</b>. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
+            '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong, lalu tekan <b>Potong</b>. Dengan <b>Luas target</b>, gambar garis kira-kira sesuai sketsa dan isi luas yang diinginkan: sistem menggeser (atau memutar) garis sampai luasnya pas. Dengan <b>Jalan/sungai</b>, gambar as jalan atau sungai dan isi lebarnya. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
             '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pa-src="sel">Bidang terpilih</button><button type="button" data-pa-src="file">Unggah rencana kavling</button></div>'+
             '<div id="paSrcNib" hidden><label>Ganti bidang dari poligon sedesa (NIB)<input id="paNibPick" list="paNibList" autocomplete="off" placeholder="Ketik atau pilih NIB…"></label><datalist id="paNibList"></datalist></div>'+
             '<div id="paSrcFile" hidden><div class="pt-actions"><button type="button" class="pt-mini primary" id="paFilePick"><i class="fas fa-upload" aria-hidden="true"></i>Unggah SHP (.zip) / KML / GeoJSON</button></div><p class="pt-note" style="margin:0 0 6px">Satu poligon untuk satu kavling. Bila berkas hanya berisi satu bidang, gunakan "Bagi otomatis" di bawah.</p></div>'+
@@ -163,7 +173,7 @@
   $('paScale').innerHTML='<option value="auto">Otomatis</option>'+SCALES.map(function(s){return '<option value="'+s+'">1 : '+s.toLocaleString('id-ID')+'</option>';}).join('');
   var fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.zip,.kml,.geojson,.json';fileInput.hidden=true;document.body.appendChild(fileInput);
 
-  var st={open:false,step:'cut',hist:[],cutPts:[],src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:''};
+  var st={open:false,step:'cut',hist:[],cutPts:[],cutMode:'free',tgtSide:1,tgt:null,src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:''};
 
   /* ---------- Sumber bidang ---------- */
   function polysOf(gj){
@@ -184,7 +194,7 @@
     return up.length&&up.length<=200?up:[];
   }
   function kavFrom(list){
-    return list.map(function(f,i){var p=f.properties||{},j=/jalan|fasum|fasilitas/i.test(String(p.JENIS||p.Jenis||p.jenis||p.KETERANGAN||p.Keterangan||p.Nama||p.NAMA||''))?'jalan':'kavling';return {f:{type:'Feature',properties:{},geometry:f.geometry},no:i+1,jenis:j,status:'auto',hit:null,hitArea:0,factors:[]};});
+    return list.map(function(f,i){var p=f.properties||{},jt=String(p.JENIS||p.Jenis||p.jenis||p.KETERANGAN||p.Keterangan||p.Nama||p.NAMA||''),j=/sungai|saluran/i.test(jt)?'sungai':/jalan|fasum|fasilitas/i.test(jt)?'jalan':'kavling';return {f:{type:'Feature',properties:{},geometry:f.geometry},no:i+1,jenis:j,status:'auto',hit:null,hitArea:0,factors:[]};});
   }
   function setOrigin(list,label,nib){
     st.origin={list:list.map(function(f){return {type:'Feature',properties:{},geometry:f.geometry};}),label:label};
@@ -280,27 +290,87 @@
   function unsplit(){if(!st.origin)return;pushHist();st.kav=kavFrom(st.origin.list);st.edited={};analyse();}
 
   /* ---------- Potong manual (pecah bidang) ---------- */
-  function pushHist(){st.hist.push(st.kav.map(function(k){return {f:k.f,jenis:k.jenis,status:k.status};}));if(st.hist.length>40)st.hist.shift();}
-  function undoCut(){var h=st.hist.pop();if(!h)return;st.kav=h.map(function(x){var k=kavFrom([x.f])[0];k.jenis=x.jenis;k.status=x.status;return k;});st.cutPts=[];analyse();}
+  function pushHist(){st.hist.push(st.kav.map(function(k){return {f:k.f,jenis:k.jenis,status:k.status,target:k.target};}));if(st.hist.length>40)st.hist.shift();}
+  function undoCut(){var h=st.hist.pop();if(!h)return;st.kav=h.map(function(x){var k=kavFrom([x.f])[0];k.jenis=x.jenis;k.status=x.status;k.target=x.target;return k;});st.cutPts=[];analyse();}
+  function frameAt(lat){return {kx:111320*Math.cos(lat*Math.PI/180),ky:110574};}
+  function numIn(id){var v=String($(id).value||'').replace(/\s/g,'');if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return Number(v);}
+  // Garis yang diketuk dengan ujung diperpanjang, agar titik yang sedikit di dalam batas tetap memotong habis.
+  function cutCoords(extra){
+    var f=frameAt(st.cutPts[0].lat),co=st.cutPts.map(function(p){return [p.lng,p.lat];});
+    function ext(a,b){var dx=(a[0]-b[0])*f.kx,dy=(a[1]-b[1])*f.ky,d=Math.hypot(dx,dy)||1;return [a[0]+dx/d*extra/f.kx,a[1]+dy/d*extra/f.ky];}
+    co[0]=ext(co[0],co[1]);co[co.length-1]=ext(co[co.length-1],co[co.length-2]);
+    return co;
+  }
+  function stripGeom(){
+    var w=numIn('paStripW');if(!(w>0&&w<200))return null;
+    try{return turf.buffer(turf.lineString(cutCoords(w+3)),w/2,{units:'meters'});}catch(_e){return null;}
+  }
+  /* Potong berdasarkan luas target: garis sketsa digeser sejajar (atau diputar pada titik awal) dengan
+     pencarian biner sampai bagian di satu sisi garis seluas target. Sisa bidang menjadi bagian lain. */
+  function solveTarget(){
+    var T=numIn('paTarget');if(!(T>0))return {err:'Isi luas target (m²).'};
+    var co=st.cutPts.map(function(p){return [p.lng,p.lat];}),line=turf.lineString(co),k=null;
+    var mid=turf.midpoint(turf.point(co[0]),turf.point(co[co.length-1]));
+    st.kav.some(function(x){try{if(turf.booleanPointInPolygon(mid,x.f)){k=x;return true;}}catch(_e){}return false;});
+    if(!k)st.kav.some(function(x){try{if(turf.booleanIntersects(x.f,line)){k=x;return true;}}catch(_e){}return false;});
+    if(!k)return {err:'Gambar garis di atas bagian yang akan dipotong.'};
+    if(T>=k.area-0.5)return {err:'Luas target harus lebih kecil dari luas bagian ini ('+num(k.area)+' m²).'};
+    var o=co[0],f=frameAt(o[1]),putar=$('paTgtMethod').value==='putar';
+    function xy(p){return [(p[0]-o[0])*f.kx,(p[1]-o[1])*f.ky];}
+    function ll(p){return [p[0]/f.kx+o[0],p[1]/f.ky+o[1]];}
+    var P=co.map(xy),bb=turf.bbox(k.f),D=Math.hypot((bb[2]-bb[0])*f.kx,(bb[3]-bb[1])*f.ky)*2+50;
+    var z0=P[P.length-1],l0=Math.hypot(z0[0],z0[1])||1,n0=[-z0[1]/l0*st.tgtSide,z0[0]/l0*st.tgtSide];
+    // Setengah bidang di satu sisi garis (garis diperpanjang D di kedua ujung).
+    function half(Q){
+      var a=Q[0],z=Q[Q.length-1],qu=[z[0]-a[0],z[1]-a[1]],ql=Math.hypot(qu[0],qu[1])||1;qu=[qu[0]/ql,qu[1]/ql];
+      var qn=[-qu[1]*st.tgtSide,qu[0]*st.tgtSide],s0=[a[0]-qu[0]*D,a[1]-qu[1]*D],e=[z[0]+qu[0]*D,z[1]+qu[1]*D];
+      var ring=[s0].concat(Q).concat([e,[e[0]+qn[0]*D*2,e[1]+qn[1]*D*2],[s0[0]+qn[0]*D*2,s0[1]+qn[1]*D*2],s0]);
+      return turf.polygon([ring.map(ll)]);
+    }
+    function shape(t){
+      if(putar){var c=Math.cos(t),sn=Math.sin(t);return P.map(function(p){return [p[0]*c-p[1]*sn,p[0]*sn+p[1]*c];});}
+      return P.map(function(p){return [p[0]+n0[0]*t,p[1]+n0[1]*t];});
+    }
+    function area(t){try{var x=turf.intersect(k.f,half(shape(t)));return x?areaOf(x):0;}catch(_e){return NaN;}}
+    var lo=putar?-Math.PI/2+0.02:-D,hi=putar?Math.PI/2-0.02:D,alo=area(lo),ahi=area(hi);
+    if(!isFinite(alo)||!isFinite(ahi)||(T-alo)*(T-ahi)>0)return {err:'Luas target tidak tercapai dengan '+(putar?'memutar garis pada titik awal. Pindahkan titik awal atau pakai Geser garis sejajar.':'menggeser garis.')};
+    var dec=alo>ahi;
+    for(var i=0;i<60;i++){var m=(lo+hi)/2,am=area(m);if(!isFinite(am))break;if((am>T)===dec)lo=m;else hi=m;if(Math.abs(am-T)<0.02)break;}
+    var t=(lo+hi)/2,hp=half(shape(t)),piece=null,rest=null;
+    try{piece=turf.intersect(k.f,hp);rest=turf.difference(k.f,hp);}catch(_e){}
+    if(!piece||!rest)return {err:'Bidang tidak dapat dipotong pada posisi ini.'};
+    return {k:k,piece:piece,rest:rest,area:areaOf(piece),target:T,line:shape(t).map(ll)};
+  }
+  var tgtTimer=null;
   function drawCut(){
     if(!st.map)return;if(!st.cutLayer)st.cutLayer=L.layerGroup().addTo(st.map);
-    st.cutLayer.clearLayers();
-    var pts=st.cutPts;
+    st.cutLayer.clearLayers();clearTimeout(tgtTimer);
+    var pts=st.cutPts,mode=st.cutMode,msg=$('paCutMsg'),sungai=$('paStripType').value==='sungai';msg.className='';
+    if(mode==='strip'&&pts.length>1){var sg=stripGeom();if(sg)L.geoJSON(sg,{interactive:false,style:{color:sungai?'#0aa7b5':'#b42318',weight:1.5,fillColor:sungai?'#18d6e0':'#ff8a80',fillOpacity:.45}}).addTo(st.cutLayer);}
     if(pts.length>1)L.polyline(pts,{color:'#ffffff',weight:5,opacity:.9,interactive:false}).addTo(st.cutLayer);
     if(pts.length>1)L.polyline(pts,{color:'#b42318',weight:2.5,dashArray:'6 4',interactive:false}).addTo(st.cutLayer);
     pts.forEach(function(p){L.circleMarker(p,{radius:4,color:'#fff',weight:1.5,fillColor:'#b42318',fillOpacity:1,interactive:false}).addTo(st.cutLayer);});
     var b=function(id,on){var e=$(id);if(e)e.disabled=!on;};
     b('paCutUndoPt',pts.length>0);b('paCutDo',pts.length>1);b('paCutUndo',st.hist.length>0);
-    $('paCutMsg').textContent=pts.length<2?'Ketuk peta untuk membuat garis potong yang melintasi bidang.':'Tambah titik bila garis perlu berbelok, lalu tekan Potong.';
+    $('paCutDoTxt').textContent=mode==='strip'?'Terapkan':'Potong';
+    st.tgt=null;
+    if(pts.length<2){msg.textContent=mode==='strip'?'Ketuk titik-titik di sepanjang as jalan/sungai.':mode==='target'?'Gambar garis potong kira-kira sesuai sketsa, lalu isi luas target.':'Ketuk peta untuk membuat garis potong yang melintasi bidang.';return;}
+    if(mode==='free'){msg.textContent='Tambah titik bila garis perlu berbelok, lalu tekan Potong.';return;}
+    if(mode==='strip'){var okw=!!stripGeom();msg.textContent=okw?'Pratinjau '+(sungai?'sungai':'jalan')+' selebar '+numIn('paStripW')+' m. Tekan Terapkan.':'Isi lebar (m).';b('paCutDo',okw);return;}
+    b('paCutDo',false);msg.textContent='Menghitung posisi garis…';
+    tgtTimer=setTimeout(function(){
+      var r=solveTarget();st.tgt=r.err?null:r;
+      if(r.err){msg.textContent=r.err;msg.className='err';return;}
+      L.geoJSON(r.piece,{interactive:false,style:{color:'#11683f',weight:2,fillColor:'#2ecc71',fillOpacity:.45}}).addTo(st.cutLayer);
+      L.polyline(r.line.map(function(p){return [p[1],p[0]];}),{color:'#11683f',weight:3,interactive:false}).addTo(st.cutLayer);
+      msg.textContent='Bagian hijau: '+num(r.area)+' m² (target '+num(r.target)+' m²). Tekan Potong, atau Tukar sisi.';msg.className='ok';b('paCutDo',true);
+    },120);
   }
   function performCut(){
     if(st.cutPts.length<2)return;
-    var c=st.cutPts[0],kx=111320*Math.cos(c.lat*Math.PI/180),ky=110574;
-    var co=st.cutPts.map(function(p){return [p.lng,p.lat];});
-    // Ujung garis diperpanjang 3 m agar titik yang diketuk sedikit di dalam batas tetap memotong habis.
-    function ext(a,b){var dx=(a[0]-b[0])*kx,dy=(a[1]-b[1])*ky,d=Math.hypot(dx,dy)||1;return [a[0]+dx/d*3/kx,a[1]+dy/d*3/ky];}
-    co[0]=ext(co[0],co[1]);co[co.length-1]=ext(co[co.length-1],co[co.length-2]);
-    var line=turf.lineString(co),blade;
+    if(st.cutMode==='target')return commitTarget();
+    if(st.cutMode==='strip')return commitStrip();
+    var line=turf.lineString(cutCoords(3)),blade;
     try{blade=turf.buffer(line,0.01,{units:'meters'});}catch(_e){toast('Garis potong tidak valid.',3000);return;}
     var out=[],changed=0;
     st.kav.forEach(function(k){
@@ -314,6 +384,40 @@
     if(!changed){toast('Garis potong harus melintasi bidang dari sisi ke sisi.',3500);return;}
     pushHist();st.kav=out;st.cutPts=[];st.edited={};analyse();
     toast('Bidang dipotong. Sekarang ada '+st.kav.length+' bagian.',2500);
+  }
+  function commitTarget(){
+    var r=st.tgt||solveTarget();if(r.err||!r.k){toast(r.err||'Luas target belum dihitung.',3500);return;}
+    var out=[];
+    st.kav.forEach(function(k){
+      if(k!==r.k){out.push(k);return;}
+      var p=kavFrom([{type:'Feature',properties:{},geometry:r.piece.geometry}])[0];p.jenis=k.jenis;p.target=r.target;out.push(p);
+      polysOf(r.rest).filter(function(x){return areaOf(x)>=0.5;}).forEach(function(x){var n=kavFrom([x])[0];n.jenis=k.jenis;out.push(n);});
+    });
+    pushHist();st.kav=out;st.cutPts=[];st.tgt=null;st.edited={};$('paTarget').value='';analyse();
+    toast('Bagian seluas '+num(r.area)+' m² dipotong (target '+num(r.target)+' m²).',3500);
+  }
+  function commitStrip(){
+    var sg=stripGeom();if(!sg){toast('Isi lebar jalan/sungai (m).',3000);return;}
+    var type=$('paStripType').value,out=[],parts=[];
+    st.kav.forEach(function(k){
+      var hit=false;try{hit=turf.booleanIntersects(k.f,sg);}catch(_e){}
+      if(!hit){out.push(k);return;}
+      var inter=null,rest=null;try{inter=turf.intersect(k.f,sg);rest=turf.difference(k.f,sg);}catch(_e2){}
+      if(!inter||areaOf(inter)<0.5){out.push(k);return;}
+      parts.push(inter);
+      polysOf(rest).filter(function(x){return areaOf(x)>=0.5;}).forEach(function(x){var n=kavFrom([x])[0];n.jenis=k.jenis;out.push(n);});
+    });
+    if(!parts.length){toast('Jalan/sungai harus melintasi bidang.',3500);return;}
+    var acc=parts[0];for(var i=1;i<parts.length;i++){try{var u=turf.union(acc,parts[i]);if(u)acc=u;}catch(_e3){}}
+    var strip=kavFrom([{type:'Feature',properties:{},geometry:acc.geometry}])[0];strip.jenis=type;out.push(strip);
+    pushHist();st.kav=out;st.cutPts=[];st.edited={};analyse();
+    toast((type==='sungai'?'Sungai':'Jalan')+' selebar '+numIn('paStripW')+' m ditambahkan (± '+num(areaOf(acc))+' m²).',3500);
+  }
+  function setCutMode(m){
+    st.cutMode=m;
+    shell.querySelectorAll('[data-pa-cutmode]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-pa-cutmode')===m);});
+    $('paOptTarget').hidden=m!=='target';$('paOptStrip').hidden=m!=='strip';
+    drawCut();
   }
   function setStep(step){
     st.step=step;st.cutPts=[];
@@ -478,10 +582,10 @@
     if(!st.kav.length){box.innerHTML='<div class="pa-empty">'+(st.src==='file'?'Unggah berkas rencana kavling (setiap poligon = satu kavling).':'Belum ada bidang terpilih. Unggah SHP poligon sedesa, klik satu bidang, lalu tekan <b>Cetak Peta Analisis</b> di panel analisis.')+'</div>';$('paSplitNote').hidden=true;return;}
     $('paSplitNote').hidden=false;
     var T=totalArea(),cutting=st.step==='cut';
-    box.innerHTML='<div class="pt-subject" style="margin-bottom:7px"><b>'+esc(st.origin?st.origin.label:'Bidang')+'</b><br>'+kavlings().length+' kavling'+(fasumArea()?' + fasum jalan':'')+' • luas total '+num(T)+' m²</div>'+
+    box.innerHTML='<div class="pt-subject" style="margin-bottom:7px"><b>'+esc(st.origin?st.origin.label:'Bidang')+'</b><br>'+kavlings().length+' kavling'+(fasumArea()?' + fasum jalan':'')+(st.kav.some(function(k){return k.jenis==='sungai';})?' + sungai':'')+' • luas total '+num(T)+' m²</div>'+
       '<div class="pa-kavwrap"><table class="pa-kav"><thead><tr><th>No</th><th>Luas</th><th>Jenis</th>'+(cutting?'':'<th>Ketersediaan</th>')+'</tr></thead><tbody>'+
-      st.kav.map(function(k,i){var s=kavStatus(k);return '<tr><td>'+(k.no||'–')+'</td><td class="n">'+num(k.area)+' m²</td><td><select data-pa-jenis="'+i+'"><option value="kavling"'+(k.jenis==='kavling'?' selected':'')+'>Kavling</option><option value="jalan"'+(k.jenis==='jalan'?' selected':'')+'>Jalan (fasum)</option></select></td>'+(cutting?'</tr>':'<td>'+
-        (k.jenis==='kavling'?'<select data-pa-status="'+i+'" title="'+esc(k.factors.length?'Beririsan dengan '+joinDan(k.factors):'Tidak beririsan dengan faktor pembatas')+'"><option value="auto"'+(k.status==='auto'?' selected':'')+'>Otomatis: '+esc({ok:'tersedia',part:'sebagian',no:'tidak tersedia'}[k.hitArea<1?'ok':k.hitArea>=k.area*0.995-1?'no':'part'])+'</option><option value="ok"'+(k.status==='ok'?' selected':'')+'>Tersedia</option><option value="no"'+(k.status==='no'?' selected':'')+'>Tidak tersedia</option></select>':'<span class="pa-st '+s+'">'+ST_LABEL[s]+'</span>')+'</td></tr>');}).join('')+
+      st.kav.map(function(k,i){var s=kavStatus(k);return '<tr><td>'+(k.no||'–')+'</td><td class="n">'+num(k.area)+' m²'+(k.target?'<small class="'+(Math.abs(k.area-k.target)>=1?'off':'')+'">target '+num(k.target)+'</small>':'')+'</td><td><select data-pa-jenis="'+i+'"><option value="kavling"'+(k.jenis==='kavling'?' selected':'')+'>Kavling</option><option value="jalan"'+(k.jenis==='jalan'?' selected':'')+'>Jalan (fasum)</option><option value="sungai"'+(k.jenis==='sungai'?' selected':'')+'>Sungai</option></select></td>'+(cutting?'</tr>':'<td>'+
+        (k.jenis==='kavling'?'<select data-pa-status="'+i+'" title="'+esc(k.factors.length?'Beririsan dengan '+joinDan(k.factors):'Tidak beririsan dengan faktor pembatas')+'"><option value="auto"'+(k.status==='auto'?' selected':'')+'>Otomatis: '+esc({ok:'tersedia',part:'sebagian',no:'tidak tersedia'}[k.hitArea<1?'ok':k.hitArea>=k.area*0.995-1?'no':'part'])+'</option><option value="ok"'+(k.status==='ok'?' selected':'')+'>Tersedia</option><option value="no"'+(k.status==='no'?' selected':'')+'>Tidak tersedia</option></select>':'<span class="pa-st '+s+'">'+(k.jenis==='sungai'?'Sungai':ST_LABEL[s])+'</span>')+'</td></tr>');}).join('')+
       '</tbody></table></div>';
   }
   shell.addEventListener('change',function(ev){
@@ -558,7 +662,7 @@
     if(!pt){try{pt=turf.pointOnFeature(f).geometry.coordinates;}catch(_e2){var b=turf.bbox(f);pt=[(b[0]+b[2])/2,(b[1]+b[3])/2];}}
     return pt;
   }
-  function kavLabel(k){var a=String(Math.round(k.area));return k.jenis==='jalan'?'Jalan\nL = ± '+a+' m2':k.no+'\nL = ± '+a+' m2';}
+  function kavLabel(k){var a=String(Math.round(k.area));return k.jenis==='jalan'?'Jalan\nL = ± '+a+' m2':k.jenis==='sungai'?'Sungai\nL = ± '+a+' m2':k.no+'\nL = ± '+a+' m2';}
   function lines(){var b=osmBox();if(!b)return {jalan:[],sungai:[]};var o=st.osm||{jalan:[],sungai:[]};return {jalan:localJalan(b).concat(o.jalan),sungai:o.sungai};}
   function renderPreview(){
     if(!st.map)return;
@@ -571,7 +675,7 @@
     st.kav.forEach(function(k){
       var s=kavStatus(k);
       if(k.jenis==='kavling'&&(s==='no'||(s==='part'&&k.hit))){L.geoJSON({type:'Feature',properties:{},geometry:s==='no'?k.f.geometry:k.hit},{interactive:false,style:{stroke:false,fillColor:'#1e6bff',fillOpacity:.45}}).addTo(g.hit);}
-      L.geoJSON(k.f,{interactive:false,style:{color:RED,weight:2.4,opacity:1,fill:false,dashArray:k.jenis==='jalan'?'6 4':null,className:'pa-kav-path'}}).addTo(g.kav);
+      L.geoJSON(k.f,{interactive:false,style:k.jenis==='sungai'?{color:'#0aa7b5',weight:2,opacity:1,fillColor:'#18d6e0',fillOpacity:.35,dashArray:'6 4',className:'pa-kav-path'}:{color:RED,weight:2.4,opacity:1,fill:false,dashArray:k.jenis==='jalan'?'6 4':null,className:'pa-kav-path'}}).addTo(g.kav);
       var p=labelPoint(k.f);
       L.marker([p[1],p[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'pa-lbl',html:'<span>'+esc(kavLabel(k)).replace('\n','<br>')+'</span>',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(g.labels);
     });
@@ -632,6 +736,10 @@
   $('paSplit').addEventListener('click',doSplit);
   $('paUnsplit').addEventListener('click',unsplit);
   $('paCutUndoPt').addEventListener('click',function(){st.cutPts.pop();drawCut();});
+  shell.querySelectorAll('[data-pa-cutmode]').forEach(function(b){b.addEventListener('click',function(){setCutMode(b.getAttribute('data-pa-cutmode'));});});
+  $('paTgtSwap').addEventListener('click',function(){st.tgtSide=-st.tgtSide;drawCut();});
+  ['paTarget','paStripW'].forEach(function(id){$(id).addEventListener('input',drawCut);});
+  ['paTgtMethod','paStripType'].forEach(function(id){$(id).addEventListener('change',drawCut);});
   $('paCutDo').addEventListener('click',performCut);
   $('paCutUndo').addEventListener('click',undoCut);
   $('paCutDone').addEventListener('click',finishCut);
@@ -700,10 +808,10 @@
       '.hd{flex:0 0 '+mm(L0.head)+';display:flex;align-items:center;justify-content:space-between;padding:0 '+sm(2)+';border-bottom:'+B+';font-size:'+pt(11)+'}.hd .nm b{font-weight:400;margin-left:'+sm(2.5)+'}.hd .ls{min-width:'+sm(48)+';display:flex;justify-content:space-between;gap:'+sm(3)+'}'+
       '.tt{position:relative;flex:0 0 '+mm(L0.title)+';border-bottom:'+B+';text-align:center;padding-top:'+sm(2.2)+';line-height:1.18}.tt .t1{font-weight:700;font-size:'+pt(13)+'}.tt .t2{font-size:'+pt(10.5)+'}'+
       '.tt .nt{position:absolute;left:'+sm(60)+';bottom:'+sm(1.4)+';text-align:left;font-size:'+pt(9.5)+';line-height:1.25}.tt .nt td{padding:0 '+sm(1)+' 0 0;vertical-align:top}'+
-      '.mapbox{position:relative;flex:0 0 '+mm(L0.mapH)+';border-bottom:'+B+';overflow:hidden}.map{position:absolute;inset:0;background:#e9efe9}'+
-      '.edge{position:absolute;z-index:600;font-size:'+pt(6.6)+';font-weight:700;white-space:nowrap;color:#000;background:rgba(255,255,255,.88);padding:0 '+sm(.7)+';border-radius:'+sm(.4)+';line-height:1.25}.edge.t{top:'+sm(2.4)+';transform:translateX(-50%)}.edge.b{bottom:'+sm(2.4)+';transform:translateX(-50%)}.edge.l,.edge.r{transform:translate(-50%,-50%) rotate(-90deg)}.edge.l{left:'+sm(4.4)+'}.edge.r{left:calc(100% - '+sm(4.4)+')}'+
-      '.tick{position:absolute;z-index:600;background:#000}'+
-      '.carto{position:absolute;z-index:650;right:'+sm(7)+';top:'+sm(7.5)+';text-align:center}.carto .rose{position:relative;width:'+sm(15)+';height:'+sm(15)+';margin:0 auto}.carto .rose img{position:absolute;inset:'+sm(2)+';width:'+sm(11)+';height:'+sm(11)+';filter:drop-shadow(0 0 .5mm #fff)}.carto .rose span{position:absolute;font-size:'+pt(6)+';font-weight:700;color:#000;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff}'+
+      '.mapbox{position:relative;flex:0 0 '+mm(L0.mapH)+';border-bottom:'+B+';overflow:hidden;background:#fff}.map{position:absolute;inset:'+sm(5)+';background:#e9efe9;outline:'+sm(.9)+' solid #000;outline-offset:0!important}'+
+      '.edge{position:absolute;z-index:600;font-size:'+pt(6)+';white-space:nowrap;color:#000;line-height:1}.edge.t{transform:translate(-50%,-100%)}.edge.b{transform:translateX(-50%)}.edge.l{transform:translate(-50%,-50%) rotate(-90deg)}.edge.r{transform:translate(-50%,-50%) rotate(90deg)}'+
+      '.gl{position:absolute;z-index:590;background:rgba(255,255,255,.55);pointer-events:none}'+
+      '.carto{position:absolute;z-index:650;right:'+sm(9)+';top:'+sm(9.5)+';text-align:center}.carto .rose{position:relative;width:'+sm(15)+';height:'+sm(15)+';margin:0 auto}.carto .rose img{position:absolute;inset:'+sm(2)+';width:'+sm(11)+';height:'+sm(11)+';filter:drop-shadow(0 0 .5mm #fff)}.carto .rose span{position:absolute;font-size:'+pt(6)+';font-weight:700;color:#000;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff}'+
       '.carto .sk{margin-top:'+sm(1.2)+';font-size:'+pt(9.5)+';color:#000;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}.carto svg{display:block;margin:'+sm(.6)+' auto 0}'+
       '.lbl{background:none;border:0}.lbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:#ffe600;font:400 '+pt(7.8)+'/1.15 Arial,sans-serif;white-space:nowrap;text-align:center;-webkit-text-stroke:.35mm rgba(0,0,0,.45);paint-order:stroke fill;pointer-events:none}'+
       '.mid{flex:1 1 auto;display:flex;min-height:0}.lc{flex:0 0 '+mm(L0.left)+';border-right:'+B+';display:flex;flex-direction:column;min-height:0}.rc{flex:1 1 auto;min-width:0;padding:'+sm(4)+' '+sm(2.5)+' '+sm(2)+' '+sm(2.5)+';font-size:'+pt(7.2)+';line-height:1.32;overflow:hidden}'+
@@ -743,7 +851,7 @@
       L.geoJSON(feats(R.sungai),{interactive:false,smoothFactor:0,style:{color:'#18d6e0',weight:2.2,opacity:1}}).addTo(map);
       L.geoJSON(feats(R.jalan),{interactive:false,smoothFactor:0,style:{color:'#ff1a1a',weight:1.8,opacity:1}}).addTo(map);
       var hits=L.geoJSON(feats(R.kav.filter(function(k){return k.hit;}).map(function(k){return k.hit;})),{interactive:false,smoothFactor:0,style:{stroke:false,fill:true,fillColor:'#1e6bff',fillOpacity:1}}).addTo(map);
-      L.geoJSON(R.kav.map(function(k){return {type:'Feature',properties:{j:k.jenis},geometry:k.g};}),{interactive:false,smoothFactor:0,style:function(f){return {color:'#ff1a1a',weight:2.2,opacity:1,fill:false,dashArray:f.properties.j==='jalan'?'7 4':null};}}).addTo(map);
+      L.geoJSON(R.kav.map(function(k){return {type:'Feature',properties:{j:k.jenis},geometry:k.g};}),{interactive:false,smoothFactor:0,style:function(f){if(f.properties.j==='sungai')return {color:'#0aa7b5',weight:2,opacity:1,fill:true,fillColor:'#18d6e0',fillOpacity:.4,dashArray:'7 4'};return {color:'#ff1a1a',weight:2.2,opacity:1,fill:false,dashArray:f.properties.j==='jalan'?'7 4':null};}}).addTo(map);
       // Arsir biru diagonal untuk bagian Tidak Tersedia.
       var svg=map.getPanes().overlayPane.querySelector('svg');
       if(svg){var ns='http://www.w3.org/2000/svg',defs=document.createElementNS(ns,'defs'),pat=document.createElementNS(ns,'pattern');pat.setAttribute('id','hatchTT');pat.setAttribute('patternUnits','userSpaceOnUse');pat.setAttribute('width','6');pat.setAttribute('height','6');pat.setAttribute('patternTransform','rotate(45)');
@@ -755,12 +863,15 @@
       var c0=utm(W,midLat),c1=utm(E,midLat),span=Math.max(c1[0]-c0[0],1),opts=[10,20,25,50,100,200,250,500,1000,2000,5000],ms=opts[opts.length-1];for(var i=0;i<opts.length;i++){if(span/opts[i]<=4){ms=opts[i];break;}}
       function lonForE(e){var lo=W-.01,hi=E+.01;for(var q=0;q<44;q++){var m=(lo+hi)/2;if(utm(m,midLat)[0]<e)lo=m;else hi=m;}return (lo+hi)/2;}
       function latForN(nv){var lo=S-.01,hi=N+.01;for(var q=0;q<44;q++){var m=(lo+hi)/2;if(utm(midLon,m)[1]<nv)lo=m;else hi=m;}return (lo+hi)/2;}
+      // Label koordinat di luar bingkai (margin putih), garis grid tipis di dalam peta.
+      var ox=el.offsetLeft,oy=el.offsetTop,gap=(parseFloat(getComputedStyle(el).outlineWidth)||3)+ox*.15;
       function add(cls,text,left,top){var n=document.createElement('span');n.className='edge '+cls;n.textContent=text;if(left!=null)n.style.left=left+'px';if(top!=null)n.style.top=top+'px';box.appendChild(n);}
-      function tick(l,t,w,h){var n=document.createElement('i');n.className='tick';n.style.left=l+'px';n.style.top=t+'px';n.style.width=w+'px';n.style.height=h+'px';box.appendChild(n);}
-      var tk=Math.round(1.9*R.layout.k*96/25.4),sN=utm(midLon,S)[1],nN=utm(midLon,N)[1];
-      for(var e=Math.ceil(c0[0]/ms)*ms;e<=c1[0];e+=ms){var px=map.latLngToContainerPoint([midLat,lonForE(e)]).x;if(px<40||px>size.x-40)continue;var lab=String(Math.round(e));add('t',lab,px,null);add('b',lab,px,null);tick(px,0,1.2,tk);tick(px,size.y-tk,1.2,tk);}
+      function gl(l,t,w,h){var n=document.createElement('i');n.className='gl';n.style.left=l+'px';n.style.top=t+'px';n.style.width=w+'px';n.style.height=h+'px';box.appendChild(n);}
+      function fmt(v){return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+      var sN=utm(midLon,S)[1],nN=utm(midLon,N)[1];
+      for(var e=Math.ceil(c0[0]/ms)*ms;e<=c1[0];e+=ms){var px=map.latLngToContainerPoint([midLat,lonForE(e)]).x;if(px<25||px>size.x-25)continue;var lab=fmt(e)+' mT';add('t',lab,ox+px,oy-gap);add('b',lab,ox+px,oy+size.y+gap);gl(ox+px,oy,0.8,size.y);}
       var nms=ms;
-      for(var nn=Math.ceil(sN/nms)*nms;nn<=nN;nn+=nms){var py=map.latLngToContainerPoint([latForN(nn),midLon]).y;if(py<30||py>size.y-30)continue;var labn=String(Math.round(nn));add('l',labn,null,py);add('r',labn,null,py);tick(0,py,tk,1.2);tick(size.x-tk,py,tk,1.2);}
+      for(var nn=Math.ceil(sN/nms)*nms;nn<=nN;nn+=nms){var py=map.latLngToContainerPoint([latForN(nn),midLon]).y;if(py<25||py>size.y-25)continue;var labn=fmt(nn)+' mU';add('l',labn,ox/2,oy+py);add('r',labn,ox+size.x+ox/2,oy+py);gl(ox,oy+py,size.x,0.8);}
       tiles.on('load',function(){setTimeout(once1,300);});setTimeout(once1,9000);
       var d1=false;function once1(){if(d1)return;d1=true;done();}
       // Peta lokasi bidang dimohonkan (inset).
