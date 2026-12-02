@@ -784,7 +784,7 @@
     var T=totalArea(),lsd=lsdArea(),fas=fasumArea();
     function list(id){return $(id).value.split('\n').map(function(s){return s.trim().replace(/^([a-z]|\d+)[\.\)]\s+/i,'');}).filter(Boolean);}
     return {
-      layout:l,paper:$('paPaper').value,center:[c.lat,c.lng],zoom:zoom,scale:scale,bar:scaleBar(scale,l.mapW*0.16),
+      style:window.sobatPaLayoutStyle||'rapi',layout:l,paper:$('paPaper').value,center:[c.lat,c.lng],zoom:zoom,scale:scale,bar:scaleBar(scale,l.mapW*0.16),
       base:BASES[Number($('paBase').value)]||BASES[0],
       kav:st.kav.map(function(k){var s=kavStatus(k);return {g:k.f.geometry,p:labelPoint(k.f),t:kavLabel(k),jenis:k.jenis,hit:k.jenis!=='kavling'?null:s==='no'?k.f.geometry:s==='part'?k.hit:null};}),
       jalan:ln.jalan,sungai:ln.sungai,
@@ -829,7 +829,26 @@
       '.fr{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;text-align:center;padding:'+sm(3)+' '+sm(2)+' '+sm(2)+';font-size:'+pt(9.5)+';line-height:1.35}'+
       '.leaflet-control-attribution{display:none}.screen-bar{display:none}'+
       '@media screen{html{background:#dfe6e3}body{width:'+L0.pw+'mm;margin:0 auto}.sheet{margin:0 0 6mm;box-shadow:0 8px 30px rgba(0,0,0,.18)}.screen-bar{position:sticky;top:0;z-index:2000;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#0b4f44;color:#fff;font:13px Arial,sans-serif}.screen-bar button{flex:0 0 auto;padding:8px 14px;border:0;border-radius:8px;background:#fff;color:#0b4f44;font-weight:700;cursor:pointer}}'+
-      '@media print{.screen-bar{display:none!important}.sheet{margin:0;box-shadow:none}}';
+      '@media print{.screen-bar{display:none!important}.sheet{margin:0;box-shadow:none}}'+(R.style==='rapi'?rapiCss(R):'');
+  }
+  // Draf tata letak "rapi": item sama, susunan dan tipografi diseragamkan.
+  function rapiCss(R){
+    var L0=R.layout,k=L0.k;
+    function mm(v){return (v).toFixed(2)+'mm';}function sm(v){return mm(v*k);}function pt(v){return (v*k).toFixed(2)+'pt';}
+    var B='.35mm solid #000',b='.2mm solid #000',G='#e8e8e8';
+    return '.top{height:'+mm(L0.head+L0.title+L0.mapH+L0.mid+L0.gap)+'}.foot{margin-top:0;border-top:0}'+
+      '.hd{font-size:'+pt(10)+'}.hd b{font-weight:700!important;margin-left:'+sm(1.5)+'!important}.hd .ls{min-width:0;justify-content:flex-end;gap:'+sm(1.5)+'}'+
+      '.tt{display:flex;flex-direction:column;padding-top:0}.tt .tc{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;line-height:1.25}.tt .t1{font-size:'+pt(12.5)+';letter-spacing:.02em}.tt .t2{font-size:'+pt(10)+'}'+
+      '.tt .nt2{flex:0 0 '+sm(6.5)+';display:grid;grid-template-columns:1fr 1fr;border-top:'+b+';font-size:'+pt(8.6)+';text-align:left}.tt .nt2 div{display:flex;align-items:center;padding:0 '+sm(2)+';gap:'+sm(1.5)+'}.tt .nt2 div+div{border-left:'+b+'}.tt .nt2 span{min-width:'+sm(14)+'}'+
+      '.hbar,.ins-h{flex:0 0 '+sm(6)+';height:'+sm(6)+';display:flex;align-items:center;justify-content:flex-start;margin:0;padding:0 '+sm(2)+';background:'+G+';border-bottom:'+b+';font-weight:700;font-size:'+pt(7.8)+';line-height:1;letter-spacing:.03em;text-align:left;white-space:nowrap;overflow:hidden}'+
+      '.ket{flex:0 0 auto;display:block;padding:0;border-bottom:'+b+'}.info{border-bottom:'+b+'}.cat{border-bottom:'+b+'}.ket .g{display:grid;grid-template-columns:1fr 1fr;row-gap:'+sm(1.2)+';column-gap:'+sm(3)+';padding:'+sm(1.6)+' '+sm(3)+';font-size:'+pt(7.4)+'}.ket .g div{display:flex;align-items:center;gap:'+sm(2)+'}'+
+      '.info{flex:1 1 auto;padding:'+sm(1.8)+' '+sm(2.5)+';font-size:'+pt(7.2)+';line-height:1.3}.info td.k{width:'+sm(40)+'}.info tr td{padding-bottom:'+sm(.5)+'}'+
+      '.cat{flex:0 0 auto;padding:'+sm(1.5)+' '+sm(2.5)+';font-size:'+pt(6.9)+'}'+
+      '.inset{flex:0 0 '+sm(46)+'}'+
+      '.rc{padding:0;font-size:'+pt(7.2)+';line-height:1.36;display:flex;flex-direction:column}.rc .hbar{margin:0}.rc .body{padding:'+sm(2)+' '+sm(3)+' '+sm(1)+';text-align:justify}.rc .body+.hbar{border-top:'+b+'}'+
+      '.rc p{padding-left:0;margin:0 0 '+sm(.8)+'}.rc ol{margin:0 0 '+sm(2)+';padding-left:'+sm(5)+'}.rc li{margin:0 0 '+sm(.8)+'}'+
+      '.fl{flex:0 0 '+mm(L0.left)+';display:block;padding:'+sm(3)+' '+sm(3)+';font-size:'+pt(8.6)+'}.fl td.k{width:'+sm(25)+'}.fl td{white-space:nowrap}'+
+      '.fr{justify-content:flex-start;padding:'+sm(3)+' '+sm(2)+' '+sm(3)+';font-size:'+pt(9)+'}.fr .sgn{margin-top:auto}.fr .nm2{font-weight:700;text-decoration:underline}';
   }
 
   // Dijalankan di tab cetak.
@@ -908,6 +927,7 @@
       var col=kind==='jalan'?'#ff1a1a':'#18d6e0';return '<svg width="'+w+'mm" height="'+h+'mm" viewBox="0 0 22 8.4"><line x1="1" y1="4.2" x2="19" y2="4.2" stroke="'+col+'" stroke-width="1.2"/><path d="M17 2.4 L21 4.2 L17 6 Z" fill="'+col+'"/></svg>';};
     var li=function(arr,cls){return '<ol'+(cls?' class="'+cls+'"':'')+'>'+arr.map(function(x){return '<li>'+rich(x)+'</li>';}).join('')+'</ol>';};
     var t=R.title;
+    if(R.style==='rapi')return rapiHtml(R,{u:u,barSvg:barSvg,sw:sw,li:li});
     return '<section class="sheet"><div class="top">'+
       '<div class="hd"><div class="nm">Nama Pemohon :<b>'+esc(R.head.pemohon||'')+'</b></div><div class="ls"><span>Luas &nbsp;:</span><span>'+esc(R.head.luas)+' m2</span></div></div>'+
       '<div class="tt"><div class="t1">PETA ANALISA PENATAGUNAAN TANAH</div><div class="t1">TEMA : '+esc(t.tema)+'</div><div class="t2">Lokasi Tanah : '+esc(t.lokasi)+'</div><div class="t2">Tahun '+esc(t.tahun)+'</div>'+
@@ -927,6 +947,29 @@
       '</div></div></div>'+
       '<div class="foot"><div class="fl"><table><tr><td class="k">Tanggal</td><td class="c">:</td><td>'+esc(R.foot.tgl)+'</td></tr><tr><td class="k">Dianalisis Oleh</td><td class="c">:</td><td>'+esc(R.foot.analis)+'</td></tr><tr><td class="k">Diperiksa Oleh</td><td class="c">:</td><td>'+esc(R.foot.pemeriksa)+'</td></tr></table></div>'+
         '<div class="fr"><div>'+esc(R.sign.an)+'<br>'+esc(R.sign.jabatan)+'<br>'+esc(R.sign.kantor)+'</div><div>'+esc(R.sign.nama||'………………………………')+'<br>NIP. '+esc(R.sign.nip||'………………………')+'</div></div></div>'+
+    '</section>';
+  }
+  function rapiHtml(R,h){
+    var t=R.title,u=h.u,sw=h.sw,li=h.li;
+    return '<section class="sheet"><div class="top">'+
+      '<div class="hd"><div class="nm">Nama Pemohon :<b>'+esc(R.head.pemohon||'')+'</b></div><div class="ls"><span>Luas :</span><b>'+esc(R.head.luas)+' m2</b></div></div>'+
+      '<div class="tt"><div class="tc"><div class="t1">PETA ANALISA PENATAGUNAAN TANAH</div><div class="t1">TEMA : '+esc(t.tema)+'</div><div class="t2">Lokasi Tanah : '+esc(t.lokasi)+'</div><div class="t2">Tahun '+esc(t.tahun)+'</div></div>'+
+        '<div class="nt2"><div><span>Nomor</span>: '+esc(t.nomor||'')+'</div><div><span>Tanggal</span>: '+esc(t.tanggal||'')+'</div></div></div>'+
+      '<div class="mapbox"><div class="map"></div><div class="carto"><div class="rose"><img src="'+u('assets/app/compass-rose.png')+'" alt=""><span style="left:50%;top:0;transform:translateX(-50%)">N</span><span style="left:50%;bottom:0;transform:translateX(-50%)">S</span><span style="left:0;top:50%;transform:translateY(-50%)">W</span><span style="right:0;top:50%;transform:translateY(-50%)">E</span></div><div class="sk">Skala : 1:'+R.scale.toLocaleString('id-ID')+'</div>'+h.barSvg+'</div></div>'+
+      '<div class="mid"><div class="lc">'+
+        '<div class="ket"><div class="hbar">KETERANGAN</div><div class="g"><div>'+sw('ok')+'Tersedia</div><div>'+sw('jalan')+'Jalan</div><div>'+sw('no')+'Tidak Tersedia</div><div>'+sw('sungai')+'Sungai</div></div></div>'+
+        '<div class="info"><table>'+R.info.map(function(r){return '<tr><td class="k">'+esc(r[0])+'</td><td class="c">:</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</table></div>'+
+        (R.catatan?'<div class="cat">Catatan : '+esc(R.catatan)+'</div>':'')+
+        '<div class="ins-h">PETA LOKASI BIDANG DIMOHONKAN</div>'+
+        '<div class="inset"><div class="inset-map"></div><div class="callout">LOKASI BIDANG</div></div>'+
+      '</div><div class="rc">'+
+        '<div class="hbar">I. PERTIMBANGAN ASPEK PENATAAN DAN PEMBERDAYAAN</div><div class="body">'+
+        '<p>Berdasarkan hasil validasi terhadap :</p>'+li(R.dasar,'al')+
+        '<p>Permohonan Saudara dapat disampaikan sebagai berikut:</p>'+li(R.pert,'al')+'</div>'+
+        '<div class="hbar">II. KESIMPULAN</div><div class="body">'+li(R.kes,'')+'</div>'+
+      '</div></div></div>'+
+      '<div class="foot"><div class="fl"><table><tr><td class="k">Tanggal</td><td class="c">:</td><td>'+esc(R.foot.tgl)+'</td></tr><tr><td class="k">Dianalisis Oleh</td><td class="c">:</td><td>'+esc(R.foot.analis)+'</td></tr><tr><td class="k">Diperiksa Oleh</td><td class="c">:</td><td>'+esc(R.foot.pemeriksa)+'</td></tr></table></div>'+
+        '<div class="fr"><div>'+esc(R.sign.an)+'<br>'+esc(R.sign.jabatan)+'<br>'+esc(R.sign.kantor)+'</div><div class="sgn"><span class="nm2">'+esc(R.sign.nama||'………………………………')+'</span><br>NIP. '+esc(R.sign.nip||'………………………')+'</div></div></div>'+
     '</section>';
   }
   function printNow(){
