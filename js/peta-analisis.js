@@ -45,7 +45,7 @@
   ];
   // Sumber arahan fungsi kawasan dan dasar validasinya (teks dasar hukum mengikuti dokumen contoh Kantah KSB).
   var POLA=[
-    {id:'rdtr-maluk',label:'RDTR Sekitar Kawasan Industri Maluk',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 4 Tahun 2023 tentang Rencana Detail Tata Ruang Kawasan Industri Maluk'},
+    {id:'rdtr-maluk',label:'RDTR Sekitar Kawasan Industri Maluk',legal:'Peraturan Bupati Sumbawa Barat Nomor 4 Tahun 2023 tentang Rencana Detail Tata Ruang Kawasan Industri Maluk'},
     {id:'rdtr-taliwang',label:'RDTR Perkotaan Taliwang',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 12 Tahun 2016 tentang Rencana Detail Tata Ruang Kawasan Perkotaan Taliwang'},
     {id:'rtrw',label:'RTRW Kabupaten Sumbawa Barat',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 11 Tahun 2020 tentang Rencana Tata Ruang Wilayah Kabupaten Sumbawa Barat Tahun 2020-2040'},
     {id:'rtrw-provinsi',label:'RTRW Provinsi NTB',legal:'Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024 tentang Rencana Tata Ruang Wilayah Provinsi Nusa Tenggara Barat Tahun 2024-2044'}
@@ -152,7 +152,7 @@
             '<label>Catatan<input id="paCatatan"></label></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-clipboard-check" aria-hidden="true"></i>Pertimbangan dan kesimpulan</h3>'+
             '<p class="pt-note" style="margin:0 0 7px">Disusun otomatis dari hasil analisis. Satu baris satu butir; teks di antara ** dicetak tebal.</p>'+
-            '<label>Dasar validasi<textarea id="paDasar" class="pa-ta-sm"></textarea></label>'+
+            '<label>Dasar validasi<textarea id="paDasar" class="pa-ta-sm" title="Bisa disunting. Nama peraturan pada baris pertama diingat untuk peta berikutnya."></textarea></label><p class="pa-note" style="margin:-2px 0 6px;font-size:11px;color:#5b6e69">Nama peraturan bisa disunting; suntingan baris pertama diingat untuk peta berikutnya.</p>'+
             '<label>Permohonan Saudara dapat disampaikan sebagai berikut<textarea id="paPert" class="pa-ta-sm"></textarea></label>'+
             '<label>Keputusan<select id="paKeputusan"><option value="auto">Otomatis dari ketersediaan kavling</option><option value="Disetujui">Disetujui</option><option value="Disetujui Sebagian">Disetujui Sebagian</option><option value="Tidak Disetujui">Tidak Disetujui</option></select></label>'+
             '<label>Kesimpulan<textarea id="paKes"></textarea></label>'+
@@ -540,7 +540,9 @@
     return 'Disetujui Sebagian';
   }
   function guna(){var g=$('paGuna').value.trim()||'Tanah Pertanian';return g.replace(/^tanah\s+/i,'lahan ').toLowerCase();}
-  function autoDasar(){var src=polaSrc(),out=[src.legal];out.push(LSD_LEGAL);if(factorOn('sigap')&&result('sigap')&&result('sigap').forest)out.push('Data Kawasan Hutan Kementerian Kehutanan (SIGAP)');return out;}
+  // Nama dasar hukum bisa disunting; versi suntingan pengguna diingat per sumber arahan.
+  function legalOf(src){var l=(prefs().legal||{})[src.id];return l&&String(l).trim()?String(l).trim():src.legal;}
+  function autoDasar(){var src=polaSrc(),out=[legalOf(src)];out.push(LSD_LEGAL);if(factorOn('sigap')&&result('sigap')&&result('sigap').forest)out.push('Data Kawasan Hutan Kementerian Kehutanan (SIGAP)');return out;}
   function autoPert(){
     var out=[],T=totalArea(),lsd=lsdArea();
     if(lsd>=1)out.push((lsd>=T*0.995-1?'Seluruh':'Sebagian')+' bidang tanah dimohon berada di dalam LSD seluas ± '+num(lsd)+' m2');
@@ -981,7 +983,10 @@
     try{win.document.write('<!doctype html><title>Menyiapkan peta analisis…</title><p style="font:15px Arial,sans-serif;padding:32px;color:#0b3b35">Menyiapkan Peta Analisis Penatagunaan Tanah…</p>');win.document.close();}catch(_e){}
     var p=prefs(),ids={tema:'paTema',desaWord:'paDesaWord',guna:'paGuna',catatan:'paCatatan',analis:'paAnalis',pemeriksa:'paPemeriksa',an:'paAn',jabatan:'paJabatan',kantor:'paKantor',pejabat:'paPejabat',nip:'paNip',paper:'paPaper',base:'paBase'};
     Object.keys(ids).forEach(function(k){p[k]=$(ids[k]).value;});
-    p.factors={};FACTORS.forEach(function(f){p.factors[f.id]=factorOn(f.id);});savePrefs(p);
+    p.factors={};FACTORS.forEach(function(f){p.factors[f.id]=factorOn(f.id);});
+    if(st.edited.dasar){var first=$('paDasar').value.split('\n').map(function(x){return x.trim().replace(/^([a-z]|\d+)[\.\)]\s+/i,'');}).filter(Boolean)[0]||'',src=polaSrc();
+      p.legal=p.legal||{};if(first&&/peraturan|perda|perbup|keputusan/i.test(first)&&first!==src.legal)p.legal[src.id]=first;else delete p.legal[src.id];}
+    savePrefs(p);
     if(!$('paPemohon').value.trim())toast('Nama pemohon belum diisi.',4000);
     // Tunggu jalan/sungai OSM sebentar (bila diminta) supaya ikut tercetak.
     var wait=$('paOsm').checked&&!st.osm?Promise.race([fetchOsm(),new Promise(function(r){setTimeout(r,6000);})]):Promise.resolve();

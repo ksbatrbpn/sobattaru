@@ -117,6 +117,9 @@ tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
    (Disetujui / Disetujui Sebagian / Tidak Disetujui) disusun otomatis dan bisa disunting.
    Cetak satu halaman A4/F4/A3 tegak dengan tata letak dokumen Kantah KSB.
    Bingkai peta hitam tebal; label koordinat UTM (mT/mU) di keempat sisi, di luar bingkai.
+   Tanggal otomatis tanggal peta dibuat. Dasar validasi memakai nama peraturan terverifikasi
+   (RTRW: Perda KSB No. 11/2020; RDTR Kawasan Industri Maluk: Perbup Sumbawa Barat No. 4/2023);
+   teksnya bisa disunting dan suntingan baris pertama diingat untuk peta berikutnya.
 
 Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari OpenStreetMap bila
 tersambung internet.
