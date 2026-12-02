@@ -31,7 +31,8 @@
   function joinDan(a){return a.length>1?a.slice(0,-1).join(', ')+' dan '+a[a.length-1]:a.join('');}
   function titleCase(s){s=String(s||'').trim();return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,function(_m,a,b){return a+b.toUpperCase();}):s;}
   var BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  function bulanTahun(){var d=new Date();return BULAN[d.getMonth()]+' '+d.getFullYear();}
+  // Tanggal pembuatan peta, format Indonesia (mis. 2 Desember 2026); tetap bisa diubah pengguna.
+  function tanggalHariIni(){var d=new Date();return d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear();}
 
   var PREF_KEY='sobatTaruPetaAnalisis';
   function prefs(){try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}')||{};}catch(_e){return {};}}
@@ -44,7 +45,7 @@
   ];
   // Sumber arahan fungsi kawasan dan dasar validasinya (teks dasar hukum mengikuti dokumen contoh Kantah KSB).
   var POLA=[
-    {id:'rdtr-maluk',label:'RDTR Sekitar Kawasan Industri Maluk',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 4 Tahun 2023 tentang Rencana Detail Tata Ruang Kawasan Industri Maluk'},
+    {id:'rdtr-maluk',label:'RDTR Sekitar Kawasan Industri Maluk',legal:'Peraturan Bupati Sumbawa Barat Nomor 4 Tahun 2023 tentang Rencana Detail Tata Ruang Kawasan Industri Maluk'},
     {id:'rdtr-taliwang',label:'RDTR Perkotaan Taliwang',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 12 Tahun 2016 tentang Rencana Detail Tata Ruang Kawasan Perkotaan Taliwang'},
     {id:'rtrw',label:'RTRW Kabupaten Sumbawa Barat',legal:'Peraturan Daerah Kabupaten Sumbawa Barat Nomor 11 Tahun 2020 tentang Rencana Tata Ruang Wilayah Kabupaten Sumbawa Barat Tahun 2020-2040'},
     {id:'rtrw-provinsi',label:'RTRW Provinsi NTB',legal:'Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024 tentang Rencana Tata Ruang Wilayah Provinsi Nusa Tenggara Barat Tahun 2024-2044'}
@@ -140,7 +141,7 @@
             '<label>Tema<input id="paTema" list="paTemaList"></label><datalist id="paTemaList">'+TEMA.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'+
             '<div class="pt-row3"><label>Wilayah<select id="paDesaWord"><option>Desa/Kel</option><option>Desa</option><option>Kelurahan</option></select></label><label>Nama desa/kelurahan<input id="paDesa"></label></div>'+
             '<div class="pt-row"><label>Kecamatan<input id="paKec"></label><label>Tahun<input id="paTahun" inputmode="numeric"></label></div>'+
-            '<div class="pt-row"><label>Nomor<input id="paNomor" placeholder="(boleh dikosongkan)"></label><label>Tanggal<input id="paTanggalJudul" placeholder="(boleh dikosongkan)"></label></div></section>'+
+            '<div class="pt-row"><label>Nomor<input id="paNomor" placeholder="(boleh dikosongkan)"></label><label>Tanggal<input id="paTanggalJudul" placeholder="(boleh dikosongkan)" title="Otomatis tanggal peta dibuat; boleh diubah"></label></div></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-list" aria-hidden="true"></i>Isian keterangan bidang</h3>'+
             '<label>SHM/Nibel Nomor<input id="paHak"></label>'+
             '<label>Penggunaan<input id="paGuna" list="paGunaList"></label><datalist id="paGunaList">'+GUNA.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'+
@@ -151,7 +152,7 @@
             '<label>Catatan<input id="paCatatan"></label></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-clipboard-check" aria-hidden="true"></i>Pertimbangan dan kesimpulan</h3>'+
             '<p class="pt-note" style="margin:0 0 7px">Disusun otomatis dari hasil analisis. Satu baris satu butir; teks di antara ** dicetak tebal.</p>'+
-            '<label>Dasar validasi<textarea id="paDasar" class="pa-ta-sm"></textarea></label>'+
+            '<label>Dasar validasi<textarea id="paDasar" class="pa-ta-sm" title="Bisa disunting. Nama peraturan pada baris pertama diingat untuk peta berikutnya."></textarea></label><p class="pa-note" style="margin:-2px 0 6px;font-size:11px;color:#5b6e69">Nama peraturan bisa disunting; suntingan baris pertama diingat untuk peta berikutnya.</p>'+
             '<label>Permohonan Saudara dapat disampaikan sebagai berikut<textarea id="paPert" class="pa-ta-sm"></textarea></label>'+
             '<label>Keputusan<select id="paKeputusan"><option value="auto">Otomatis dari ketersediaan kavling</option><option value="Disetujui">Disetujui</option><option value="Disetujui Sebagian">Disetujui Sebagian</option><option value="Tidak Disetujui">Tidak Disetujui</option></select></label>'+
             '<label>Kesimpulan<textarea id="paKes"></textarea></label>'+
@@ -539,7 +540,9 @@
     return 'Disetujui Sebagian';
   }
   function guna(){var g=$('paGuna').value.trim()||'Tanah Pertanian';return g.replace(/^tanah\s+/i,'lahan ').toLowerCase();}
-  function autoDasar(){var src=polaSrc(),out=[src.legal];out.push(LSD_LEGAL);if(factorOn('sigap')&&result('sigap')&&result('sigap').forest)out.push('Data Kawasan Hutan Kementerian Kehutanan (SIGAP)');return out;}
+  // Nama dasar hukum bisa disunting; versi suntingan pengguna diingat per sumber arahan.
+  function legalOf(src){var l=(prefs().legal||{})[src.id];return l&&String(l).trim()?String(l).trim():src.legal;}
+  function autoDasar(){var src=polaSrc(),out=[legalOf(src)];out.push(LSD_LEGAL);if(factorOn('sigap')&&result('sigap')&&result('sigap').forest)out.push('Data Kawasan Hutan Kementerian Kehutanan (SIGAP)');return out;}
   function autoPert(){
     var out=[],T=totalArea(),lsd=lsdArea();
     if(lsd>=1)out.push((lsd>=T*0.995-1?'Seluruh':'Sebagian')+' bidang tanah dimohon berada di dalam LSD seluas ± '+num(lsd)+' m2');
@@ -703,9 +706,9 @@
     st.selGeo=geojson||null;
     var p=prefs();
     $('paPemohon').value='';$('paTema').value=p.tema||TEMA[0];$('paDesaWord').value=p.desaWord||'Desa/Kel';$('paDesa').value='';$('paKec').value='';
-    $('paTahun').value=String(new Date().getFullYear());$('paNomor').value='';$('paTanggalJudul').value='';
+    $('paTahun').value=String(new Date().getFullYear());$('paNomor').value='';$('paTanggalJudul').value=tanggalHariIni();
     $('paHak').value='';$('paGuna').value=p.guna||GUNA[0];$('paCatatan').value=p.catatan||CATATAN;$('paKeputusan').value='auto';
-    $('paTgl').value=bulanTahun();$('paAnalis').value=p.analis||DEF.analis;$('paPemeriksa').value=p.pemeriksa||DEF.pemeriksa;
+    $('paTgl').value=tanggalHariIni();$('paAnalis').value=p.analis||DEF.analis;$('paPemeriksa').value=p.pemeriksa||DEF.pemeriksa;
     $('paAn').value=p.an||DEF.an;$('paJabatan').value=p.jabatan||DEF.jabatan;$('paKantor').value=p.kantor||DEF.kantor;$('paPejabat').value=p.pejabat||DEF.pejabat;$('paNip').value=p.nip||DEF.nip;
     $('paPaper').value=PAPERS[p.paper]?p.paper:'A4';$('paBase').value=p.base||'0';$('paScale').value='auto';
     if(p.factors)FACTORS.forEach(function(f){var c=shell.querySelector('[data-pa-factor="'+f.id+'"]');if(c&&Object.prototype.hasOwnProperty.call(p.factors,f.id))c.checked=!!p.factors[f.id];});
@@ -980,7 +983,10 @@
     try{win.document.write('<!doctype html><title>Menyiapkan peta analisis…</title><p style="font:15px Arial,sans-serif;padding:32px;color:#0b3b35">Menyiapkan Peta Analisis Penatagunaan Tanah…</p>');win.document.close();}catch(_e){}
     var p=prefs(),ids={tema:'paTema',desaWord:'paDesaWord',guna:'paGuna',catatan:'paCatatan',analis:'paAnalis',pemeriksa:'paPemeriksa',an:'paAn',jabatan:'paJabatan',kantor:'paKantor',pejabat:'paPejabat',nip:'paNip',paper:'paPaper',base:'paBase'};
     Object.keys(ids).forEach(function(k){p[k]=$(ids[k]).value;});
-    p.factors={};FACTORS.forEach(function(f){p.factors[f.id]=factorOn(f.id);});savePrefs(p);
+    p.factors={};FACTORS.forEach(function(f){p.factors[f.id]=factorOn(f.id);});
+    if(st.edited.dasar){var first=$('paDasar').value.split('\n').map(function(x){return x.trim().replace(/^([a-z]|\d+)[\.\)]\s+/i,'');}).filter(Boolean)[0]||'',src=polaSrc();
+      p.legal=p.legal||{};if(first&&/peraturan|perda|perbup|keputusan/i.test(first)&&first!==src.legal)p.legal[src.id]=first;else delete p.legal[src.id];}
+    savePrefs(p);
     if(!$('paPemohon').value.trim())toast('Nama pemohon belum diisi.',4000);
     // Tunggu jalan/sungai OSM sebentar (bila diminta) supaya ikut tercetak.
     var wait=$('paOsm').checked&&!st.osm?Promise.race([fetchOsm(),new Promise(function(r){setTimeout(r,6000);})]):Promise.resolve();
