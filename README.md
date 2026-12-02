@@ -94,23 +94,21 @@ terpilih, serta **Buat Peta Telaah Spasial** dan **Telaah dari Excel Koordinat**
 Bidang lain di SHP tampil sebagai Bidang Sandingan berlabel NIB (5 digit terakhir atau lengkap).
 Nama penelaah, pejabat, kantor, tema, dan kertas diingat di perangkat untuk cetakan berikutnya.
 
-## Peta Analisis Otomatis (Penatagunaan Tanah)
+## Peta Analisis (Penatagunaan Tanah)
 
-Menu **Alat → Peta Analisis Otomatis** membuat Peta Analisa Penatagunaan Tanah satu halaman
-(A4/F4/A3 tegak) dengan tata letak dokumen Kantor Pertanahan Kab. Sumbawa Barat: baris pemohon
-dan luas, judul dan tema, peta citra dengan tapak kavling, KET (Tersedia, Tidak Tersedia, Jalan,
-Sungai), tabel keterangan bidang, catatan, peta lokasi bidang dimohonkan, I. Pertimbangan Aspek
-Penataan dan Pemberdayaan, II. Kesimpulan, serta blok analis dan tanda tangan.
+Alur: unggah SHP **poligon sedesa** lewat Unggah SHP/KML → klik satu bidang → di panel analisis
+tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
 
-1. Sumber bidang: **Bidang di peta** (Ukur Luas, Input Koordinat Manual, KKPR, unggahan kecil),
-   **NIB dari SHP** (Eksplorasi Bidang), atau **Unggah kavling** (SHP .zip / KML / GeoJSON,
-   satu poligon = satu kavling; poligon bernama "Jalan"/"Fasum" otomatis menjadi fasilitas umum).
-2. **Bagi otomatis** membagi satu bidang menjadi N kavling sama luas (garis bagi tegak lurus
-   atau sejajar sisi terpanjang). Jenis tiap bagian bisa diubah menjadi Jalan (fasum).
-3. Bagian kavling yang beririsan dengan LSD, kawasan hutan, PIPPIB, sempadan sungai/pantai
-   (opsional LP2B) menjadi **Tidak Tersedia** (arsir biru). Status tiap kavling bisa ditimpa manual.
-4. Arahan fungsi kawasan (RDTR/RTRW), luas LSD, fasum jalan, jumlah kavling, dasar validasi,
-   butir pertimbangan, dan kesimpulan (Disetujui / Disetujui Sebagian / Tidak Disetujui)
-   disusun otomatis dan bisa disunting.
-5. Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari
-   OpenStreetMap bila tersambung internet.
+1. **Langkah 1 — Pecah bidang.** Ketuk titik-titik di pratinjau untuk menggambar garis potong yang
+   melintasi bidang, lalu **Potong**; ulangi sampai semua kavling terbentuk (**Urungkan potongan**
+   bila keliru), atau gunakan **Bagi otomatis** (N kavling sama luas). Jenis tiap bagian bisa diubah
+   menjadi Jalan (fasum). Bidang lain bisa dipilih lewat NIB, atau unggah rencana kavling
+   (SHP .zip / KML / GeoJSON). Tekan **Selesai, lanjut ke analisis**; cetak baru aktif setelah ini.
+2. **Langkah 2 — Analisis dan cetak.** Bagian kavling yang beririsan dengan LSD, kawasan hutan,
+   PIPPIB, sempadan sungai/pantai (opsional LP2B) menjadi **Tidak Tersedia** (arsir biru).
+   Arahan fungsi kawasan, LSD, fasum, jumlah kavling, dasar validasi, pertimbangan, dan kesimpulan
+   (Disetujui / Disetujui Sebagian / Tidak Disetujui) disusun otomatis dan bisa disunting.
+   Cetak satu halaman A4/F4/A3 tegak dengan tata letak dokumen Kantah KSB.
+
+Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari OpenStreetMap bila
+tersambung internet.

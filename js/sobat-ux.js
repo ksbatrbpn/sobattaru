@@ -49,7 +49,6 @@
       '<button type="button" role="menuitem" data-st-tool="shp-kml"><i class="fas fa-exchange-alt" aria-hidden="true"></i>SHP ke KML</button>'+
       '<button type="button" role="menuitem" data-st-tool="kml-shp"><i class="fas fa-exchange-alt" aria-hidden="true"></i>KML ke SHP</button>'+
       '<button type="button" role="menuitem" data-st-tool="pdf-kkpr"><i class="fas fa-file-pdf" aria-hidden="true"></i>PDF KKPR ke Poligon</button>'+
-      '<button type="button" role="menuitem" data-st-tool="peta-analisis"><i class="fas fa-th-large" aria-hidden="true"></i>Peta Analisis Otomatis</button>'+
       '<button type="button" role="menuitem" data-st-tool="geotag"><i class="fas fa-camera" aria-hidden="true"></i>Foto &amp; PDF Geotag</button>'+
       '<button type="button" role="menuitem" data-st-tool="install" hidden><i class="fas fa-mobile-alt" aria-hidden="true"></i>Pasang Aplikasi</button>'+
     '</div>');
@@ -376,7 +375,6 @@
     closeMenus();
     if(item.dataset.stTool==='geotag'){if(typeof window.brGeotagOpen==='function')window.brGeotagOpen();return;}
     if(item.dataset.stTool==='install'){installApp();return;}
-    if(item.dataset.stTool==='peta-analisis'){if(typeof window.sobatOpenPetaAnalisis==='function'){if(isPhone())hideResult(true);window.sobatOpenPetaAnalisis();}return;}
     if(item.dataset.stTool==='coords'){if(window.sobatManualCoords){if(isPhone())hideResult(true);window.sobatManualCoords.open();}return;}
     if(item.dataset.stTool==='area'||item.dataset.stTool==='distance')drawMode=item.dataset.stTool;
     var original=document.querySelector('.sobat-toolbox-item[data-tool="'+item.dataset.stTool+'"]');
@@ -1107,6 +1105,7 @@
       (bhumi?'<a class="st-action" href="'+esc(bhumi)+'" target="_blank" rel="noopener noreferrer" title="Buka BHUMI ATR/BPN untuk melihat bidang tanah di sini"><i class="fas fa-external-link-alt" aria-hidden="true"></i>Cek Bidang</a>':'')+
       (polygon?'<button class="st-action primary" type="button" data-st-print><i class="fas fa-print" aria-hidden="true"></i>Cetak PDF</button>':'<button class="st-action primary" type="button" data-st-share><i class="fas fa-share-alt" aria-hidden="true"></i>Bagikan</button>')+
     '</div>';
+    if(polygon)html+='<div class="st-actions" style="grid-template-columns:1fr"><button class="st-action st-action-analisis" type="button" data-st-peta-analisis title="Peta Analisa Penatagunaan Tanah: tapak kavling, ketersediaan tanah, pertimbangan, dan kesimpulan"><i class="fas fa-th-large" aria-hidden="true"></i>Cetak Peta Analisis</button></div>';
     html+='<div class="st-actions-sub">'+
       (model.latlng?'<button type="button" data-st-copy="'+lat.toFixed(6)+', '+lng.toFixed(6)+'"><i class="fas fa-copy" aria-hidden="true"></i>Salin koordinat</button>':'')+
       (polygon?'':'<button type="button" data-st-print><i class="fas fa-print" aria-hidden="true"></i>Cetak PDF</button>')+
