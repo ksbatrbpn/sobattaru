@@ -31,7 +31,8 @@
   function joinDan(a){return a.length>1?a.slice(0,-1).join(', ')+' dan '+a[a.length-1]:a.join('');}
   function titleCase(s){s=String(s||'').trim();return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,function(_m,a,b){return a+b.toUpperCase();}):s;}
   var BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  function bulanTahun(){var d=new Date();return BULAN[d.getMonth()]+' '+d.getFullYear();}
+  // Tanggal pembuatan peta, format Indonesia (mis. 2 Desember 2026); tetap bisa diubah pengguna.
+  function tanggalHariIni(){var d=new Date();return d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear();}
 
   var PREF_KEY='sobatTaruPetaAnalisis';
   function prefs(){try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}')||{};}catch(_e){return {};}}
@@ -140,7 +141,7 @@
             '<label>Tema<input id="paTema" list="paTemaList"></label><datalist id="paTemaList">'+TEMA.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'+
             '<div class="pt-row3"><label>Wilayah<select id="paDesaWord"><option>Desa/Kel</option><option>Desa</option><option>Kelurahan</option></select></label><label>Nama desa/kelurahan<input id="paDesa"></label></div>'+
             '<div class="pt-row"><label>Kecamatan<input id="paKec"></label><label>Tahun<input id="paTahun" inputmode="numeric"></label></div>'+
-            '<div class="pt-row"><label>Nomor<input id="paNomor" placeholder="(boleh dikosongkan)"></label><label>Tanggal<input id="paTanggalJudul" placeholder="(boleh dikosongkan)"></label></div></section>'+
+            '<div class="pt-row"><label>Nomor<input id="paNomor" placeholder="(boleh dikosongkan)"></label><label>Tanggal<input id="paTanggalJudul" placeholder="(boleh dikosongkan)" title="Otomatis tanggal peta dibuat; boleh diubah"></label></div></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-list" aria-hidden="true"></i>Isian keterangan bidang</h3>'+
             '<label>SHM/Nibel Nomor<input id="paHak"></label>'+
             '<label>Penggunaan<input id="paGuna" list="paGunaList"></label><datalist id="paGunaList">'+GUNA.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'+
@@ -703,9 +704,9 @@
     st.selGeo=geojson||null;
     var p=prefs();
     $('paPemohon').value='';$('paTema').value=p.tema||TEMA[0];$('paDesaWord').value=p.desaWord||'Desa/Kel';$('paDesa').value='';$('paKec').value='';
-    $('paTahun').value=String(new Date().getFullYear());$('paNomor').value='';$('paTanggalJudul').value='';
+    $('paTahun').value=String(new Date().getFullYear());$('paNomor').value='';$('paTanggalJudul').value=tanggalHariIni();
     $('paHak').value='';$('paGuna').value=p.guna||GUNA[0];$('paCatatan').value=p.catatan||CATATAN;$('paKeputusan').value='auto';
-    $('paTgl').value=bulanTahun();$('paAnalis').value=p.analis||DEF.analis;$('paPemeriksa').value=p.pemeriksa||DEF.pemeriksa;
+    $('paTgl').value=tanggalHariIni();$('paAnalis').value=p.analis||DEF.analis;$('paPemeriksa').value=p.pemeriksa||DEF.pemeriksa;
     $('paAn').value=p.an||DEF.an;$('paJabatan').value=p.jabatan||DEF.jabatan;$('paKantor').value=p.kantor||DEF.kantor;$('paPejabat').value=p.pejabat||DEF.pejabat;$('paNip').value=p.nip||DEF.nip;
     $('paPaper').value=PAPERS[p.paper]?p.paper:'A4';$('paBase').value=p.base||'0';$('paScale').value='auto';
     if(p.factors)FACTORS.forEach(function(f){var c=shell.querySelector('[data-pa-factor="'+f.id+'"]');if(c&&Object.prototype.hasOwnProperty.call(p.factors,f.id))c.checked=!!p.factors[f.id];});
