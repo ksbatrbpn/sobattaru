@@ -20,7 +20,8 @@
   function $(id){return document.getElementById(id);}
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function ux(){return window.sobatUx||{};}
-  function toast(text,ms){var u=ux();if(u.showToast)u.showToast(text,ms);else if(window.sobatTools&&window.sobatTools.notify)window.sobatTools.notify(text);}
+  // Pesan juga ditampilkan di bilah potong (Langkah 1) agar tidak terlewat.
+  function toast(text,ms){try{var cm=document.getElementById('paCutMsg');if(cm&&st.open&&st.step==='cut'){cm.textContent=text;cm.className=/harus|belum|tidak|gagal|isi /i.test(text)?'err':'ok';}}catch(_e){}var u=ux();if(u.showToast)u.showToast(text,ms);else if(window.sobatTools&&window.sobatTools.notify)window.sobatTools.notify(text);}
   function areaOf(g){var u=ux();try{return u.areaOf?u.areaOf(g):turf.area(g);}catch(_e){return 0;}}
   function num(v){return Math.round(Number(v)||0).toLocaleString('id-ID');}
   function boxesOverlap(a,b){return !(a[0]>b[2]||a[2]<b[0]||a[1]>b[3]||a[3]<b[1]);}
@@ -91,7 +92,7 @@
     '.pa-lbl{background:none;border:0}.pa-lbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:#ffe600;font:700 11px/1.15 Arial,sans-serif;white-space:nowrap;text-align:center;-webkit-text-stroke:2.4px rgba(0,0,0,.55);paint-order:stroke fill;pointer-events:none}'+
     '.pa-legend i.ln{height:0;border-top:2px solid;width:18px;vertical-align:3px}'+
     '.pa-ta-sm{min-height:86px!important}'+
-    '#petaAnalisisModal.pa-cutting .pt-badge{display:none}.pa-cutbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #f3d39a;font-size:11.5px;color:#1d2b29}.pa-cutbar #paCutMsg{text-align:center;font-weight:700}.pa-cutbar #paCutMsg.ok{color:#11683f}.pa-cutbar #paCutMsg.err{color:#b42318}.pa-cutbar button{padding:5px 9px;border:1px solid #c9dad5;border-radius:7px;background:#fff;color:#0b4f44;font-size:11.5px;font-weight:800;cursor:pointer}.pa-cutbar button.primary{background:#b42318;border-color:#b42318;color:#fff}.pa-cutbar button:disabled{opacity:.45;cursor:default}'+
+    '.st-toast,.tool-toast{z-index:30100!important}#petaAnalisisModal.pa-cutting .pt-badge{display:none}.pa-cutbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:6px 8px;border-radius:10px;background:#fff;border:1px solid #f3d39a;font-size:11.5px;color:#1d2b29}.pa-cutbar #paCutMsg{text-align:center;font-weight:700}.pa-cutbar #paCutMsg.ok{color:#11683f}.pa-cutbar #paCutMsg.err{color:#b42318}.pa-cutbar button{padding:5px 9px;border:1px solid #c9dad5;border-radius:7px;background:#fff;color:#0b4f44;font-size:11.5px;font-weight:800;cursor:pointer}.pa-cutbar button.primary{background:#b42318;border-color:#b42318;color:#fff}.pa-cutbar button:disabled{opacity:.45;cursor:default}'+
     '#petaAnalisisModal.pa-cutting .pt-map{cursor:crosshair}#petaAnalisisModal.pa-cutting .pa-later{display:none}#petaAnalisisModal:not(.pa-cutting) .pa-cut-only{display:none}#petaAnalisisModal.pa-cutting .pa-done-only{display:none}'+
     '.pa-modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #c9dad5;border-radius:8px;overflow:hidden}.pa-cutbar .pa-modes button{border:0;border-radius:0;padding:6px 4px;font-size:11px}.pa-cutbar .pa-modes button.on{background:#0b4f44;color:#fff}'+
     '.pa-cutopt{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.pa-cutopt label{display:flex;flex-direction:column;gap:2px;flex:1 1 120px;margin:0!important;font-size:10.5px;font-weight:700;color:#41544f}.pa-cutopt input,.pa-cutopt select{padding:5px 6px;border:1px solid #c9d8d4;border-radius:6px;font:inherit;font-size:12px;font-weight:400}.pa-cutopt[hidden]{display:none}'+
@@ -430,7 +431,8 @@
   }
   function finishCut(){
     if(!st.kav.length){toast('Belum ada bidang.',3000);return;}
-    if(st.cutPts.length>1){toast('Garis potong belum dipakai. Tekan Potong atau Hapus titik dulu.',4000);return;}
+    // Garis yang sudah digambar tetapi belum diterapkan dipakai dulu (Potong/Terapkan), baru lanjut.
+    if(st.cutPts.length>1){var before=st.kav;performCut();if(st.kav===before)return;}
     setStep('done');
     toast(kavlings().length+' kavling. Analisis dijalankan; periksa isian lalu cetak.',3500);
   }
