@@ -93,3 +93,24 @@ terpilih, serta **Buat Peta Telaah Spasial** dan **Telaah dari Excel Koordinat**
 
 Bidang lain di SHP tampil sebagai Bidang Sandingan berlabel NIB (5 digit terakhir atau lengkap).
 Nama penelaah, pejabat, kantor, tema, dan kertas diingat di perangkat untuk cetakan berikutnya.
+
+## Peta Analisis Otomatis (Penatagunaan Tanah)
+
+Menu **Alat → Peta Analisis Otomatis** membuat Peta Analisa Penatagunaan Tanah satu halaman
+(A4/F4/A3 tegak) dengan tata letak dokumen Kantor Pertanahan Kab. Sumbawa Barat: baris pemohon
+dan luas, judul dan tema, peta citra dengan tapak kavling, KET (Tersedia, Tidak Tersedia, Jalan,
+Sungai), tabel keterangan bidang, catatan, peta lokasi bidang dimohonkan, I. Pertimbangan Aspek
+Penataan dan Pemberdayaan, II. Kesimpulan, serta blok analis dan tanda tangan.
+
+1. Sumber bidang: **Bidang di peta** (Ukur Luas, Input Koordinat Manual, KKPR, unggahan kecil),
+   **NIB dari SHP** (Eksplorasi Bidang), atau **Unggah kavling** (SHP .zip / KML / GeoJSON,
+   satu poligon = satu kavling; poligon bernama "Jalan"/"Fasum" otomatis menjadi fasilitas umum).
+2. **Bagi otomatis** membagi satu bidang menjadi N kavling sama luas (garis bagi tegak lurus
+   atau sejajar sisi terpanjang). Jenis tiap bagian bisa diubah menjadi Jalan (fasum).
+3. Bagian kavling yang beririsan dengan LSD, kawasan hutan, PIPPIB, sempadan sungai/pantai
+   (opsional LP2B) menjadi **Tidak Tersedia** (arsir biru). Status tiap kavling bisa ditimpa manual.
+4. Arahan fungsi kawasan (RDTR/RTRW), luas LSD, fasum jalan, jumlah kavling, dasar validasi,
+   butir pertimbangan, dan kesimpulan (Disetujui / Disetujui Sebagian / Tidak Disetujui)
+   disusun otomatis dan bisa disunting.
+5. Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari
+   OpenStreetMap bila tersambung internet.

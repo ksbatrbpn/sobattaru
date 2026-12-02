@@ -49,6 +49,7 @@
       '<button type="button" role="menuitem" data-st-tool="shp-kml"><i class="fas fa-exchange-alt" aria-hidden="true"></i>SHP ke KML</button>'+
       '<button type="button" role="menuitem" data-st-tool="kml-shp"><i class="fas fa-exchange-alt" aria-hidden="true"></i>KML ke SHP</button>'+
       '<button type="button" role="menuitem" data-st-tool="pdf-kkpr"><i class="fas fa-file-pdf" aria-hidden="true"></i>PDF KKPR ke Poligon</button>'+
+      '<button type="button" role="menuitem" data-st-tool="peta-analisis"><i class="fas fa-th-large" aria-hidden="true"></i>Peta Analisis Otomatis</button>'+
       '<button type="button" role="menuitem" data-st-tool="geotag"><i class="fas fa-camera" aria-hidden="true"></i>Foto &amp; PDF Geotag</button>'+
       '<button type="button" role="menuitem" data-st-tool="install" hidden><i class="fas fa-mobile-alt" aria-hidden="true"></i>Pasang Aplikasi</button>'+
     '</div>');
@@ -375,6 +376,7 @@
     closeMenus();
     if(item.dataset.stTool==='geotag'){if(typeof window.brGeotagOpen==='function')window.brGeotagOpen();return;}
     if(item.dataset.stTool==='install'){installApp();return;}
+    if(item.dataset.stTool==='peta-analisis'){if(typeof window.sobatOpenPetaAnalisis==='function'){if(isPhone())hideResult(true);window.sobatOpenPetaAnalisis();}return;}
     if(item.dataset.stTool==='coords'){if(window.sobatManualCoords){if(isPhone())hideResult(true);window.sobatManualCoords.open();}return;}
     if(item.dataset.stTool==='area'||item.dataset.stTool==='distance')drawMode=item.dataset.stTool;
     var original=document.querySelector('.sobat-toolbox-item[data-tool="'+item.dataset.stTool+'"]');
@@ -1212,7 +1214,7 @@
   window.sobatUx={
     isPhone:isPhone,showToast:showToast,showResult:showResult,hideResult:hideResult,visibleMapRect:visibleMapRect,
     lastAnalysis:function(){return lastAnalysis;},lastIdentification:function(){return lastIdentification;},
-    analysisDefs:ANALYSIS_DEFS,areaOf:areaOf,fmtArea:fmtArea,fmtAreaLong:fmtAreaLong,fmtPct:fmtPct,esc:esc,
+    analysisDefs:ANALYSIS_DEFS,analysePolygon:analysePolygon,lookupVillages:lookupVillages,areaOf:areaOf,fmtArea:fmtArea,fmtAreaLong:fmtAreaLong,fmtPct:fmtPct,esc:esc,
     reset:function(){analysisToken++;lastIdentification=null;lastAnalysis=null;hideResult(false);$('stResultBody').innerHTML='';refreshBottomNav();}
   };
 
