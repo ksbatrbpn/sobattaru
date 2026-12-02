@@ -104,11 +104,19 @@ tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
    bila keliru), atau gunakan **Bagi otomatis** (N kavling sama luas). Jenis tiap bagian bisa diubah
    menjadi Jalan (fasum). Bidang lain bisa dipilih lewat NIB, atau unggah rencana kavling
    (SHP .zip / KML / GeoJSON). Tekan **Selesai, lanjut ke analisis**; cetak baru aktif setelah ini.
+   - **Luas target** — untuk sketsa pecah dengan luas perkiraan: gambar garis kira-kira sesuai
+     sketsa, isi luas yang diinginkan (m²). Sistem mencari posisi garis dengan pencarian biner,
+     **menggeser garis sejajar** atau **memutar pada titik awal**, sampai bagian di satu sisi
+     (pratinjau hijau, **Tukar sisi** untuk sisi lainnya) seluas target. Sisa bidang menjadi bagian
+     lain; bagian terakhir menerima sisa luas. Tabel menampilkan target di bawah luas riil.
+   - **Jalan/sungai** — gambar as jalan atau sungai dan isi lebarnya (m); jalur selebar itu
+     dipotong dari bidang menjadi satu bagian Jalan (fasum) atau Sungai.
 2. **Langkah 2 — Analisis dan cetak.** Bagian kavling yang beririsan dengan LSD, kawasan hutan,
    PIPPIB, sempadan sungai/pantai (opsional LP2B) menjadi **Tidak Tersedia** (arsir biru).
    Arahan fungsi kawasan, LSD, fasum, jumlah kavling, dasar validasi, pertimbangan, dan kesimpulan
    (Disetujui / Disetujui Sebagian / Tidak Disetujui) disusun otomatis dan bisa disunting.
    Cetak satu halaman A4/F4/A3 tegak dengan tata letak dokumen Kantah KSB.
+   Bingkai peta hitam tebal; label koordinat UTM (mT/mU) di keempat sisi, di luar bingkai.
 
 Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari OpenStreetMap bila
 tersambung internet.
