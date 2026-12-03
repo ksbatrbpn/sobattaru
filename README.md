@@ -112,7 +112,8 @@ tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
    - **Jalan/sungai** — gambar as jalan atau sungai dan isi lebarnya (m); jalur selebar itu
      dipotong dari bidang menjadi satu bagian Jalan (fasum) atau Sungai.
 2. **Langkah 2 — Analisis dan cetak.** Bagian kavling yang beririsan dengan LSD, kawasan hutan,
-   PIPPIB, sempadan sungai/pantai (opsional LP2B) menjadi **Tidak Tersedia** (arsir biru).
+   PIPPIB, sempadan sungai/pantai, zona **Badan Jalan RDTR** (rencana jalan; opsional LP2B) menjadi
+   **Tidak Tersedia** (arsir biru). Luas irisan total dijumlahkan dari tiap bagian sehingga sama dengan angka per kavling.
    Arahan fungsi kawasan, LSD, fasum, jumlah kavling, dasar validasi, pertimbangan, dan kesimpulan
    (Disetujui / Disetujui Sebagian / Tidak Disetujui) disusun otomatis dan bisa disunting.
    Cetak satu halaman A4/F4/A3 tegak dengan tata letak dokumen Kantah KSB.

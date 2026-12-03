@@ -58,6 +58,7 @@
     {id:'pippib',label:'PIPPIB 2025',short:'PIPPIB',layer:'layer_PIPPIB2025',on:true},
     {id:'sempadan-sungai',label:'Sempadan Sungai (RTRW)',short:'sempadan sungai',layer:'layer_SempadanSungaiRTRW',on:true},
     {id:'sempadan-pantai',label:'Sempadan Pantai (RTRW)',short:'sempadan pantai',layer:'layer_SempadanPantaiRTRW',on:true},
+    {id:'rdtr-jalan',label:'Rencana Badan Jalan (RDTR)',short:'rencana badan jalan (RDTR)',on:true},
     {id:'lp2b',label:'LP2B Hasil Verifikasi Usulan 2026 (belum penetapan)',short:'LP2B',layer:'layer_LP2BSUMBAWABARAT_5',on:false}
   ];
   var PAPERS={
@@ -446,6 +447,12 @@
       ((window.sigapVector&&window.sigapVector.features)||[]).forEach(function(f){if(!boxesOverlap(boxOf(f),box))return;var cat=typeof window.sigapCategoryFromFeature==='function'?window.sigapCategoryFromFeature(f):null;if(cat&&cat.key==='apl')return;out.push(f);});
       return out;
     }
+    if(fd.id==='rdtr-jalan'){
+      // Zona Badan Jalan pada RDTR (rencana jalan) tidak tersedia untuk tapak kavling.
+      ['layer_RDTRMALUK_1','layer_RDTRTALIWANG_2'].forEach(function(n){var ly=window[n];if(!ly||!ly.eachLayer)return;
+        ly.eachLayer(function(sub){var f=sub.feature;if(!f||!f.geometry)return;var q=f.properties||{};if(!/badan jalan/i.test(String(q.NAMOBJ||q.NAMZON||q.NAMSZN||'')))return;if(boxesOverlap(boxOf(f),box))out.push(f);});});
+      return out;
+    }
     var layer=window[fd.layer];if(!layer||!layer.eachLayer)return out;
     layer.eachLayer(function(sub){
       var f=sub.feature;if(!f||!f.geometry)return;
@@ -456,13 +463,14 @@
   }
   function computeHits(){
     st.kav.forEach(function(k){
-      k.area=areaOf(k.f);k.hit=null;k.hitArea=0;k.factors=[];
-      if(k.jenis!=='kavling')return;
-      var box=turf.bbox(k.f),parts=[];
+      k.area=areaOf(k.f);k.hit=null;k.hitArea=0;k.factors=[];k.fa={};
+      var box=turf.bbox(k.f),parts=[],isKav=k.jenis==='kavling';
       FACTORS.forEach(function(fd){
         if(!factorOn(fd.id))return;
         factorGeoms(fd,box).forEach(function(g){
-          try{if(!turf.booleanIntersects(k.f,g))return;var x=turf.intersect(k.f,g);if(x&&areaOf(x)>=1){parts.push(x);if(k.factors.indexOf(fd.short)<0)k.factors.push(fd.short);}}catch(_e){}
+          try{if(!turf.booleanIntersects(k.f,g))return;var x=turf.intersect(k.f,g),a=x?areaOf(x):0;if(a<1)return;
+            k.fa[fd.id]=(k.fa[fd.id]||0)+a;
+            if(isKav){parts.push(x);if(k.factors.indexOf(fd.short)<0)k.factors.push(fd.short);}}catch(_e){}
         });
       });
       if(!parts.length)return;
@@ -471,6 +479,8 @@
       k.hit=acc.geometry;k.hitArea=Math.min(k.area,areaOf(acc));
     });
   }
+  // Luas irisan per faktor dijumlahkan dari tiap bagian, agar angka total sama dengan angka per kavling.
+  function factorArea(id){var has=false,sum=0;st.kav.forEach(function(k){if(k.fa){has=true;sum+=k.fa[id]||0;}});return has?sum:null;}
   function kavStatus(k){
     if(k.jenis!=='kavling')return 'na';
     if(k.status==='ok')return 'ok';if(k.status==='no')return 'no';
@@ -527,7 +537,7 @@
   function defaultPola(){for(var i=0;i<POLA.length;i++){var r=result(POLA[i].id);if(r&&r.inside)return POLA[i].id;}return 'rtrw';}
   function cats(r){return (r&&r.categories||[]).filter(function(c){return c.area>=0.5;}).sort(function(a,b){return b.area-a.area;});}
   function arahanText(){var r=result(polaSrc().id);if(!r||!r.inside)return '';var n=cats(r).map(function(c){return titleCase(c.name);});return n.some(function(x){return / dan /i.test(x);})?n.join('; '):joinDan(n);}
-  function lsdArea(){var r=result('lsd');return r&&r.inside?r.area:0;}
+  function lsdArea(){var f=factorOn('lsd')?factorArea('lsd'):null;if(f!==null)return f;var r=result('lsd');return r&&r.inside?r.area:0;}
   function fasumArea(){return st.kav.filter(function(k){return k.jenis==='jalan';}).reduce(function(s,k){return s+k.area;},0);}
   function totalArea(){return st.kav.reduce(function(s,k){return s+k.area;},0);}
   function nos(list){return joinDan(list.map(function(k){return String(k.no);}));}
@@ -550,6 +560,7 @@
     var h=result('sigap');if(h&&h.forest){var hc=cats(h).filter(function(c){return !/areal penggunaan lain|^apl$/i.test(c.name);});out.push('Lokasi bidang tanah dimohon beririsan dengan kawasan hutan'+(hc.length?' ('+joinDan(hc.map(function(c){return c.name;}))+')':'')+' seluas ± '+num(hc.reduce(function(s,c){return s+c.area;},0)||h.area)+' m2');}
     var p=result('pippib');if(p&&p.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan PIPPIB 2025 seluas ± '+num(p.area)+' m2');
     ['sempadan-sungai','sempadan-pantai'].forEach(function(id){var r=result(id);if(r&&r.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan '+r.def.title+' seluas ± '+num(r.area)+' m2');});
+    if(factorOn('rdtr-jalan')){var rj=factorArea('rdtr-jalan')||0;if(rj>=1)out.push('Sebagian bidang tanah dimohon berada pada rencana Badan Jalan (RDTR) seluas ± '+num(rj)+' m2');}
     if(factorOn('lp2b')){var l=result('lp2b');if(l&&l.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan LP2B hasil verifikasi usulan 2026 (belum penetapan) seluas ± '+num(l.area)+' m2');}
     out=out.concat(FIXED_PERT);
     kavlings().forEach(function(k){var s=kavStatus(k);if(s==='ok')return;out.push('Kavling nomor '+k.no+(s==='no'?' seluruhnya':' seluas ± '+num(k.hitArea)+' m2')+' beririsan dengan '+(k.factors.length?joinDan(k.factors):'faktor pembatas')+' sehingga tidak tersedia untuk tapak kavling');});
@@ -564,7 +575,7 @@
       var parts=[];
       if(by.ok.length)parts.push('kavling nomor '+nos(by.ok));
       by.part.forEach(function(k){parts.push('kavling nomor '+k.no+' hanya pada bagian di luar '+(k.factors.length?joinDan(k.factors):'faktor pembatas')+' (± '+num(Math.max(0,k.area-k.hitArea))+' m2)');});
-      first+='sebagai kelengkapan permohonan pemecahan bidang tanah dengan catatan bidang sebagai '+g+(parts.length?', yaitu '+joinDan(parts):'')+(by.no.length?'; kavling nomor '+nos(by.no)+' tidak tersedia':'');
+      first+='sebagai kelengkapan permohonan pemecahan bidang tanah dengan catatan bidang sebagai '+g+(parts.length?', yaitu '+(parts.length>1?parts.slice(0,-1).join(', ')+', serta '+parts[parts.length-1]:parts[0]):'')+(by.no.length?'; kavling nomor '+nos(by.no)+' tidak tersedia':'');
     }
     else first+='sebagai kelengkapan permohonan pemecahan bidang tanah karena bidang yang dimohon tidak tersedia untuk tapak kavling';
     return [first].concat(FIXED_KES);
