@@ -929,6 +929,8 @@
       // Dua ketebalan saja: bingkai luar dan bingkai peta 0,5 mm; semua garis pemisah di dalam 0,25 mm.
       '.top{border:'+O+';border-bottom:0}.foot{border:'+O+';border-top:'+T+'}.hd,.tt,.mapbox{border-bottom:'+T+'}.lc,.fl{border-right:'+T+'}'+
       '.ket,.info,.cat,.hbar,.ins-h{border-bottom:'+T+'}.tt .nt2{border-top:'+T+'}.tt .nt2 div+div{border-left:'+T+'}.rc .body+.hbar{border-top:'+T+'}.map{outline-width:.5mm}'+
+      // Kotak putih di belakang mata angin dan skala.
+      '.carto{right:'+sm(8)+';top:'+sm(8)+';background:#fff;border:'+T+';padding:'+sm(1.5)+' '+sm(3)+' '+sm(1.2)+'}.carto .rose img{filter:none}.carto .rose span,.carto .sk{text-shadow:none}.carto svg g{stroke:none}'+
       '.fr{justify-content:flex-start;padding:'+sm(3)+' '+sm(2)+' '+sm(3)+';font-size:'+pt(9)+'}.fr .sgn{margin-top:auto}.fr .nm2{font-weight:700;text-decoration:underline}';
   }
 
@@ -1019,7 +1021,7 @@
       '<div class="hd"><div class="nm">Nama Pemohon :<b>'+esc(R.head.pemohon||'')+'</b></div><div class="ls"><span>Luas &nbsp;:</span><span>'+esc(R.head.luas)+' m2</span></div></div>'+
       '<div class="tt"><div class="t1">PETA ANALISA PENATAGUNAAN TANAH</div><div class="t1">TEMA : '+esc(t.tema)+'</div><div class="t2">Lokasi Tanah : '+esc(t.lokasi)+'</div><div class="t2">Tahun '+esc(t.tahun)+'</div>'+
         '<table class="nt"><tr><td>Nomor</td><td>'+(t.nomor?': '+esc(t.nomor):'')+'</td></tr><tr><td>Tanggal</td><td>'+(t.tanggal?': '+esc(t.tanggal):'')+'</td></tr></table></div>'+
-      '<div class="mapbox"><div class="map"></div><div class="carto"><div class="rose"><img src="'+u('assets/app/compass-rose.png')+'" alt=""><span style="left:50%;top:0;transform:translateX(-50%)">N</span><span style="left:50%;bottom:0;transform:translateX(-50%)">S</span><span style="left:0;top:50%;transform:translateY(-50%)">W</span><span style="right:0;top:50%;transform:translateY(-50%)">E</span></div><div class="sk">Skala : 1:'+R.scale.toLocaleString('id-ID')+'</div>'+barSvg+'</div></div>'+
+      '<div class="mapbox"><div class="map"></div><div class="carto"><div class="rose"><img src="'+u('assets/app/compass-rose.png')+'" alt=""><span style="left:50%;top:0;transform:translateX(-50%)">U</span><span style="left:50%;bottom:0;transform:translateX(-50%)">S</span><span style="left:0;top:50%;transform:translateY(-50%)">B</span><span style="right:0;top:50%;transform:translateY(-50%)">T</span></div><div class="sk">Skala : 1:'+R.scale.toLocaleString('id-ID')+'</div>'+barSvg+'</div></div>'+
       '<div class="mid"><div class="lc">'+
         '<div class="ket"><span class="h">KET :</span><div>'+sw('ok')+'Tersedia</div><div>'+sw('jalan')+'Jalan</div><div>'+sw('no')+'Tidak Tersedia</div><div>'+sw('sungai')+'Sungai</div></div>'+
         '<div class="info"><table>'+R.info.map(function(r){return '<tr><td class="k">'+esc(r[0])+'</td><td class="c">:</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</table></div>'+
@@ -1042,7 +1044,7 @@
       '<div class="hd"><div class="nm">Nama Pemohon :<b>'+esc(R.head.pemohon||'')+'</b></div><div class="ls"><span>Luas :</span><b>'+esc(R.head.luas)+' m2</b></div></div>'+
       '<div class="tt"><div class="tc"><div class="t1">PETA ANALISA PENATAGUNAAN TANAH</div><div class="t1">TEMA : '+esc(t.tema)+'</div><div class="t2">Lokasi Tanah : '+esc(t.lokasi)+'</div><div class="t2">Tahun '+esc(t.tahun)+'</div></div>'+
         '<div class="nt2"><div><span>Nomor</span>: '+esc(t.nomor||'')+'</div><div><span>Tanggal</span>: '+esc(t.tanggal||'')+'</div></div></div>'+
-      '<div class="mapbox"><div class="map"></div><div class="carto"><div class="rose"><img src="'+u('assets/app/compass-rose.png')+'" alt=""><span style="left:50%;top:0;transform:translateX(-50%)">N</span><span style="left:50%;bottom:0;transform:translateX(-50%)">S</span><span style="left:0;top:50%;transform:translateY(-50%)">W</span><span style="right:0;top:50%;transform:translateY(-50%)">E</span></div><div class="sk">Skala : 1:'+R.scale.toLocaleString('id-ID')+'</div>'+h.barSvg+'</div></div>'+
+      '<div class="mapbox"><div class="map"></div><div class="carto"><div class="rose"><img src="'+u('assets/app/compass-rose.png')+'" alt=""><span style="left:50%;top:0;transform:translateX(-50%)">U</span><span style="left:50%;bottom:0;transform:translateX(-50%)">S</span><span style="left:0;top:50%;transform:translateY(-50%)">B</span><span style="right:0;top:50%;transform:translateY(-50%)">T</span></div><div class="sk">Skala : 1:'+R.scale.toLocaleString('id-ID')+'</div>'+h.barSvg+'</div></div>'+
       '<div class="mid"><div class="lc">'+
         '<div class="ket"><div class="hbar">KETERANGAN</div><div class="g"><div>'+sw('ok')+'Tersedia</div><div>'+sw('jalan')+'Jalan</div><div>'+sw('no')+'Tidak Tersedia</div><div>'+sw('sungai')+'Sungai</div></div></div>'+
         '<div class="info"><table>'+R.info.map(function(r){return '<tr><td class="k">'+esc(r[0])+'</td><td class="c">:</td><td>'+esc(r[1])+'</td></tr>';}).join('')+'</table></div>'+
