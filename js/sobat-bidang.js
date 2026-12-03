@@ -346,7 +346,7 @@
   }
   function removeOutline(){if(outline){map.removeLayer(outline);outline=null;}}
   // Garis bidang digambar ulang bila sudah hilang dari peta (mis. setelah layer unggahan dihapus).
-  function drawOutline(s){removeOutline();if(!s||shapeVisible(s))return;outline=L.geoJSON(s.geojson,{interactive:false,style:{color:'#ff7a00',weight:3,fillColor:'#ffb347',fillOpacity:.2}}).addTo(map);}
+  function drawOutline(s){removeOutline();if(!s||shapeVisible(s))return;outline=L.geoJSON(s.geojson,{interactive:false,style:{color:'#ff7a00',weight:3,fillColor:'#ffb347',fillOpacity:.2,className:'st-fill-fade'}}).addTo(map);}
   function hiddenPanel(el){if(!el)return true;var cs=getComputedStyle(el);return el.hidden||cs.display==='none'||cs.visibility==='hidden'||!el.getBoundingClientRect().width;}
   // Paskan bidang ke area peta yang tidak tertutup panel (bawah di HP, kanan/kiri di desktop).
   function visibleRect(){
