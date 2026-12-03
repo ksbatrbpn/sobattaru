@@ -171,6 +171,7 @@
             '<div style="display:flex;gap:8px;align-items:center"><button type="button" class="pt-mini" id="paRegen"><i class="fas fa-sync-alt" aria-hidden="true"></i> Susun ulang otomatis</button><span class="pt-note" id="paTextNote"></span></div></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-map" aria-hidden="true"></i>Tata letak</h3>'+
             '<div class="pt-row"><label>Ukuran kertas<select id="paPaper">'+Object.keys(PAPERS).map(function(k){return '<option value="'+k+'">'+esc(PAPERS[k].label)+'</option>';}).join('')+'</select></label><label>Skala<select id="paScale"></select></label></div>'+
+            '<label>Tata letak peta<select id="paLayoutMode"><option value="flex">Fleksibel: peta diperbesar bila ada ruang kosong</option><option value="fixed">Tetap: ukuran peta tetap</option></select></label>'+
             '<label>Peta dasar<select id="paBase">'+BASES.map(function(b,i){return '<option value="'+i+'">'+esc(b.name)+'</option>';}).join('')+'</select></label>'+
             '<label class="pt-check"><input type="checkbox" id="paOsm" checked>Lengkapi jalan dan sungai dari OpenStreetMap (bila tersambung internet)</label></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-user-check" aria-hidden="true"></i>Analis dan pengesahan</h3>'+
@@ -599,6 +600,7 @@
     if(force||!st.edited.kes)$('paKes').value=has?autoKes().join('\n'):'';
     if(force){delete st.edited.arahan;delete st.edited.dasar;delete st.edited.pert;delete st.edited.kes;}
     var manual=['arahan','dasar','pert','kes'].filter(function(k){return st.edited[k];}).length;
+    refreshFlex();
     $('paTextNote').textContent=!has?'':!st.model?'Menunggu hasil analisis…':manual?'Sebagian disunting manual.':'Disusun otomatis.';
   }
 
@@ -652,7 +654,36 @@
   }
 
   /* ---------- Skala dan pratinjau ---------- */
-  function lay(){return layoutFor($('paPaper').value);}
+  function baseLay(){return layoutFor($('paPaper').value);}
+  /* Tata letak fleksibel: tinggi bagian keterangan/pertimbangan diukur dari isinya; ruang kosong
+     dipindahkan ke peta sehingga peta lebih tinggi. Mode "Tetap" memakai ukuran baku. */
+  var flexCache={key:'',l:null},INSET_MIN=28;
+  function flexKey(){return [$('paPaper').value,$('paDasar').value,$('paPert').value,$('paKes').value,$('paHak').value,$('paGuna').value,$('paArahan').value,$('paCatatan').value,st.kav.length,Math.round(totalArea()),Math.round(lsdArea()),Math.round(fasumArea())].join('\u0001');}
+  function lay(){
+    var b=baseLay();
+    if(st.measuring||!$('paLayoutMode')||$('paLayoutMode').value!=='flex'||st.step==='cut'||!st.kav.length||(window.sobatPaLayoutStyle&&window.sobatPaLayoutStyle!=='rapi'))return b;
+    var key=flexKey();if(flexCache.key===key&&flexCache.l)return flexCache.l;
+    var out=b;
+    st.measuring=true;
+    try{
+      var R=collectPayload();R.style='rapi';
+      var host=document.createElement('div');host.style.cssText='position:fixed;left:-20000px;top:0;width:'+b.pw+'mm;visibility:hidden;pointer-events:none';
+      document.body.appendChild(host);
+      var root=host.attachShadow?host.attachShadow({mode:'open'}):host;
+      root.innerHTML='<style>'+sheetCss(R)+'.top{height:auto!important}.mapbox{flex:0 0 0!important;height:0!important;overflow:hidden}.mid{flex:none!important}.info{flex:none!important}.rc{overflow:visible!important}.inset{flex:0 0 '+(INSET_MIN*b.k)+'mm!important;height:'+(INSET_MIN*b.k)+'mm}</style>'+sheetHtml(R);
+      var mid=root.querySelector('.mid'),lc=root.querySelector('.lc'),rc=root.querySelector('.rc');
+      var sum=function(el){var t=0;if(el)Array.prototype.forEach.call(el.children,function(c){t+=c.getBoundingClientRect().height;});return t;};
+      var px=Math.max(sum(lc),sum(rc));
+      host.remove();
+      var need=px*25.4/96+3*b.k,full=b.mid+b.gap,extra=full-need;
+      if(px>0&&extra>2*b.k)out=Object.assign({},b,{mapH:b.mapH+extra,mid:b.mid-extra,flex:true});
+    }catch(_e){out=b;}
+    st.measuring=false;
+    flexCache={key:key,l:out};
+    return out;
+  }
+  var flexTimer=null;
+  function refreshFlex(){clearTimeout(flexTimer);flexTimer=setTimeout(function(){if(!st.open||st.step==='cut')return;sizeFrame();applyView();},350);}
   function kavBox(){return turf.bbox({type:'FeatureCollection',features:st.kav.map(function(k){return k.f;})});}
   function subjectCenter(){var b=kavBox();return L.latLng((b[1]+b[3])/2,(b[0]+b[2])/2);}
   function scaleValue(){
@@ -772,7 +803,7 @@
     $('paHak').value='';$('paGuna').value=p.guna||GUNA[0];$('paCatatan').value=p.catatan||CATATAN;$('paKeputusan').value='auto';
     $('paTgl').value=tanggalHariIni();$('paAnalis').value=p.analis||DEF.analis;$('paPemeriksa').value=p.pemeriksa||DEF.pemeriksa;
     $('paAn').value=p.an||DEF.an;$('paJabatan').value=p.jabatan||DEF.jabatan;$('paKantor').value=p.kantor||DEF.kantor;$('paPejabat').value=p.pejabat||DEF.pejabat;$('paNip').value=p.nip||DEF.nip;
-    $('paPaper').value=PAPERS[p.paper]?p.paper:'A4';$('paBase').value=p.base||'0';$('paScale').value='auto';
+    $('paPaper').value=PAPERS[p.paper]?p.paper:'A4';$('paLayoutMode').value=p.layoutMode==='fixed'?'fixed':'flex';$('paBase').value=p.base||'0';$('paScale').value='auto';
     if(p.factors)FACTORS.forEach(function(f){var c=shell.querySelector('[data-pa-factor="'+f.id+'"]');if(c&&Object.prototype.hasOwnProperty.call(p.factors,f.id))c.checked=!!p.factors[f.id];});
     st.edited={};st.villages=null;
     var list=exFeatures();
@@ -824,6 +855,8 @@
   $('paCutDone').addEventListener('click',finishCut);
   $('paCutAgain').addEventListener('click',function(){setStep('cut');});
   $('paScale').addEventListener('change',applyView);
+  $('paLayoutMode').addEventListener('change',function(){flexCache.key='';sizeFrame();applyView();});
+  ['paDasar','paPert','paKes','paHak','paGuna','paArahan','paCatatan'].forEach(function(id){$(id).addEventListener('input',refreshFlex);});
   $('paPaper').addEventListener('change',function(){sizeFrame();applyView();});
   $('paBase').addEventListener('change',switchBase);
   $('paOsm').addEventListener('change',function(){st.osmKey='';st.osmPromise=null;fetchOsm();renderPreview();});
@@ -869,7 +902,7 @@
       kec:kecamatanOutline(),insetBounds:insetBounds(),subjCenter:[subjectCenter().lat,subjectCenter().lng],
       head:{pemohon:$('paPemohon').value.trim().toUpperCase(),luas:num(T)},
       title:{tema:$('paTema').value.trim().toUpperCase(),lokasi:lokasi,tahun:$('paTahun').value.trim(),nomor:$('paNomor').value.trim(),tanggal:$('paTanggalJudul').value.trim()},
-      info:[['SHM/Nibel Nomor',$('paHak').value.trim()||'-'],['Penggunaan',$('paGuna').value.trim()||'-'],['Arahan Fungsi Kawasan RTRW/RDTR',$('paArahan').value.trim()||'-'],['Lahan Fasilitas Umum (Jalan)',fas>=1?'± '+num(fas)+' m2':'-'],['Lahan Sawah Dilindungi (LSD)','± '+num(lsd)+' m2'],['Jumlah Kavling',String(ks.length)]],
+      info:[['SHM/Nibel Nomor',$('paHak').value.trim()||'-'],['Penggunaan',$('paGuna').value.trim()||'-'],['Arahan Fungsi Kawasan RTRW/RDTR',$('paArahan').value.trim()||'-'],['Lahan Fasilitas Umum (Jalan)',fas>=1?'± '+num(fas)+' m2':'-'],['Lahan Sawah Dilindungi (LSD)',lsd>=1?'± '+num(lsd)+' m2':'-'],['Jumlah Kavling',String(ks.length)]],
       catatan:$('paCatatan').value.trim(),
       dasar:list('paDasar'),pert:list('paPert'),kes:list('paKes'),
       foot:{tgl:$('paTgl').value.trim(),analis:$('paAnalis').value.trim(),pemeriksa:$('paPemeriksa').value.trim()},
@@ -929,6 +962,8 @@
       // Dua ketebalan saja: bingkai luar dan bingkai peta 0,5 mm; semua garis pemisah di dalam 0,25 mm.
       '.top{border:'+O+';border-bottom:0}.foot{border:'+O+';border-top:'+T+'}.hd,.tt,.mapbox{border-bottom:'+T+'}.lc,.fl{border-right:'+T+'}'+
       '.ket,.info,.cat,.hbar,.ins-h{border-bottom:'+T+'}.tt .nt2{border-top:'+T+'}.tt .nt2 div+div{border-left:'+T+'}.rc .body+.hbar{border-top:'+T+'}.map{outline-width:.5mm}'+
+      // Tata letak fleksibel: peta lokasi mengisi sisa tinggi kolom kiri (minimal '+INSET_MIN+' mm).
+      (L0.flex?'.info{flex:0 0 auto}.inset{flex:1 1 auto;min-height:'+sm(INSET_MIN)+'}':'')+
       // Kotak putih di belakang mata angin dan skala.
       '.carto{right:'+sm(8)+';top:'+sm(8)+';background:#fff;border:'+T+';padding:'+sm(1.5)+' '+sm(3)+' '+sm(1.2)+'}.carto .rose img{filter:none}.carto .rose span,.carto .sk{text-shadow:none}.carto svg g{stroke:none}'+
       '.fr{justify-content:flex-start;padding:'+sm(3)+' '+sm(2)+' '+sm(3)+';font-size:'+pt(9)+'}.fr .sgn{margin-top:auto}.fr .nm2{font-weight:700;text-decoration:underline}';
@@ -1067,7 +1102,7 @@
     var win=window.open('','_blank');
     if(!win){toast('Izinkan pop-up untuk membuka Peta Analisis.',5000);return;}
     try{win.document.write('<!doctype html><title>Menyiapkan peta analisis…</title><p style="font:15px Arial,sans-serif;padding:32px;color:#0b3b35">Menyiapkan Peta Analisis Penatagunaan Tanah…</p>');win.document.close();}catch(_e){}
-    var p=prefs(),ids={tema:'paTema',desaWord:'paDesaWord',guna:'paGuna',catatan:'paCatatan',analis:'paAnalis',pemeriksa:'paPemeriksa',an:'paAn',jabatan:'paJabatan',kantor:'paKantor',pejabat:'paPejabat',nip:'paNip',paper:'paPaper',base:'paBase'};
+    var p=prefs(),ids={tema:'paTema',desaWord:'paDesaWord',guna:'paGuna',catatan:'paCatatan',analis:'paAnalis',pemeriksa:'paPemeriksa',an:'paAn',jabatan:'paJabatan',kantor:'paKantor',pejabat:'paPejabat',nip:'paNip',paper:'paPaper',base:'paBase',layoutMode:'paLayoutMode'};
     Object.keys(ids).forEach(function(k){p[k]=$(ids[k]).value;});
     p.factors={};FACTORS.forEach(function(f){p.factors[f.id]=factorOn(f.id);});
     if(st.edited.dasar){var first=$('paDasar').value.split('\n').map(function(x){return x.trim().replace(/^([a-z]|\d+)[\.\)]\s+/i,'');}).filter(Boolean)[0]||'',src=polaSrc();

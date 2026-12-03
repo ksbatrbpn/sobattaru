@@ -121,6 +121,8 @@ tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
    Tanggal otomatis tanggal peta dibuat. Dasar validasi memakai nama peraturan terverifikasi
    (RTRW: Perda KSB No. 11/2020; RDTR Kawasan Industri Maluk: Perbup Sumbawa Barat No. 4/2023);
    teksnya bisa disunting dan suntingan baris pertama diingat untuk peta berikutnya.
+   **Tata letak peta**: *Fleksibel* (bawaan) meninggikan peta bila keterangan/pertimbangan pendek
+   sehingga ada ruang kosong (skala otomatis ikut menyesuaikan); *Tetap* memakai ukuran peta tetap.
 
 Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari OpenStreetMap bila
 tersambung internet.
