@@ -826,7 +826,7 @@
       '.tt .nt{position:absolute;left:'+sm(60)+';bottom:'+sm(1.4)+';text-align:left;font-size:'+pt(9.5)+';line-height:1.25}.tt .nt td{padding:0 '+sm(1)+' 0 0;vertical-align:top}'+
       '.mapbox{position:relative;flex:0 0 '+mm(L0.mapH)+';border-bottom:'+B+';overflow:hidden;background:#fff}.map{position:absolute;inset:'+sm(5)+';background:#e9efe9;outline:'+sm(.9)+' solid #000;outline-offset:0!important}'+
       '.edge{position:absolute;z-index:600;font-size:'+pt(6)+';white-space:nowrap;color:#000;line-height:1}.edge.t{transform:translate(-50%,-100%)}.edge.b{transform:translateX(-50%)}.edge.l{transform:translate(-50%,-50%) rotate(-90deg)}.edge.r{transform:translate(-50%,-50%) rotate(90deg)}'+
-      '.gl{position:absolute;z-index:590;background:rgba(255,255,255,.55);pointer-events:none}'+
+      '.gl{position:absolute;z-index:590;background:rgba(255,255,255,.38);pointer-events:none}.tk{position:absolute;z-index:600;background:#000;pointer-events:none}'+
       '.carto{position:absolute;z-index:650;right:'+sm(9)+';top:'+sm(9.5)+';text-align:center}.carto .rose{position:relative;width:'+sm(15)+';height:'+sm(15)+';margin:0 auto}.carto .rose img{position:absolute;inset:'+sm(2)+';width:'+sm(11)+';height:'+sm(11)+';filter:drop-shadow(0 0 .5mm #fff)}.carto .rose span{position:absolute;font-size:'+pt(6)+';font-weight:700;color:#000;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff}'+
       '.carto .sk{margin-top:'+sm(1.2)+';font-size:'+pt(9.5)+';color:#000;text-shadow:0 0 1px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;white-space:nowrap}.carto svg{display:block;margin:'+sm(.6)+' auto 0}'+
       '.lbl{background:none;border:0}.lbl span{position:absolute;left:0;top:0;transform:translate(-50%,-50%);color:#ffe600;font:400 '+pt(7.8)+'/1.15 Arial,sans-serif;white-space:nowrap;text-align:center;-webkit-text-stroke:.35mm rgba(0,0,0,.45);paint-order:stroke fill;pointer-events:none}'+
@@ -849,7 +849,7 @@
   function rapiCss(R){
     var L0=R.layout,k=L0.k;
     function mm(v){return (v).toFixed(2)+'mm';}function sm(v){return mm(v*k);}function pt(v){return (v*k).toFixed(2)+'pt';}
-    var B='.35mm solid #000',b='.2mm solid #000',G='#e8e8e8';
+    var B='.35mm solid #000',b='.25mm solid #000',G='#e8e8e8',O='.5mm solid #000',T='.25mm solid #000';
     return '.top{height:'+mm(L0.head+L0.title+L0.mapH+L0.mid+L0.gap)+'}.foot{margin-top:0;border-top:0}'+
       '.hd{font-size:'+pt(10)+'}.hd b{font-weight:700!important;margin-left:'+sm(1.5)+'!important}.hd .ls{min-width:0;justify-content:flex-end;gap:'+sm(1.5)+'}'+
       '.tt{display:flex;flex-direction:column;padding-top:0}.tt .tc{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;line-height:1.25}.tt .t1{font-size:'+pt(12.5)+';letter-spacing:.02em}.tt .t2{font-size:'+pt(10)+'}'+
@@ -862,6 +862,9 @@
       '.rc{padding:0;font-size:'+pt(7.2)+';line-height:1.36;display:flex;flex-direction:column}.rc .hbar{margin:0}.rc .body{padding:'+sm(2)+' '+sm(3)+' '+sm(1)+';text-align:justify}.rc .body+.hbar{border-top:'+b+'}'+
       '.rc p{padding-left:0;margin:0 0 '+sm(.8)+'}.rc ol{margin:0 0 '+sm(2)+';padding-left:'+sm(5)+'}.rc li{margin:0 0 '+sm(.8)+'}'+
       '.fl{flex:0 0 '+mm(L0.left)+';display:block;padding:'+sm(3)+' '+sm(3)+';font-size:'+pt(8.6)+'}.fl td.k{width:'+sm(25)+'}.fl td{white-space:nowrap}'+
+      // Dua ketebalan saja: bingkai luar dan bingkai peta 0,5 mm; semua garis pemisah di dalam 0,25 mm.
+      '.top{border:'+O+';border-bottom:0}.foot{border:'+O+';border-top:'+T+'}.hd,.tt,.mapbox{border-bottom:'+T+'}.lc,.fl{border-right:'+T+'}'+
+      '.ket,.info,.cat,.hbar,.ins-h{border-bottom:'+T+'}.tt .nt2{border-top:'+T+'}.tt .nt2 div+div{border-left:'+T+'}.rc .body+.hbar{border-top:'+T+'}.map{outline-width:.5mm}'+
       '.fr{justify-content:flex-start;padding:'+sm(3)+' '+sm(2)+' '+sm(3)+';font-size:'+pt(9)+'}.fr .sgn{margin-top:auto}.fr .nm2{font-weight:700;text-decoration:underline}';
   }
 
@@ -895,18 +898,23 @@
       R.kav.forEach(function(k){L.marker([k.p[1],k.p[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'lbl',html:'<span>'+esc(k.t).replace('\n','<br>')+'</span>',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(map);});
       // Grid UTM Zona 50S pada tepi peta.
       var size=map.getSize(),b=map.getBounds(),W=b.getWest(),E=b.getEast(),S=b.getSouth(),N=b.getNorth(),midLat=(S+N)/2,midLon=(W+E)/2;
-      var c0=utm(W,midLat),c1=utm(E,midLat),span=Math.max(c1[0]-c0[0],1),opts=[10,20,25,50,100,200,250,500,1000,2000,5000],ms=opts[opts.length-1];for(var i=0;i<opts.length;i++){if(span/opts[i]<=4){ms=opts[i];break;}}
+      var c0=utm(W,midLat),c1=utm(E,midLat),span=Math.max(c1[0]-c0[0],1),opts=[10,20,25,50,100,200,250,500,1000,2000,5000],sN=utm(midLon,S)[1],nN=utm(midLon,N)[1],spanY=Math.max(nN-sN,1),ms=0;
+      // Interval grid sama untuk kedua arah; dipilih agar garis mendatar minimal 2 dan garis tegak tidak terlalu rapat.
+      for(var i=0;i<opts.length;i++){if(span/opts[i]<=6&&spanY/opts[i]>=2){ms=opts[i];break;}}
+      if(!ms)for(var i2=0;i2<opts.length;i2++){if(span/opts[i2]<=8){ms=opts[i2];break;}}
+      if(!ms)ms=opts[opts.length-1];
       function lonForE(e){var lo=W-.01,hi=E+.01;for(var q=0;q<44;q++){var m=(lo+hi)/2;if(utm(m,midLat)[0]<e)lo=m;else hi=m;}return (lo+hi)/2;}
       function latForN(nv){var lo=S-.01,hi=N+.01;for(var q=0;q<44;q++){var m=(lo+hi)/2;if(utm(midLon,m)[1]<nv)lo=m;else hi=m;}return (lo+hi)/2;}
       // Label koordinat di luar bingkai (margin putih), garis grid tipis di dalam peta.
-      var ox=el.offsetLeft,oy=el.offsetTop,gap=(parseFloat(getComputedStyle(el).outlineWidth)||3)+ox*.15;
+      var ox=el.offsetLeft,oy=el.offsetTop,gap=(parseFloat(getComputedStyle(el).outlineWidth)||3)+Math.max(3,ox*.12)+ox*.06;
       function add(cls,text,left,top){var n=document.createElement('span');n.className='edge '+cls;n.textContent=text;if(left!=null)n.style.left=left+'px';if(top!=null)n.style.top=top+'px';box.appendChild(n);}
       function gl(l,t,w,h){var n=document.createElement('i');n.className='gl';n.style.left=l+'px';n.style.top=t+'px';n.style.width=w+'px';n.style.height=h+'px';box.appendChild(n);}
       function fmt(v){return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
-      var sN=utm(midLon,S)[1],nN=utm(midLon,N)[1];
-      for(var e=Math.ceil(c0[0]/ms)*ms;e<=c1[0];e+=ms){var px=map.latLngToContainerPoint([midLat,lonForE(e)]).x;if(px<25||px>size.x-25)continue;var lab=fmt(e)+' mT';add('t',lab,ox+px,oy-gap);add('b',lab,ox+px,oy+size.y+gap);gl(ox+px,oy,0.8,size.y);}
+      var ow=parseFloat(getComputedStyle(el).outlineWidth)||2,tk=Math.max(3,ox*.12);
+      function tick(l,t,w,h){var n=document.createElement('i');n.className='tk';n.style.left=l+'px';n.style.top=t+'px';n.style.width=w+'px';n.style.height=h+'px';box.appendChild(n);}
+      for(var e=Math.ceil(c0[0]/ms)*ms;e<=c1[0];e+=ms){var px=map.latLngToContainerPoint([midLat,lonForE(e)]).x;if(px<25||px>size.x-25)continue;var lab=fmt(e)+' mT';add('t',lab,ox+px,oy-gap);add('b',lab,ox+px,oy+size.y+gap);gl(ox+px-.3,oy,0.6,size.y);tick(ox+px-.4,oy-ow-tk,0.8,tk);tick(ox+px-.4,oy+size.y+ow,0.8,tk);}
       var nms=ms;
-      for(var nn=Math.ceil(sN/nms)*nms;nn<=nN;nn+=nms){var py=map.latLngToContainerPoint([latForN(nn),midLon]).y;if(py<25||py>size.y-25)continue;var labn=fmt(nn)+' mU';add('l',labn,ox/2,oy+py);add('r',labn,ox+size.x+ox/2,oy+py);gl(ox,oy+py,size.x,0.8);}
+      for(var nn=Math.ceil(sN/nms)*nms;nn<=nN;nn+=nms){var py=map.latLngToContainerPoint([latForN(nn),midLon]).y;if(py<25||py>size.y-25)continue;var labn=fmt(nn)+' mU';add('l',labn,ox/2-tk/2,oy+py);add('r',labn,ox+size.x+ox/2+tk/2,oy+py);gl(ox,oy+py-.3,size.x,0.6);tick(ox-ow-tk,oy+py-.4,tk,0.8);tick(ox+size.x+ow,oy+py-.4,tk,0.8);}
       tiles.on('load',function(){setTimeout(once1,300);});setTimeout(once1,9000);
       var d1=false;function once1(){if(d1)return;d1=true;done();}
       // Peta lokasi bidang dimohonkan (inset).
