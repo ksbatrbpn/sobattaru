@@ -98,6 +98,10 @@
     '#petaAnalisisModal.pa-cutting .pt-map{cursor:crosshair}#petaAnalisisModal.pa-cutting .pa-later{display:none}#petaAnalisisModal:not(.pa-cutting) .pa-cut-only{display:none}#petaAnalisisModal.pa-cutting .pa-done-only{display:none}'+
     '.pa-modes{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid #c9dad5;border-radius:8px;overflow:hidden}.pa-cutbar .pa-modes button{border:0;border-radius:0;padding:6px 4px;font-size:11px}.pa-cutbar .pa-modes button.on{background:#0b4f44;color:#fff}'+
     '.pa-cutopt{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}.pa-cutopt label{display:flex;flex-direction:column;gap:2px;flex:1 1 120px;margin:0!important;font-size:10.5px;font-weight:700;color:#41544f}.pa-cutopt input,.pa-cutopt select{padding:5px 6px;border:1px solid #c9d8d4;border-radius:6px;font:inherit;font-size:12px;font-weight:400}.pa-cutopt[hidden]{display:none}'+
+    '.pa-drawbar{display:none}#petaAnalisisModal.pa-drawing .pa-drawbar{display:flex}#petaAnalisisModal.pa-drawing #paCutBar{display:none!important}.pa-drawbar #paDrawMsg{text-align:center;font-weight:700}'+
+    '.pa-drawbar .pa-modes i.ln,.pa-ul i.ln{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.pa-wrow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11.5px;font-weight:700}.pa-wrow b{min-width:28px;text-align:center}'+
+    '#petaAnalisisModal .pt-zoom .pa-draw-btn{font-size:13px}#petaAnalisisModal .pt-zoom .pa-draw-btn.on{background:#0b4f44;color:#fff;border-color:#0b4f44}'+
+    '.pa-ul{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #e3ece9;font-size:12px}.pa-ul select{flex:1 1 auto;padding:3px 4px;border:1px solid #c9d8d4;border-radius:6px;font:inherit}.pa-ul button{padding:2px 8px;border:1px solid #c9dad5;border-radius:6px;background:#fff;color:#0b4f44;font-weight:800;cursor:pointer}.pa-ul b{min-width:26px;text-align:center}'+
     '.pa-cutbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}'+
     '.pa-kav small{display:block;color:#5b6e69;font-size:10px;font-weight:400}.pa-kav small.off{color:#b42318}'+
     '.pa-step{display:flex;gap:8px;align-items:flex-start;margin:0 0 9px;padding:8px 10px;border-radius:9px;background:#fff7e6;border:1px solid #f3d39a;font-size:12px;line-height:1.45;color:#5c3b00}.pa-step b{color:#7a4a00}'+
@@ -113,9 +117,15 @@
       '<header class="pt-head"><div><h2 id="paTitle">Peta Analisis Penatagunaan Tanah</h2><p>Langkah 1: pecah bidang menjadi kavling dengan garis potong, lalu Selesai. Langkah 2: periksa isian yang disusun otomatis, lalu cetak. Pada langkah 2, geser pratinjau untuk mengatur posisi; +/− atau pilihan skala mengatur skala cetak.</p></div><button class="pt-close" type="button" data-pa-close aria-label="Tutup">×</button></header>'+
       '<div class="pt-body">'+
         '<div class="pt-preview">'+
-          '<div class="pt-frame-wrap" id="paFrameWrap"><div class="pt-frame" id="paFrame"><div id="paMap" class="pt-map"></div><div class="pt-badge" id="paBadge">Skala 1 : 1.500</div><div class="pt-zoom"><button type="button" data-pa-zoom="1" aria-label="Perbesar (skala lebih detail)">+</button><button type="button" data-pa-zoom="-1" aria-label="Perkecil">−</button></div></div></div>'+
+          '<div class="pt-frame-wrap" id="paFrameWrap"><div class="pt-frame" id="paFrame"><div id="paMap" class="pt-map"></div><div class="pt-badge" id="paBadge">Skala 1 : 1.500</div><div class="pt-zoom"><button type="button" data-pa-zoom="1" aria-label="Perbesar (skala lebih detail)">+</button><button type="button" data-pa-zoom="-1" aria-label="Perkecil">−</button><button type="button" id="paDrawBtn" class="pa-draw-btn" title="Gambar garis jalan/sungai (di luar bidang)" aria-label="Gambar garis jalan atau sungai"><i class="fas fa-pencil-alt" aria-hidden="true"></i></button></div></div></div>'+
+          '<div class="pa-cutbar pa-drawbar" id="paDrawBar">'+
+            '<div class="pa-modes"><button type="button" class="on" data-pa-ltype="jalan"><i class="ln" style="background:#ff1a1a"></i>Jalan</button><button type="button" data-pa-ltype="sungai"><i class="ln" style="background:#18d6e0"></i>Sungai</button></div>'+
+            '<div class="pa-wrow">Tebal garis <button type="button" data-pa-dw="-1" aria-label="Perkecil">−</button><b id="paDrawW">1,8</b><button type="button" data-pa-dw="1" aria-label="Perbesar">+</button></div>'+
+            '<span id="paDrawMsg">Ketuk peta untuk menggambar garis jalan/sungai. Garis ini hanya tampilan dan tidak memotong bidang.</span>'+
+            '<div class="pa-cutbtns"><button type="button" id="paDrawUndo">Hapus titik</button><button type="button" class="primary" id="paDrawDone"><i class="fas fa-check" aria-hidden="true"></i> Selesai garis</button><button type="button" id="paDrawCancel">Batal</button></div>'+
+          '</div>'+
           '<div class="pa-cutbar pa-cut-only" id="paCutBar">'+
-            '<div class="pa-modes"><button type="button" class="on" data-pa-cutmode="free">Potong bebas</button><button type="button" data-pa-cutmode="target">Luas target</button><button type="button" data-pa-cutmode="strip">Jalan/sungai</button></div>'+
+            '<div class="pa-modes"><button type="button" class="on" data-pa-cutmode="free">Potong bebas</button><button type="button" data-pa-cutmode="target">Luas target</button><button type="button" data-pa-cutmode="strip">Jalan di area Kavling</button></div>'+
             '<div class="pa-cutopt" id="paOptTarget" hidden><label>Luas target (m²)<input id="paTarget" inputmode="decimal" placeholder="mis. 2000"></label><label>Cara menyesuaikan<select id="paTgtMethod"><option value="geser">Geser garis sejajar</option><option value="putar">Putar pada titik awal</option></select></label><button type="button" id="paTgtSwap" title="Luas target dihitung untuk bagian di sisi lain garis">Tukar sisi</button></div>'+
             '<div class="pa-cutopt" id="paOptStrip" hidden><label>Jenis<select id="paStripType"><option value="jalan">Jalan</option><option value="sungai">Sungai</option></select></label><label>Lebar (m)<input id="paStripW" value="6" inputmode="decimal"></label></div>'+
             '<span id="paCutMsg">Ketuk peta untuk membuat garis potong yang melintasi bidang.</span>'+
@@ -126,7 +136,7 @@
         '</div>'+
         '<div class="pt-form">'+
           '<section class="pt-sec"><h3><i class="fas fa-th-large" aria-hidden="true"></i>Pecah bidang</h3>'+
-            '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong, lalu tekan <b>Potong</b>. Dengan <b>Luas target</b>, gambar garis kira-kira sesuai sketsa dan isi luas yang diinginkan: sistem menggeser (atau memutar) garis sampai luasnya pas. Dengan <b>Jalan/sungai</b>, gambar as jalan atau sungai dan isi lebarnya. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
+            '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong, lalu tekan <b>Potong</b>. Dengan <b>Luas target</b>, gambar garis kira-kira sesuai sketsa dan isi luas yang diinginkan: sistem menggeser (atau memutar) garis sampai luasnya pas. Dengan <b>Jalan di area Kavling</b>, gambar as jalan atau sungai yang memotong bidang dan isi lebarnya. Jalan/sungai di luar bidang digambar dengan tombol pensil di bawah +/− pada pratinjau. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
             '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pa-src="sel">Bidang terpilih</button><button type="button" data-pa-src="file">Unggah rencana kavling</button></div>'+
             '<div id="paSrcNib" hidden><label>Ganti bidang dari poligon sedesa (NIB)<input id="paNibPick" list="paNibList" autocomplete="off" placeholder="Ketik atau pilih NIB…"></label><datalist id="paNibList"></datalist></div>'+
             '<div id="paSrcFile" hidden><div class="pt-actions"><button type="button" class="pt-mini primary" id="paFilePick"><i class="fas fa-upload" aria-hidden="true"></i>Unggah SHP (.zip) / KML / GeoJSON</button></div><p class="pt-note" style="margin:0 0 6px">Satu poligon untuk satu kavling. Bila berkas hanya berisi satu bidang, gunakan "Bagi otomatis" di bawah.</p></div>'+
@@ -137,6 +147,7 @@
             '<button type="button" class="pt-btn primary pa-next pa-cut-only" id="paCutDone"><i class="fas fa-check" aria-hidden="true"></i>Selesai, lanjut ke analisis</button>'+
             '<button type="button" class="pt-mini pa-next pa-done-only" id="paCutAgain"><i class="fas fa-cut" aria-hidden="true"></i>Ubah pecahan bidang</button>'+
           '</section>'+
+          '<section class="pt-sec"><h3><i class="fas fa-road" aria-hidden="true"></i>Garis jalan/sungai tambahan</h3><div id="paUlList"></div><p class="pt-note" style="margin:4px 0 0">Gambar dengan tombol pensil di bawah +/− pada pratinjau. Garis ini ikut tercetak dan tidak memotong bidang.</p></section>'+
           '<section class="pt-sec pa-later"><h3><i class="fas fa-heading" aria-hidden="true"></i>Judul peta</h3>'+
             '<label>Nama pemohon<input id="paPemohon" placeholder="mis. SHERLY KIROYAN"></label>'+
             '<label>Tema<input id="paTema" list="paTemaList"></label><datalist id="paTemaList">'+TEMA.map(function(t){return '<option value="'+esc(t)+'">';}).join('')+'</datalist>'+
@@ -176,7 +187,7 @@
   $('paScale').innerHTML='<option value="auto">Otomatis</option>'+SCALES.map(function(s){return '<option value="'+s+'">1 : '+s.toLocaleString('id-ID')+'</option>';}).join('');
   var fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.zip,.kml,.geojson,.json';fileInput.hidden=true;document.body.appendChild(fileInput);
 
-  var st={open:false,step:'cut',hist:[],cutPts:[],cutMode:'free',tgtSide:1,tgt:null,src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:''};
+  var st={open:false,ulines:[],drawing:null,step:'cut',hist:[],cutPts:[],cutMode:'free',tgtSide:1,tgt:null,src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:''};
 
   /* ---------- Sumber bidang ---------- */
   function polysOf(gj){
@@ -680,6 +691,45 @@
   }
   function kavLabel(k){var a=String(Math.round(k.area));return k.jenis==='jalan'?'Jalan\nL = ± '+a+' m2':k.jenis==='sungai'?'Sungai\nL = ± '+a+' m2':k.no+'\nL = ± '+a+' m2';}
   function lines(){var b=osmBox();if(!b)return {jalan:[],sungai:[]};var o=st.osm||{jalan:[],sungai:[]};return {jalan:localJalan(b).concat(o.jalan),sungai:o.sungai};}
+  /* ---------- Garis jalan/sungai tambahan (tampilan saja, tidak memotong bidang) ---------- */
+  var UL={jalan:{color:'#ff1a1a',w:1.8,label:'Jalan'},sungai:{color:'#18d6e0',w:2.2,label:'Sungai'}};
+  function fmtW(w){return String(Math.round(w*10)/10).replace('.',',');}
+  function drawUlines(){
+    if(!st.map||!st.groups)return;st.groups.ul.clearLayers();
+    st.ulines.forEach(function(l){L.polyline(l.pts,{color:UL[l.type].color,weight:l.w,opacity:1,interactive:false,className:'pa-ul-path'}).addTo(st.groups.ul);});
+    renderUlList();
+  }
+  function renderUlList(){
+    var box=$('paUlList');if(!box)return;
+    if(!st.ulines.length){box.innerHTML='<p class="pt-note" style="margin:0">Belum ada garis tambahan.</p>';return;}
+    box.innerHTML=st.ulines.map(function(l,i){return '<div class="pa-ul"><i class="ln" style="background:'+UL[l.type].color+'"></i><select data-pa-ultype="'+i+'"><option value="jalan"'+(l.type==='jalan'?' selected':'')+'>Jalan</option><option value="sungai"'+(l.type==='sungai'?' selected':'')+'>Sungai</option></select>'+
+      '<button type="button" data-pa-ulw="'+i+'" data-d="-1" aria-label="Perkecil">−</button><b>'+fmtW(l.w)+'</b><button type="button" data-pa-ulw="'+i+'" data-d="1" aria-label="Perbesar">+</button><button type="button" data-pa-uldel="'+i+'" title="Hapus garis" aria-label="Hapus garis"><i class="fas fa-trash-alt" aria-hidden="true"></i></button></div>';}).join('');
+  }
+  function stepW(w,d){return Math.max(0.6,Math.min(8,Math.round((w+d*0.4)*10)/10));}
+  function drawDraw(){
+    if(!st.map)return;if(!st.drawLayer)st.drawLayer=L.layerGroup().addTo(st.map);
+    st.drawLayer.clearLayers();var d=st.drawing;if(!d)return;
+    var c=UL[d.type].color;
+    if(d.pts.length>1)L.polyline(d.pts,{color:c,weight:d.w,opacity:1,interactive:false}).addTo(st.drawLayer);
+    d.pts.forEach(function(p){L.circleMarker(p,{radius:4,color:'#fff',weight:1.5,fillColor:c,fillOpacity:1,interactive:false}).addTo(st.drawLayer);});
+    $('paDrawW').textContent=fmtW(d.w);
+    shell.querySelectorAll('[data-pa-ltype]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-pa-ltype')===d.type);});
+    $('paDrawUndo').disabled=!d.pts.length;$('paDrawDone').disabled=d.pts.length<2;
+    $('paDrawMsg').textContent=d.pts.length<2?'Ketuk peta untuk menggambar garis '+UL[d.type].label.toLowerCase()+' (boleh di luar bidang). Minimal 2 titik.':'Tambah titik bila perlu, lalu tekan Selesai garis.';
+  }
+  function startDraw(){
+    if(st.drawing){cancelDraw();return;}
+    var last=st.lastLtype||'jalan';
+    st.drawing={pts:[],type:last,w:UL[last].w};
+    if(st.cutPts.length){st.cutPts=[];if(typeof drawCut==='function')drawCut();}
+    shell.classList.add('pa-drawing');$('paDrawBtn').classList.add('on');drawDraw();
+  }
+  function cancelDraw(){st.drawing=null;shell.classList.remove('pa-drawing');$('paDrawBtn').classList.remove('on');if(st.drawLayer)st.drawLayer.clearLayers();}
+  function finishDraw(){
+    var d=st.drawing;if(!d||d.pts.length<2)return;
+    st.ulines.push({pts:d.pts.slice(),type:d.type,w:d.w});st.lastLtype=d.type;
+    cancelDraw();drawUlines();toast('Garis '+UL[d.type].label.toLowerCase()+' ditambahkan.',2500);
+  }
   function renderPreview(){
     if(!st.map)return;
     var g=st.groups;Object.keys(g).forEach(function(k){g[k].clearLayers();});
@@ -688,6 +738,7 @@
     var ln=lines();
     L.geoJSON(ln.sungai.map(function(x){return {type:'Feature',properties:{},geometry:x};}),{interactive:false,style:{color:'#18d6e0',weight:2,opacity:1}}).addTo(g.lines);
     L.geoJSON(ln.jalan.map(function(x){return {type:'Feature',properties:{},geometry:x};}),{interactive:false,style:{color:RED,weight:1.8,opacity:1}}).addTo(g.lines);
+    drawUlines();
     st.kav.forEach(function(k){
       var s=kavStatus(k);
       if(k.jenis==='kavling'&&(s==='no'||(s==='part'&&k.hit))){L.geoJSON({type:'Feature',properties:{},geometry:s==='no'?k.f.geometry:k.hit},{interactive:false,style:{stroke:false,fillColor:'#1e6bff',fillOpacity:.45}}).addTo(g.hit);}
@@ -700,9 +751,9 @@
   function ensureMap(){
     if(st.map)return st.map;
     var m=L.map('paMap',{zoomControl:false,attributionControl:false,zoomSnap:0,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,minZoom:6,maxZoom:23});
-    st.map=m;st.groups={lines:L.layerGroup().addTo(m),hit:L.layerGroup().addTo(m),kav:L.layerGroup().addTo(m),labels:L.layerGroup().addTo(m)};
+    st.map=m;st.groups={ul:L.layerGroup().addTo(m),lines:L.layerGroup().addTo(m),hit:L.layerGroup().addTo(m),kav:L.layerGroup().addTo(m),labels:L.layerGroup().addTo(m)};
     m.on('dragend',function(){st.center=m.getCenter();});
-    m.on('click',function(e){if(st.step!=='cut'||!st.kav.length)return;st.cutPts.push(e.latlng);drawCut();});
+    m.on('click',function(e){if(st.drawing){st.drawing.pts.push(e.latlng);drawDraw();return;}if(st.step!=='cut'||!st.kav.length)return;st.cutPts.push(e.latlng);drawCut();});
     return m;
   }
   function switchBase(){
@@ -727,8 +778,8 @@
     var list=exFeatures();
     $('paNibList').innerHTML=list.slice(0,5000).map(function(x){var n=exValue(x,'nib');return n?'<option value="'+esc(n)+'">':'';}).join('');
     shell.classList.add('open');shell.setAttribute('aria-hidden','false');document.body.classList.add('pa-open');st.open=true;
-    st.hist=[];
-    setTimeout(function(){ensureMap();sizeFrame();switchBase();st.step='cut';shell.classList.add('pa-cutting');$('paPrint').disabled=true;useSource('sel');},60);
+    st.hist=[];st.ulines=[];st.drawing=null;shell.classList.remove('pa-drawing');
+    setTimeout(function(){ensureMap();cancelDraw();drawUlines();sizeFrame();switchBase();st.step='cut';shell.classList.add('pa-cutting');$('paPrint').disabled=true;useSource('sel');},60);
   }
   function close(){shell.classList.remove('open');shell.setAttribute('aria-hidden','true');document.body.classList.remove('pa-open');st.open=false;st.token++;}
 
@@ -752,6 +803,18 @@
   $('paSplit').addEventListener('click',doSplit);
   $('paUnsplit').addEventListener('click',unsplit);
   $('paCutUndoPt').addEventListener('click',function(){st.cutPts.pop();drawCut();});
+  $('paDrawBtn').addEventListener('click',function(ev){ev.stopPropagation();startDraw();});
+  $('paDrawUndo').addEventListener('click',function(){if(st.drawing){st.drawing.pts.pop();drawDraw();}});
+  $('paDrawDone').addEventListener('click',finishDraw);
+  $('paDrawCancel').addEventListener('click',cancelDraw);
+  shell.querySelectorAll('[data-pa-ltype]').forEach(function(b){b.addEventListener('click',function(){if(!st.drawing)return;var t=b.getAttribute('data-pa-ltype');if(st.drawing.type!==t){st.drawing.type=t;st.drawing.w=UL[t].w;}drawDraw();});});
+  shell.querySelectorAll('[data-pa-dw]').forEach(function(b){b.addEventListener('click',function(){if(!st.drawing)return;st.drawing.w=stepW(st.drawing.w,Number(b.getAttribute('data-pa-dw')));drawDraw();});});
+  $('paUlList').addEventListener('click',function(ev){
+    var w=ev.target.closest('[data-pa-ulw]'),del=ev.target.closest('[data-pa-uldel]');
+    if(w){var l=st.ulines[Number(w.getAttribute('data-pa-ulw'))];if(l){l.w=stepW(l.w,Number(w.getAttribute('data-d')));drawUlines();}}
+    if(del){st.ulines.splice(Number(del.getAttribute('data-pa-uldel')),1);drawUlines();}
+  });
+  $('paUlList').addEventListener('change',function(ev){var t=ev.target.closest('[data-pa-ultype]');if(!t)return;var l=st.ulines[Number(t.getAttribute('data-pa-ultype'))];if(l){l.type=t.value;drawUlines();}});
   shell.querySelectorAll('[data-pa-cutmode]').forEach(function(b){b.addEventListener('click',function(){setCutMode(b.getAttribute('data-pa-cutmode'));});});
   $('paTgtSwap').addEventListener('click',function(){st.tgtSide=-st.tgtSide;drawCut();});
   ['paTarget','paStripW'].forEach(function(id){$(id).addEventListener('input',drawCut);});
@@ -802,6 +865,7 @@
       base:BASES[Number($('paBase').value)]||BASES[0],
       kav:st.kav.map(function(k){var s=kavStatus(k);return {g:k.f.geometry,p:labelPoint(k.f),t:kavLabel(k),jenis:k.jenis,hit:k.jenis!=='kavling'?null:s==='no'?k.f.geometry:s==='part'?k.hit:null};}),
       jalan:ln.jalan,sungai:ln.sungai,
+      ulines:st.ulines.map(function(l){return {type:l.type,w:l.w,color:UL[l.type].color,c:l.pts.map(function(p){return [p.lat,p.lng];})};}),
       kec:kecamatanOutline(),insetBounds:insetBounds(),subjCenter:[subjectCenter().lat,subjectCenter().lng],
       head:{pemohon:$('paPemohon').value.trim().toUpperCase(),luas:num(T)},
       title:{tema:$('paTema').value.trim().toUpperCase(),lokasi:lokasi,tahun:$('paTahun').value.trim(),nomor:$('paNomor').value.trim(),tanggal:$('paTanggalJudul').value.trim()},
@@ -888,6 +952,7 @@
       function feats(list){return list.map(function(g){return {type:'Feature',properties:{},geometry:g};});}
       L.geoJSON(feats(R.sungai),{interactive:false,smoothFactor:0,style:{color:'#18d6e0',weight:2.2,opacity:1}}).addTo(map);
       L.geoJSON(feats(R.jalan),{interactive:false,smoothFactor:0,style:{color:'#ff1a1a',weight:1.8,opacity:1}}).addTo(map);
+      (R.ulines||[]).forEach(function(l){L.polyline(l.c,{color:l.color,weight:l.w,opacity:1,interactive:false,smoothFactor:0}).addTo(map);});
       var hits=L.geoJSON(feats(R.kav.filter(function(k){return k.hit;}).map(function(k){return k.hit;})),{interactive:false,smoothFactor:0,style:{stroke:false,fill:true,fillColor:'#1e6bff',fillOpacity:1}}).addTo(map);
       L.geoJSON(R.kav.map(function(k){return {type:'Feature',properties:{j:k.jenis},geometry:k.g};}),{interactive:false,smoothFactor:0,style:function(f){if(f.properties.j==='sungai')return {color:'#0aa7b5',weight:2,opacity:1,fill:true,fillColor:'#18d6e0',fillOpacity:.4,dashArray:'7 4'};return {color:'#ff1a1a',weight:2.2,opacity:1,fill:false,dashArray:f.properties.j==='jalan'?'7 4':null};}}).addTo(map);
       // Arsir biru diagonal untuk bagian Tidak Tersedia.
