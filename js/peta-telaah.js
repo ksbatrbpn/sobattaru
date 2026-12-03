@@ -637,7 +637,7 @@
     var x=st.excel,f=x.feature,e=explorer();
     if(e&&e.clearSelection)e.clearSelection();
     if(st.excelLayer)map.removeLayer(st.excelLayer);
-    st.excelLayer=L.geoJSON(f,{interactive:false,style:{color:SUBJECT,weight:4,opacity:1,fillColor:SUBJECT,fillOpacity:.25}}).addTo(map);
+    st.excelLayer=L.geoJSON(f,{interactive:false,style:{color:SUBJECT,weight:4,opacity:1,fillColor:SUBJECT,fillOpacity:.25,className:'st-fill-fade'}}).addTo(map);
     // Analisis kawasan memakai mesin yang sama dengan bidang SHP.
     if(typeof window.runAnalysis==='function'){try{window.runAnalysis({type:'FeatureCollection',features:[f]});}catch(_e){}}
     setFeature(f,false);renderExcelInfo();
