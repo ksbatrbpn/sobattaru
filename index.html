@@ -262,7 +262,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 .field-analysis-loading{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:11px 12px;border:1px solid #cfe1db;border-radius:10px;background:#f4faf8;color:#315b52;font-size:11px;line-height:1.45}.field-analysis-loading i{flex:0 0 18px;width:18px;height:18px;border:2px solid #b8d8d0;border-top-color:#0d806a;border-radius:50%;animation:fieldAnalysisSpin .8s linear infinite}.field-analysis-loading b{display:block;margin-bottom:2px;color:#0d6655;font-size:12px}@keyframes fieldAnalysisSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.field-analysis-loading i{animation:none;border-top-color:#b8d8d0}}
 </style>
         <link rel="stylesheet" href="css/geotag.css?v=1">
-        <link rel="stylesheet" href="css/sobat-ux.css?v=12">
+        <link rel="stylesheet" href="css/sobat-ux.css?v=13">
         <link rel="stylesheet" href="css/sobat-bidang.css?v=2">
         <link rel="stylesheet" href="css/koordinat-manual.css?v=1">
 </head>
@@ -3814,7 +3814,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
   function deleteDigitizedArea(){if(window.uploadLayer&&map.hasLayer(window.uploadLayer))map.removeLayer(window.uploadLayer);window.uploadLayer=null;window.sobatDigitizedGeojson=null;window.lastUploadedFeature=null;if(typeof clearUploadedAnalysisPresentation==='function')clearUploadedAnalysisPresentation();map.closePopup();var panel=document.getElementById('analysisPanel');panel.style.display='none';document.getElementById('analysisContent').innerHTML='';notify('Bidang hasil digitasi telah dihapus.');}
   window.sobatExportDigitizedArea=exportDigitizedArea;window.sobatDeleteDigitizedArea=deleteDigitizedArea;
   // Dipakai js/sobat-bidang.js (dialog KKPR, cek irisan, export bidang dari panel analisis).
-  window.sobatTools={displayAndAnalyze:displayAndAnalyze,geojsonToKml:geojsonToKml,saveFile:saveFile,parseKml:parseKml,loadWriter:loadWriter,notify:notify};
+  window.sobatTools={parsePdf:parsePdf,displayAndAnalyze:displayAndAnalyze,geojsonToKml:geojsonToKml,saveFile:saveFile,parseKml:parseKml,loadWriter:loadWriter,notify:notify};
   document.addEventListener('click',function(event){var button=event.target.closest&&event.target.closest('[data-digitized-action]');if(!button)return;event.preventDefault();event.stopPropagation();if(button.dataset.digitizedAction==='export')exportDigitizedArea();else if(button.dataset.digitizedAction==='delete')deleteDigitizedArea();});
   toolInput.addEventListener('change',function(){var file=this.files&&this.files[0];this.value='';if(!file)return;notify('Memproses '+file.name+'…');if(toolMode==='shp-kml'){file.arrayBuffer().then(function(buffer){if(typeof window.shp!=='function')throw new Error('Pembaca SHP tidak tersedia.');return window.shp(buffer);}).then(function(data){saveFile(geojsonToKml(data),file.name.replace(/\.zip$/i,'')+'.kml','application/vnd.google-earth.kml+xml');notify('Konversi SHP ke KML selesai.');}).catch(function(error){notify(error.message||'ZIP Shapefile tidak dapat dikonversi.');});}else if(toolMode==='kml-shp'){file.text().then(parseKml).then(function(data){if(!data.features||!data.features.length)throw new Error('KML tidak memiliki fitur.');return loadWriter().then(function(writer){return writer.zip(data,{folder:'SOBAT_TARU_KONVERSI',filename:'SOBAT_TARU_KONVERSI',outputType:'blob',compression:'DEFLATE',types:{point:'TITIK',polygon:'POLIGON',polyline:'GARIS'}});});}).then(function(content){saveFile(content,file.name.replace(/\.kml$/i,'')+'_SHP.zip','application/zip');notify('Konversi KML ke SHP selesai.');}).catch(function(error){notify(error.message||'KML tidak dapat dikonversi.');});}else if(toolMode==='pdf-kkpr'){parsePdf(file);}});
   function beginMeasurement(mode){var start=document.querySelector('.leaflet-control-measure .js-start');if(!start){notify('Alat ukur belum siap.');return;}start.click();notify(mode==='area'?'Klik titik-titik batas bidang, lalu tekan Selesaikan Poligon.':'Klik titik awal dan akhir, lalu tekan Selesai Ukur.');}
@@ -3857,7 +3857,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="data/admin-index/index.js?v=1"></script>
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
-<script src="js/sobat-ux.js?v=14"></script>
+<script src="js/sobat-ux.js?v=15"></script>
 <script src="js/print-report.js?v=4"></script>
 <script src="js/sobat-bidang.js?v=3"></script>
 <script src="js/peta-telaah.js?v=7"></script>

@@ -424,11 +424,89 @@
       catch(_transferError){showToast('Peramban ini belum mendukung seret berkas. Gunakan tombol Pilih berkas.');return;}
       uploadInput.dispatchEvent(new Event('change',{bubbles:true}));
     });
-    // Seret berkas ke mana saja di peta membuka kotak unggah.
-    document.addEventListener('dragover',function(event){
-      if(event.dataTransfer&&Array.prototype.indexOf.call(event.dataTransfer.types||[],'Files')>=0&&!uploadBoxOpen()&&!isPhone())triggerUpload();
-    });
+    initWindowDrop();
     new MutationObserver(refreshBottomNav).observe(uploadBox,{attributes:true,attributeFilter:['class']});
+  }
+
+  /* ---------- Seret & lepas berkas di seluruh layar ----------
+   * Berkas KML / ZIP Shapefile diteruskan ke alur unggah yang sama dengan tombol
+   * "Pilih berkas" (input #uploadFile). PDF diteruskan ke pembaca PDF KKPR
+   * (window.sobatTools.parsePdf) yang memeriksa apakah PDF memuat tabel koordinat KKPR. */
+  function initWindowDrop(){
+    var overlay=append(
+      '<div id="stDropOverlay" class="st-drop-overlay" aria-hidden="true" hidden>'+
+        '<div class="st-drop-card">'+
+          '<i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>'+
+          '<b>Lepaskan berkas untuk dianalisis</b>'+
+          '<span>ZIP Shapefile, KML, atau PDF KKPR</span>'+
+        '</div>'+
+      '</div>');
+    var depth=0;
+    function hasFiles(event){
+      var types=event.dataTransfer&&event.dataTransfer.types;
+      return !!types&&Array.prototype.indexOf.call(types,'Files')>=0;
+    }
+    function busy(){return !!uploadBox&&uploadBox.classList.contains('is-processing');}
+    function show(){overlay.hidden=false;overlay.classList.add('show');}
+    function hide(){depth=0;overlay.classList.remove('show');overlay.hidden=true;}
+    function kindOf(file){
+      var ext=String(file.name||'').split('.').pop().toLowerCase();
+      if(ext==='zip'||ext==='kml')return ext;
+      if(ext==='pdf'||file.type==='application/pdf')return 'pdf';
+      if(/^(shp|shx|dbf|prj|cpg|sbn|sbx|qmd|xml)$/.test(ext))return 'shp-part';
+      return '';
+    }
+    function sendToUpload(file){
+      try{var transfer=new DataTransfer();transfer.items.add(file);uploadInput.files=transfer.files;}
+      catch(_transferError){showToast('Peramban ini belum mendukung seret berkas. Gunakan tombol Pilih berkas.');return;}
+      closeMenus();
+      uploadInput.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+    function sendToKkpr(file){
+      var tools=window.sobatTools;
+      if(!tools||typeof tools.parsePdf!=='function'){showToast('Pembaca PDF KKPR belum siap. Coba lagi sebentar.');return;}
+      closeMenus();
+      tools.parsePdf(file);
+    }
+    window.addEventListener('dragenter',function(event){
+      if(!hasFiles(event))return;
+      event.preventDefault();
+      depth++;
+      if(!busy())show();
+    });
+    window.addEventListener('dragover',function(event){
+      if(!hasFiles(event))return;
+      event.preventDefault();
+      if(event.dataTransfer)event.dataTransfer.dropEffect=busy()?'none':'copy';
+    });
+    window.addEventListener('dragleave',function(event){
+      if(!hasFiles(event))return;
+      depth=Math.max(0,depth-1);
+      if(!depth)hide();
+    });
+    window.addEventListener('drop',function(event){
+      if(!hasFiles(event))return;
+      hide();
+      if(event.defaultPrevented)return; // sudah ditangani kotak unggah sendiri
+      event.preventDefault();
+      if(busy()){showToast('Masih memproses berkas sebelumnya. Tunggu hingga selesai.');return;}
+      var files=Array.prototype.slice.call((event.dataTransfer&&event.dataTransfer.files)||[]);
+      if(!files.length)return;
+      var main=null,kind='';
+      ['zip','kml','pdf'].some(function(wanted){
+        return files.some(function(file){if(kindOf(file)===wanted){main=file;kind=wanted;return true;}return false;});
+      });
+      if(!main){
+        if(files.some(function(file){return kindOf(file)==='shp-part';}))
+          showToast('Kemas berkas .shp, .shx, .dbf dan .prj ke dalam satu ZIP, lalu seret ZIP tersebut.',4200);
+        else showToast('Format belum didukung. Gunakan ZIP Shapefile, KML, atau PDF KKPR.',3600);
+        return;
+      }
+      if(files.length>1)showToast('Hanya satu berkas yang diproses: '+main.name,3000);
+      if(kind==='pdf')sendToKkpr(main);else sendToUpload(main);
+    });
+    window.addEventListener('blur',hide);
+    document.addEventListener('keydown',function(event){if(event.key==='Escape'&&!overlay.hidden)hide();});
   }
 
   /* ---------- Navigasi bawah (HP) ---------- */
