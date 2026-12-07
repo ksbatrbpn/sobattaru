@@ -9,7 +9,7 @@
  *   tanggal, dianalisis/diperiksa oleh, dan blok tanda tangan.
  * Sumber bidang: bidang yang sedang dianalisis (poligon sedesa terpilih, atau bidang digitasi/unggah), bisa diganti
  * lewat NIB, atau berkas rencana kavling (SHP .zip / KML / GeoJSON). Bidang bisa dibagi otomatis menjadi N kavling sama luas.
- * Setiap kavling dipotong dengan faktor pembatas (LSD, kawasan hutan, PIPPIB, sempadan, opsional LP2B): bagian
+ * Setiap kavling dipotong dengan faktor pembatas (LSD, kawasan hutan, PIPPIB, sempadan, opsional LP2B dan KP2B): bagian
  * yang beririsan menjadi "Tidak Tersedia" (arsir biru). Isian dan teks pertimbangan/kesimpulan disusun otomatis
  * dari mesin analisis SOBAT TARU dan tetap bisa disunting sebelum dicetak.
  */
@@ -59,7 +59,8 @@
     {id:'sempadan-sungai',label:'Sempadan Sungai (RTRW)',short:'sempadan sungai',layer:'layer_SempadanSungaiRTRW',on:true},
     {id:'sempadan-pantai',label:'Sempadan Pantai (RTRW)',short:'sempadan pantai',layer:'layer_SempadanPantaiRTRW',on:true},
     {id:'rdtr-jalan',label:'Rencana Badan Jalan (RDTR)',short:'rencana badan jalan (RDTR)',on:true},
-    {id:'lp2b',label:'LP2B Hasil Verifikasi Usulan 2026 (belum penetapan)',short:'LP2B',layer:'layer_LP2BSUMBAWABARAT_5',on:false}
+    {id:'lp2b',label:'LP2B Hasil Verifikasi Usulan 2026 (belum penetapan)',short:'LP2B',layer:'layer_LP2BSUMBAWABARAT_5',on:false},
+    {id:'kp2b',label:'KP2B Provinsi NTB (Kawasan Pertanian Pangan Berkelanjutan)',short:'KP2B',layer:'layer_KP2B_Sumbawa_Barat_8',on:false}
   ];
   var PAPERS={
     A4:{w:210,h:297,label:'A4 tegak (210 × 297 mm)'},
@@ -574,6 +575,7 @@
     ['sempadan-sungai','sempadan-pantai'].forEach(function(id){var r=result(id);if(r&&r.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan '+r.def.title+' seluas ± '+num(r.area)+' m2');});
     if(factorOn('rdtr-jalan')){var rj=factorArea('rdtr-jalan')||0;if(rj>=1)out.push('Sebagian bidang tanah dimohon berada pada rencana Badan Jalan (RDTR) seluas ± '+num(rj)+' m2');}
     if(factorOn('lp2b')){var l=result('lp2b');if(l&&l.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan LP2B hasil verifikasi usulan 2026 (belum penetapan) seluas ± '+num(l.area)+' m2');}
+    if(factorOn('kp2b')){var kp=result('kp2b');if(kp&&kp.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan KP2B RTRW Provinsi NTB'+(kp.categories&&kp.categories.length?' kategori '+kp.categories.map(function(c){return c.name;}).join(', '):'')+' seluas ± '+num(kp.area)+' m2');}
     out=out.concat(FIXED_PERT);
     kavlings().forEach(function(k){var s=kavStatus(k);if(s==='ok')return;out.push('Kavling nomor '+k.no+(s==='no'?' seluruhnya':' seluas ± '+num(k.hitArea)+' m2')+' beririsan dengan '+(k.factors.length?joinDan(k.factors):'faktor pembatas')+' sehingga tidak tersedia untuk tapak kavling');});
     return out;

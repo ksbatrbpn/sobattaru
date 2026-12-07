@@ -194,14 +194,14 @@
   });
 
   /* ---------- Ketebalan warna layer ---------- */
-  var opacityPanes=['pane_RTRWPROVINSINTB20242044_7','pane_RTRWSUMBAWABARAT20202040_3','pane_RDTRTALIWANG_2','pane_RDTRMALUK_1','pane_LP2BSUMBAWABARAT_5','pane_LSD_Kabupaten_Sumbawa_Barat_4','pane_LBS_Kabupaten_Sumbawa_Barat_6'];
+  var opacityPanes=['pane_RTRWPROVINSINTB20242044_7','pane_RTRWSUMBAWABARAT20202040_3','pane_RDTRTALIWANG_2','pane_RDTRMALUK_1','pane_LP2BSUMBAWABARAT_5','pane_LSD_Kabupaten_Sumbawa_Barat_4','pane_LBS_Kabupaten_Sumbawa_Barat_6','pane_KP2B_Sumbawa_Barat_8'];
   // Warna isi bawaan qgis2web sudah transparan (rgba ..., 0.5), jadi pada 100% layer tetap tembus.
   // Isi dibuat pekat dan seluruh transparansi diatur oleh penggeser lewat opasitas pane.
   function solidColor(color){
     var match=/^rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)$/.exec(String(color||'').replace(/\s/g,''));
     return match?'rgb('+match[1]+','+match[2]+','+match[3]+')':color;
   }
-  ['layer_RTRWPROVINSINTB20242044_7','layer_RTRWSUMBAWABARAT20202040_3','layer_RDTRTALIWANG_2','layer_RDTRMALUK_1','layer_LP2BSUMBAWABARAT_5','layer_LSD_Kabupaten_Sumbawa_Barat_4','layer_LBS_Kabupaten_Sumbawa_Barat_6'].forEach(function(name){
+  ['layer_RTRWPROVINSINTB20242044_7','layer_RTRWSUMBAWABARAT20202040_3','layer_RDTRTALIWANG_2','layer_RDTRMALUK_1','layer_LP2BSUMBAWABARAT_5','layer_LSD_Kabupaten_Sumbawa_Barat_4','layer_LBS_Kabupaten_Sumbawa_Barat_6','layer_KP2B_Sumbawa_Barat_8'].forEach(function(name){
     var layer=window[name];if(!layer||!layer.options||typeof layer.setStyle!=='function')return;
     var base=layer.options.style;
     var solid=function(feature){
@@ -895,7 +895,7 @@
   });
 
   /* ---------- Panel hasil identifikasi titik ---------- */
-  var themeLayerKeys=['sigap','pippib','rtrw-provinsi','rtrw','rdtr','lp2b','lsd','lbs','administrasi','jalan','sempadan'];
+  var themeLayerKeys=['sigap','pippib','rtrw-provinsi','rtrw','rdtr','lp2b','kp2b','lsd','lbs','administrasi','jalan','sempadan'];
   function layerKeyActive(key){
     var groups=typeof window.analysisLayerGroups==='function'?window.analysisLayerGroups():{};
     return (groups[key]||[]).some(function(layer){return layer&&map.hasLayer(layer);});
@@ -966,6 +966,9 @@
     {id:'rdtr-maluk',key:'rdtr',layer:'layer_RDTRMALUK_1',field:'NAMOBJ',title:'RDTR Sekitar Kawasan Industri Maluk',sub:'Sumbawa Barat',legal:'Perbup Sumbawa Barat No. 4 Tahun 2023'},
     {id:'lsd',key:'lsd',layer:'layer_LSD_Kabupaten_Sumbawa_Barat_4',field:'LSD',title:'LSD Provinsi NTB',sub:'Lahan Sawah yang Dilindungi',constraint:'LSD'},
     {id:'lp2b',key:'lp2b',layer:'layer_LP2BSUMBAWABARAT_5',field:'KELAS',title:'LP2B Hasil Verifikasi Usulan tahun 2026',sub:'Belum merupakan penetapan',note:LP2B_NOTE},
+    {id:'kp2b',key:'kp2b',layer:'layer_KP2B_Sumbawa_Barat_8',value:function(p){return typeof window.kp2bCategory==='function'?window.kp2bCategory(p).label:(p.NAMOBJ||'KP2B');},color:function(v){return typeof window.kp2bColor==='function'?window.kp2bColor(v):'';},title:'KP2B Provinsi NTB',sub:'Kawasan Pertanian Pangan Berkelanjutan',legal:'Perda Provinsi NTB No. 5 Tahun 2024 (RTRW Provinsi NTB 2024–2044)',constraint:'KP2B',
+      attrs:function(p){var c=typeof window.kp2bCategory==='function'?window.kp2bCategory(p):{label:p.NAMOBJ,pola:p.NAMOBJ,code:p.KP2B_2};var luas=Number(p.LUASHA);return {'Kategori':c.label,'Pola ruang':c.pola,'Kode KP2B':c.code,'Kabupaten':p.WADMKK,'Luas poligon':luas>0?luas.toLocaleString('id-ID',{maximumFractionDigits:2})+' ha':''};},
+      note:'KP2B bersumber dari RTRW Provinsi NTB melalui Bale Ruang NTB. Kategori diambil dari pola ruang dan kode ketentuan khusus KP2B pada data.'},
     {id:'lbs',key:'lbs',layer:'layer_LBS_Kabupaten_Sumbawa_Barat_6',field:'JSWH',title:'LBS Provinsi NTB',sub:'Lahan Baku Sawah'},
     {id:'pippib',key:'pippib',layer:'layer_PIPPIB2025',value:function(p){return typeof window.pippibCategory==='function'?window.pippibCategory(p).label:p.PIPPIB;},title:'PIPPIB Provinsi NTB 2025',sub:'Peta Indikatif Penghentian Pemberian Izin Baru',constraint:'PIPPIB',danger:true},
     {id:'sigap',key:'sigap',sigap:true,title:'Kawasan Hutan',sub:'Kementerian Kehutanan RI (SIGAP)'},
@@ -1114,7 +1117,7 @@
     if(def.line&&model.mode==='polygon')out+='<p class="st-note">'+result.values.length+' ruas jalan memotong bidang.</p>';
     var features=result.hits.filter(function(f){return f&&f.properties&&Object.keys(f.properties).length;});
     features.slice(0,5).forEach(function(f,i){
-      var table=attrTable(f.properties);if(!table)return;
+      var table=attrTable(def.attrs?def.attrs(f.properties):f.properties);if(!table)return;
       out+=(features.length>1?'<div class="st-feat">Fitur '+(i+1)+(f.__area?' · '+esc(fmtArea(f.__area)):'')+'</div>':'')+table;
     });
     if(features.length>5)out+='<p class="st-note">+'+(features.length-5).toLocaleString('id-ID')+' fitur lain.</p>';
