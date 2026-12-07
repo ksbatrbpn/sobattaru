@@ -53,6 +53,7 @@ jobs:
                   data/LSD_Kabupaten_Sumbawa_Barat_4.js \
                   data/LP2BSUMBAWABARAT_5.js \
                   data/LBS_Kabupaten_Sumbawa_Barat_6.js \
+                  data/KP2B_Sumbawa_Barat_8.js \
                   data/pippib_2025_ntb.js data/pippib_2025_ntb.geojson \
                   data/baleruang_status.json data/baleruang_status.js
           if git diff --cached --quiet; then

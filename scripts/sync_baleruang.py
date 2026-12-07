@@ -50,6 +50,8 @@ LAYERS = [
     {"key": "lbs", "file": "LBS_Kabupaten_Sumbawa_Barat_6.js",
      "var": "json_LBS_Kabupaten_Sumbawa_Barat_6", "label": "LBS",
      "filter": ("attr", "WADMKK", "Sumbawa Barat")},
+    {"key": "kp2b", "file": "KP2B_Sumbawa_Barat_8.js", "var": "json_KP2B_Sumbawa_Barat_8",
+     "label": "KP2B", "filter": "spatial"},
     {"key": "pippib", "file": "pippib_2025_ntb.js", "var": "window.PIPPIB_VECTOR_DATA",
      "geojson": "pippib_2025_ntb.geojson", "label": "PIPPIB 2025", "filter": "spatial"},
 ]
@@ -70,6 +72,9 @@ def keep_feature(key, feature):
     props = feature.get("properties") or {}
     if key == "lp2b":
         return props.get("KELAS", "LP2B") == "LP2B"
+    if key == "kp2b":
+        # KP2B Bale Ruang berasal dari RTRW Provinsi NTB; ambil yang berada di KSB saja.
+        return str(props.get("WADMKK") or "") in ("", "Kabupaten Sumbawa Barat")
     if key == "rtrw":
         # Daratan kabupaten lain (mis. Kab. Sumbawa) dibuang; perairan yang menyentuh KSB tetap ikut.
         region = str(props.get("WADMKK") or "")

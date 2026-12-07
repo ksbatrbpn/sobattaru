@@ -21,7 +21,7 @@
     {name:'OpenStreetMap',url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',maxNativeZoom:19}
   ];
   var DEFAULT_BASE=1;
-  var LINE_COLORS={'rtrw-provinsi':'#7b3fe4','rtrw':'#d9480f','rdtr-taliwang':'#b7791f','rdtr-maluk':'#9a5b2a',lsd:'#0fa3a3',lp2b:'#1f9d55',lbs:'#1f7fd1',pippib:'#be185d',sigap:'#0f766e','sempadan-sungai':'#4338ca','sempadan-pantai':'#0369a1',jalan:'#f08a24',admin:'#1b1b1b'};
+  var LINE_COLORS={'rtrw-provinsi':'#7b3fe4','rtrw':'#d9480f','rdtr-taliwang':'#b7791f','rdtr-maluk':'#9a5b2a',lsd:'#0fa3a3',lp2b:'#1f9d55',kp2b:'#497f31',lbs:'#1f7fd1',pippib:'#be185d',sigap:'#0f766e','sempadan-sungai':'#4338ca','sempadan-pantai':'#0369a1',jalan:'#f08a24',admin:'#1b1b1b'};
 
   function printDmsId(value,isLat,decimals){var dir=isLat?(value<0?'LS':'LU'):(value<0?'BB':'BT'),abs=Math.abs(value),deg=Math.floor(abs),minF=(abs-deg)*60,min=Math.floor(minF),dec=decimals||0,pow=Math.pow(10,dec),sec=Math.round((minF-min)*60*pow)/pow;if(sec>=60){sec=0;min++;}if(min>=60){min=0;deg++;}var text=sec.toFixed(dec).replace('.',',');if(sec<10)text='0'+text;return deg+'°'+String(min).padStart(2,'0')+'′'+text+'″ '+dir;}
   function fileToken(value){return String(value||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,48);}
@@ -456,7 +456,7 @@
       if(polygon&&!def.line&&!def.sigap&&r.categories.length){fields=r.categories.map(function(cat){return {label:cat.name,value:areaPct(c,cat.area)};});fields.push({label:'Total irisan',value:areaPct(c,r.area),tot:true});}
       else if(polygon&&def.sigap&&r.categories.length){fields=r.categories.map(function(cat){return {label:cat.name,value:areaPct(c,cat.area)};});}
       else if(def.line){fields=[{label:'Ruas jalan',value:r.values.slice(0,8).join(', ')+(r.values.length>8?' dan '+(r.values.length-8)+' ruas lain':'')}];}
-      else fields=(r.values.length?r.values:['Lokasi berada di dalam layer ini']).map(function(v){return {label:def.sigap?'Fungsi kawasan':'Kelas',value:v};});
+      else fields=(r.values.length?r.values:['Lokasi berada di dalam layer ini']).map(function(v){return {label:def.sigap?'Fungsi kawasan':def.id==='kp2b'?'Kategori':'Kelas',value:v};});
       var flagged=!!(def.constraint||(def.sigap&&r.forest)||(/^rtrw/.test(def.id)&&r.values.concat(r.categories.map(function(x){return x.name;})).some(function(v){return c.protectedPattern.test(v);})));
       if(flagged){var name=def.sigap?'Kawasan hutan':def.constraint||'Kawasan lindung RTRW';if(flags.indexOf(name)<0)flags.push(name);}
       return {title:layerTitle(def),legal:def.legal||'',status:point?'Masuk':'Beririsan',fields:fields,lp2b:def.id==='lp2b',flagged:flagged,group:/^(rtrw|rdtr)/.test(def.id)?'planning':'thematic'};

@@ -1,7 +1,7 @@
 {
   "status": "success",
   "message": "Layer disinkronkan dari Bale Ruang NTB.",
-  "updatedAt": "2026-11-22T03:48:41+08:00",
+  "updatedAt": "2026-12-07T16:10:22+08:00",
   "source": "https://github.com/atrbpnproject/baleruangntb",
   "ref": "38ad9423dbd5cb4bb0ea9f77c0081115d0e9730d",
   "layers": [
@@ -60,6 +60,14 @@
       "features": 1154,
       "previous": 1154,
       "source": "LBS SE NTB WGS84 - Copy.zip"
+    },
+    {
+      "layer": "KP2B",
+      "key": "kp2b",
+      "file": "KP2B_Sumbawa_Barat_8.js",
+      "features": 74,
+      "previous": 0,
+      "source": "RTRW_PROV_NTB.shp dari RTRW PROV NTB.zip"
     },
     {
       "layer": "PIPPIB 2025",

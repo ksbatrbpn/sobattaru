@@ -52,9 +52,17 @@ Saat seluruh isi folder ini diunggah sebagai repositori GitHub:
 ## Sinkronisasi layer dari Bale Ruang NTB
 
 Layer RDTR Maluk, RDTR Taliwang, RTRW Sumbawa Barat, RTRW Provinsi NTB, LSD,
-LP2B, LBS dan PIPPIB 2025 diambil langsung dari repositori Bale Ruang NTB
+LP2B, LBS, KP2B dan PIPPIB 2025 diambil langsung dari repositori Bale Ruang NTB
 (https://github.com/atrbpnproject/baleruangntb) dan disaring ke wilayah
 Kabupaten Sumbawa Barat. Geometri dipakai apa adanya, tanpa penyederhanaan.
+
+Layer **KP2B Provinsi NTB** (Kawasan Pertanian Pangan Berkelanjutan, bagian dari
+RTRW Provinsi NTB 2024–2044) mempunyai kategori: pola ruang (`NAMOBJ`, mis.
+*Kawasan Pertanian*) dan kode ketentuan khusus KP2B (`KP2B_2`, mis. *K02A*).
+Kategori ini dipakai untuk warna dan legenda layer, ditampilkan pada hasil analisis
+titik/bidang (beserta luas irisan per kategori), cetak PDF, Peta Telaah, dan Peta
+Analisis. Kategori baru dari Bale Ruang otomatis mendapat warna dan baris legenda
+sendiri.
 
 - GitHub Actions **Sinkronkan Bale Ruang** memeriksa Bale Ruang setiap 6 jam
   dan hanya memperbarui data bila Bale Ruang berubah.

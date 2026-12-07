@@ -299,7 +299,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
         window.__stInitialHash=location.hash;
         (function(){
           // Bobot kira-kira ukuran tiap berkas (MB) agar bilah progres bergerak sebanding dengan unduhan.
-          var steps=[['pustaka analisis',.6],['RDTR Maluk',38.8],['RDTR Taliwang',8.4],['RTRW',12.7],['LSD',4.1],['LP2B',3.6],['LBS',6],['Kawasan Hutan',2],['PIPPIB',.6],['status SIGAP',.1],['batas kecamatan',1],['jaringan jalan',.8]];
+          var steps=[['pustaka analisis',.6],['RDTR Maluk',38.8],['RDTR Taliwang',8.4],['RTRW',12.7],['LSD',4.1],['LP2B',3.6],['LBS',6],['KP2B',2.4],['Kawasan Hutan',2],['PIPPIB',.6],['status SIGAP',.1],['batas kecamatan',1],['jaringan jalan',.8]];
           var total=steps.reduce(function(sum,step){return sum+step[1];},0)+2;
           var index=0,done=0,shown=0,finished=false;
           function label(){return index<steps.length?'Memuat '+steps[index][0]+'…':'Menyiapkan tampilan…';}
@@ -352,6 +352,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
       <div class="data-row"><b>RDTR Sekitar Kawasan Industri Maluk 2023–2043</b><span>Peraturan Bupati Sumbawa Barat Nomor 4 Tahun 2023.</span></div>
       <div class="data-row"><b>LSD Provinsi NTB</b><span>Lahan Sawah yang Dilindungi, dari Bale Ruang NTB dan ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
       <div class="data-row"><b>LP2B Hasil Verifikasi Usulan tahun 2026</b><span>Belum merupakan penetapan; menunggu Keputusan Bupati. Sumber: Kementerian ATR/BPN &amp; Pemprov NTB melalui Bale Ruang NTB, 6 Oktober 2026, ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
+      <div class="data-row"><b>KP2B Provinsi NTB</b><span>Kawasan Pertanian Pangan Berkelanjutan dari RTRW Provinsi NTB 2024–2044 melalui Bale Ruang NTB, ditampilkan untuk wilayah Kabupaten Sumbawa Barat. Kategori (mis. Kawasan Pertanian, kode KP2B) ditampilkan pada legenda dan hasil analisis.</span></div>
       <div class="data-row"><b>LBS Provinsi NTB</b><span>Lahan Baku Sawah, dari Bale Ruang NTB dan ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
     </div></div></section>
   </div><div class="data-info-foot"><input id="hideDataInfo" type="checkbox" checked hidden><span class="data-info-foot-note">Pesan ini tidak muncul lagi di perangkat ini. Buka kembali lewat menu Info.</span><button id="acceptDataInfo" class="data-info-ok" type="button">Saya Mengerti</button></div></div>
@@ -448,6 +449,7 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
         <script src="data/LSD_Kabupaten_Sumbawa_Barat_4.js" onload="stDataLoaded('LSD')" onerror="stDataLoaded()"></script>
         <script src="data/LP2BSUMBAWABARAT_5.js" onload="stDataLoaded('LP2B')" onerror="stDataLoaded()"></script>
         <script src="data/LBS_Kabupaten_Sumbawa_Barat_6.js" onload="stDataLoaded('LBS')" onerror="stDataLoaded()"></script>
+        <script src="data/KP2B_Sumbawa_Barat_8.js" onload="stDataLoaded('KP2B')" onerror="stDataLoaded()"></script>
         <script src="data/kawasan_hutan_sigap_ksb.js" onload="stDataLoaded('Kawasan Hutan')" onerror="stDataLoaded()"></script>
         <script src="data/pippib_2025_ntb.js" onload="stDataLoaded('PIPPIB')" onerror="stDataLoaded()"></script>
         <script src="data/sigap_status.js" onload="stDataLoaded('status SIGAP')" onerror="stDataLoaded()"></script>
@@ -2275,6 +2277,49 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
         map.getPane('pane_LBS_Kabupaten_Sumbawa_Barat_6').style.zIndex=406;
         var layer_LBS_Kabupaten_Sumbawa_Barat_6=L.geoJSON(json_LBS_Kabupaten_Sumbawa_Barat_6,{attribution:'',interactive:true,pane:'pane_LBS_Kabupaten_Sumbawa_Barat_6',onEachFeature:pop_LBS_Kabupaten_Sumbawa_Barat_6,style:style_LBS_Kabupaten_Sumbawa_Barat_6_0});
         bounds_group.addLayer(layer_LBS_Kabupaten_Sumbawa_Barat_6);
+        // KP2B (Kawasan Pertanian Pangan Berkelanjutan) dari Bale Ruang NTB, bagian dari RTRW Provinsi NTB 2024–2044.
+        // Kategori setiap poligon diambil dari pola ruangnya (NAMOBJ, mis. "Kawasan Pertanian") dan kode ketentuan
+        // khusus KP2B (KP2B_2, mis. "K02A"). Warna dan legenda dibentuk dari kategori yang benar-benar ada di data,
+        // jadi kategori baru dari Bale Ruang otomatis mendapat warna dan baris legenda sendiri.
+        var json_KP2B_Sumbawa_Barat_8=window.json_KP2B_Sumbawa_Barat_8||{type:'FeatureCollection',features:[]};
+        var KP2B_SOURCE='Bale Ruang NTB (RTRW Provinsi NTB 2024–2044, Perda Provinsi NTB No. 5 Tahun 2024)';
+        function kp2bText(value){var text=value==null?'':String(value).replace(/\s+/g,' ').trim();return /^(tidak ada|-|null|0)$/i.test(text)?'':text;}
+        function kp2bLabel(properties){
+            var p=properties||{},pola=kp2bText(p.NAMOBJ),code=kp2bText(p.KP2B_2);
+            if(!pola)return 'KP2B';
+            return /kp2b|pangan berkelanjutan/i.test(pola)||!code?pola:pola+' (KP2B)';
+        }
+        function kp2bCategory(properties){
+            var p=properties||{},label=kp2bLabel(p);
+            return{label:label,pola:kp2bText(p.NAMOBJ)||'KP2B',code:kp2bText(p.KP2B_2),color:kp2bColors[label]||'#497f31'};
+        }
+        var kp2bColors=(function(){
+            var palette=['#c98a12','#2b7bb9','#a5468f','#8c564b','#d0582a'],used=0,green=false,colors={},labels=[];
+            json_KP2B_Sumbawa_Barat_8.features.forEach(function(feature){var label=kp2bLabel(feature.properties);if(labels.indexOf(label)<0)labels.push(label);});
+            labels.sort(function(a,b){return a.localeCompare(b,'id-ID');}).forEach(function(label){
+                // Hijau Bale Ruang untuk kawasan pertanian; kategori lain mendapat warna berbeda yang mudah dibedakan.
+                if(!green&&/pertanian/i.test(label)){green=true;colors[label]='#497f31';}
+                else colors[label]=palette[used++%palette.length];
+            });
+            return colors;
+        })();
+        window.kp2bCategory=kp2bCategory;
+        window.kp2bColor=function(label){return kp2bColors[label]||'';};
+        window.kp2bLegendItems=function(){return Object.keys(kp2bColors).map(function(label){return{label:label,color:kp2bColors[label]};});};
+        function style_KP2B_Sumbawa_Barat_8_0(feature){
+            var category=kp2bCategory(feature&&feature.properties);
+            return{pane:'pane_KP2B_Sumbawa_Barat_8',opacity:1,color:'rgba(35,60,25,0.85)',dashArray:'',weight:1.2,fill:true,fillOpacity:1,fillColor:category.color.replace(/^#(..)(..)(..)$/,function(_m,r,g,b){return 'rgba('+parseInt(r,16)+','+parseInt(g,16)+','+parseInt(b,16)+',0.5)';}),interactive:true};
+        }
+        map.createPane('pane_KP2B_Sumbawa_Barat_8');
+        map.getPane('pane_KP2B_Sumbawa_Barat_8').style.zIndex=404;
+        // Seperti LP2B: klik pada poligon diteruskan ke analisis titik (panel hasil menampilkan kategorinya).
+        var layer_KP2B_Sumbawa_Barat_8=L.geoJSON(json_KP2B_Sumbawa_Barat_8,{attribution:'',interactive:true,dataVar:'json_KP2B_Sumbawa_Barat_8',layerName:'layer_KP2B_Sumbawa_Barat_8',pane:'pane_KP2B_Sumbawa_Barat_8',style:style_KP2B_Sumbawa_Barat_8_0});
+        bounds_group.addLayer(layer_KP2B_Sumbawa_Barat_8);
+        function kp2bLegendHtml(){
+            return '<table>'+window.kp2bLegendItems().map(function(item){
+                return '<tr><td style="text-align: center;"><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;background:'+item.color+';opacity:.75;border:1px solid rgba(35,60,25,.85)"></span></td><td>'+escapeHtml(item.label)+'</td></tr>';
+            }).join('')+'</table><div class="sigap-legend-meta">Kategori dari pola ruang dan kode ketentuan khusus KP2B (mis. K02A). Sumber: '+escapeHtml(KP2B_SOURCE)+'.</div>';
+        }
         const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
         "France BAN": "https://api-adresse.data.gouv.fr/search/?"}
         var photonControl = L.control.photon({
@@ -2737,10 +2782,11 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
         var rtrwProvinsiEntry={label:'<span class="st-lyr-ico" style="--c:#3fae77"><i class="fas fa-globe" aria-hidden="true"></i></span>Pola Ruang RTRW Provinsi NTB 2024–2044<small class="st-layer-sub">Perda Provinsi NTB No. 5 Tahun 2024</small><br /><table>'+rtrwProvinsiColors.names.map(function(name){
             return '<tr><td style="text-align: center;"><span style="display:inline-block;width:14px;height:14px;vertical-align:middle;background:'+rtrwProvinsiColors.colors[name]+';border:1px solid rgba(35,35,35,.5)"></span></td><td>'+escapeHtml(name)+'</td></tr>';
         }).join('')+'</table>',layer:layer_RTRWPROVINSINTB20242044_7};
-        [rtrwProvinsiEntry,overlaysTreeRaw[3],overlaysTreeRaw[4],overlaysTreeRaw[5]].forEach(makeLegendCollapsible);
+        var kp2bEntry={label:'<span class="st-lyr-ico" style="--c:#497f31"><i class="fas fa-th-large" aria-hidden="true"></i></span>KP2B Provinsi NTB<small class="st-layer-sub">Kawasan Pertanian Pangan Berkelanjutan</small><br />'+kp2bLegendHtml(),layer:layer_KP2B_Sumbawa_Barat_8};
+        [rtrwProvinsiEntry,overlaysTreeRaw[3],overlaysTreeRaw[4],overlaysTreeRaw[5],kp2bEntry].forEach(makeLegendCollapsible);
         var overlaysTree=[
             {label:'<b>Rencana Tata Ruang</b>',selectAllCheckbox:true,children:[rtrwProvinsiEntry,overlaysTreeRaw[3],overlaysTreeRaw[4],overlaysTreeRaw[5]]},
-            {label:'<b>Peta Tematik</b>',selectAllCheckbox:true,children:[kawasanHutanKemenhutEntry,pippib2025Entry,overlaysTreeRaw[2],overlaysTreeRaw[1],overlaysTreeRaw[0]]},
+            {label:'<b>Peta Tematik</b>',selectAllCheckbox:true,children:[kawasanHutanKemenhutEntry,pippib2025Entry,overlaysTreeRaw[2],overlaysTreeRaw[1],kp2bEntry,overlaysTreeRaw[0]]},
             {label:'<b>Data Administrasi</b>',selectAllCheckbox:true,children:administrationEntries},
             {label:'<b>Infrastruktur</b>',selectAllCheckbox:true,children:infrastructureEntries},
             {label:'<b>Pembatasan Ruang</b>',selectAllCheckbox:true,children:restrictionEntries}
@@ -3105,7 +3151,7 @@ function bhumiUrlForGeojson(geojson){try{const point=turf.pointOnFeature(geojson
 function projectToUtm50S(coordinate){const lon=Number(coordinate[0]);const lat=Number(coordinate[1]);const a=6378137;const eccSquared=0.00669438;const k0=0.9996;const lonOrigin=117;const latRad=lat*Math.PI/180;const lonRad=lon*Math.PI/180;const lonOriginRad=lonOrigin*Math.PI/180;const eccPrimeSquared=eccSquared/(1-eccSquared);const N=a/Math.sqrt(1-eccSquared*Math.sin(latRad)*Math.sin(latRad));const T=Math.tan(latRad)*Math.tan(latRad);const C=eccPrimeSquared*Math.cos(latRad)*Math.cos(latRad);const A=Math.cos(latRad)*(lonRad-lonOriginRad);const M=a*((1-eccSquared/4-3*eccSquared*eccSquared/64-5*eccSquared*eccSquared*eccSquared/256)*latRad-(3*eccSquared/8+3*eccSquared*eccSquared/32+45*eccSquared*eccSquared*eccSquared/1024)*Math.sin(2*latRad)+(15*eccSquared*eccSquared/256+45*eccSquared*eccSquared*eccSquared/1024)*Math.sin(4*latRad)-(35*eccSquared*eccSquared*eccSquared/3072)*Math.sin(6*latRad));const easting=k0*N*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*eccPrimeSquared)*Math.pow(A,5)/120)+500000;let northing=k0*(M+N*Math.tan(latRad)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*eccPrimeSquared)*Math.pow(A,6)/720));if(lat<0)northing+=10000000;return[easting,northing];}
 function utmRingArea(ring){let sum=0;if(!Array.isArray(ring)||ring.length<3)return 0;for(let i=0;i<ring.length;i++){const a=projectToUtm50S(ring[i]);const b=projectToUtm50S(ring[(i+1)%ring.length]);sum+=a[0]*b[1]-b[0]*a[1];}return Math.abs(sum)/2;}
 function utm50Area(input){const geometry=input&&input.type==='Feature'?input.geometry:input;if(!geometry)return 0;const polygonArea=function(rings){if(!rings||!rings.length)return 0;let area=utmRingArea(rings[0]);for(let i=1;i<rings.length;i++)area-=utmRingArea(rings[i]);return Math.max(0,area);};if(geometry.type==='Polygon')return polygonArea(geometry.coordinates);if(geometry.type==='MultiPolygon')return geometry.coordinates.reduce(function(sum,polygon){return sum+polygonArea(polygon);},0);if(geometry.type==='FeatureCollection')return geometry.features.reduce(function(sum,feature){return sum+utm50Area(feature);},0);return 0;}
-function analysisLayerGroups(){return{sigap:[layer_KawasanHutanKemenhut],pippib:[layer_PIPPIB2025],'rtrw-provinsi':[layer_RTRWPROVINSINTB20242044_7],rtrw:[layer_RTRWSUMBAWABARAT20202040_3],rdtr:[layer_RDTRTALIWANG_2,layer_RDTRMALUK_1],lp2b:[layer_LP2BSUMBAWABARAT_5],lsd:[layer_LSD_Kabupaten_Sumbawa_Barat_4],lbs:[layer_LBS_Kabupaten_Sumbawa_Barat_6],administrasi:[layer_BatasKecamatanKSB],jalan:[layer_JaringanJalanKSB],sempadan:[layer_SempadanSungaiRTRW,layer_SempadanPantaiRTRW]};}
+function analysisLayerGroups(){return{sigap:[layer_KawasanHutanKemenhut],pippib:[layer_PIPPIB2025],'rtrw-provinsi':[layer_RTRWPROVINSINTB20242044_7],rtrw:[layer_RTRWSUMBAWABARAT20202040_3],rdtr:[layer_RDTRTALIWANG_2,layer_RDTRMALUK_1],lp2b:[layer_LP2BSUMBAWABARAT_5],kp2b:[layer_KP2B_Sumbawa_Barat_8],lsd:[layer_LSD_Kabupaten_Sumbawa_Barat_4],lbs:[layer_LBS_Kabupaten_Sumbawa_Barat_6],administrasi:[layer_BatasKecamatanKSB],jalan:[layer_JaringanJalanKSB],sempadan:[layer_SempadanSungaiRTRW,layer_SempadanPantaiRTRW]};}
 function buildLayerActivationPanel(){const item=function(key,label){const layers=analysisLayerGroups()[key]||[];const active=layers.some(function(layer){return map.hasLayer(layer);});return '<label class="layer-switch"><span class="layer-switch-name">'+label+'</span><input type="checkbox" data-layer-switch="'+key+'"'+(active?' checked':'')+'><span class="layer-switch-control"><i class="layer-switch-track" aria-hidden="true"></i><b class="layer-switch-status">'+(active?'ON':'OFF')+'</b></span></label>';};return '<details class="layer-activation-panel"><summary><span><i class="fas fa-list-alt" aria-hidden="true"></i> Aktifkan Layer Tata Ruang &amp; Tematik</span></summary><div class="layer-switch-scroll"><div class="layer-switch-row">'+item('sigap','SIGAP')+item('pippib','PIPPIB')+item('rtrw-provinsi','RTRW Provinsi')+item('rtrw','RTRW Kabupaten')+item('rdtr','RDTR')+item('lp2b','LP2B')+item('lsd','LSD')+item('lbs','LBS')+item('administrasi','Batas Kecamatan')+item('jalan','Jaringan Jalan')+item('sempadan','Sempadan')+'</div></div></details>';}
 document.addEventListener('change',function(event){const input=event.target.closest&&event.target.closest('[data-layer-switch]');if(!input)return;event.stopPropagation();const layers=analysisLayerGroups()[input.getAttribute('data-layer-switch')]||[];layers.forEach(function(layer){if(input.checked&&!map.hasLayer(layer))map.addLayer(layer);if(!input.checked&&map.hasLayer(layer))map.removeLayer(layer);});document.querySelectorAll('[data-layer-switch="'+input.getAttribute('data-layer-switch')+'"]').forEach(function(other){other.checked=input.checked;const status=other.closest('.layer-switch').querySelector('.layer-switch-status');if(status)status.textContent=input.checked?'ON':'OFF';});});
 function runAnalysis(geojson){
@@ -3756,10 +3802,11 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
     rtrwProvinsi:{label:'RTRW Provinsi NTB',property:'NAMOBJ',layers:[layer_RTRWPROVINSINTB20242044_7]},
     rdtr:{label:'RDTR Taliwang & Maluk',property:null,layers:[layer_RDTRTALIWANG_2,layer_RDTRMALUK_1]},
     lp2b:{label:'LP2B Usulan 2026',property:'Keterangan',layers:[layer_LP2BSUMBAWABARAT_5]},
+    kp2b:{label:'KP2B Provinsi NTB',property:null,layers:[layer_KP2B_Sumbawa_Barat_8]},
     lsd:{label:'LSD',property:'LSD',layers:[layer_LSD_Kabupaten_Sumbawa_Barat_4]},
     lbs:{label:'LBS',property:'Keterangan',layers:[layer_LBS_Kabupaten_Sumbawa_Barat_6]}
   };}
-  function thematicFeatures(key){const source=thematicSources()[key],out=[];source.layers.forEach(function(group,index){group.eachLayer(function(layer){if(!layer.feature||!layer.feature.geometry)return;let property=source.property;if(key==='rdtr')property=index===0?'NAMAOBJ':'NAMOBJ';const category=display((layer.feature.properties||{})[property],'Tidak tersedia');out.push({feature:layer.feature,category:category,box:featureBox(layer.feature)});});});return out.filter(function(item){return item.box;});}
+  function thematicFeatures(key){const source=thematicSources()[key],out=[];source.layers.forEach(function(group,index){group.eachLayer(function(layer){if(!layer.feature||!layer.feature.geometry)return;let property=source.property;if(key==='rdtr')property=index===0?'NAMAOBJ':'NAMOBJ';const category=key==='kp2b'&&typeof window.kp2bCategory==='function'?window.kp2bCategory(layer.feature.properties).label:display((layer.feature.properties||{})[property],'Tidak tersedia');out.push({feature:layer.feature,category:category,box:featureBox(layer.feature)});});});return out.filter(function(item){return item.box;});}
   function openSpatialCross(){
     if(!state.features.length){openAdvanced('Analisis Hak × Tata Ruang','<div class="advanced-empty">Unggah data bidang terlebih dahulu.</div>');return;}
     const rights=unique('right',state.features);openAdvanced('Analisis Hak × Tata Ruang','<div class="advanced-controls"><label>Tipe hak<select id="crossRight"><option value="">Semua tipe hak</option>'+rights.map(function(r){return'<option value="'+esc(r)+'">'+esc(shortRightLabel(r))+'</option>';}).join('')+'</select></label><label>Sumber tata ruang<select id="crossSource">'+Object.keys(thematicSources()).map(function(k){return'<option value="'+k+'">'+esc(thematicSources()[k].label)+'</option>';}).join('')+'</select></label><label>Kawasan/kelas<select id="crossCategory"></select></label><button id="runSpatialCross" class="advanced-action" type="button">Jalankan Analisis</button></div><div id="crossResult" class="advanced-empty">Pilih tipe hak dan kawasan, kemudian jalankan analisis.</div>');fillCrossCategories();
@@ -3859,12 +3906,12 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="data/admin-index/index.js?v=1"></script>
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
-<script src="js/sobat-ux.js?v=15"></script>
-<script src="js/print-report.js?v=4"></script>
+<script src="js/sobat-ux.js?v=16"></script>
+<script src="js/print-report.js?v=5"></script>
 <script src="js/sobat-bidang.js?v=4"></script>
-<script src="js/peta-telaah.js?v=8"></script>
+<script src="js/peta-telaah.js?v=9"></script>
 <script src="js/koordinat-manual.js?v=1"></script>
-<script src="js/peta-analisis.js?v=11"></script>
+<script src="js/peta-analisis.js?v=12"></script>
 </body>
 
 

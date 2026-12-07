@@ -48,6 +48,7 @@
     {id:'pippib',title:'PIPPIB 2025',short:'PIPPIB'},
     {id:'lsd',title:'Lahan Sawah yang Dilindungi (LSD)',short:'LSD'},
     {id:'lp2b',title:'LP2B Hasil Verifikasi Usulan 2026',short:'LP2B'},
+    {id:'kp2b',title:'Kawasan Pertanian Pangan Berkelanjutan (KP2B)',short:'KP2B'},
     {id:'sempadan-sungai',title:'Sempadan Sungai',short:'Sempadan Sungai'},
     {id:'sempadan-pantai',title:'Sempadan Pantai',short:'Sempadan Pantai'}
   ];
@@ -294,6 +295,8 @@
     lines.push(lsd&&lsd.inside?'Bidang yang dimohon masuk dalam kawasan LSD KSB'+withCats(lsd,total)+remainder(lsd,total,'di luar LSD')+'.':'Bidang yang dimohon tidak masuk dalam kawasan LSD KSB.');
     var lp2b=result('lp2b');
     if(lp2b&&lp2b.inside)lines.push('Bidang beririsan dengan LP2B Hasil Verifikasi Usulan tahun 2026 (belum merupakan penetapan)'+withCats(lp2b,total)+remainder(lp2b,total,'di luar LP2B')+'.');
+    var kp2b=result('kp2b');
+    if(kp2b&&kp2b.inside)lines.push('Bidang beririsan dengan KP2B (Kawasan Pertanian Pangan Berkelanjutan) RTRW Provinsi NTB'+(cats(kp2b).length===1?' kategori '+cats(kp2b)[0].name:'')+withCats(kp2b,total)+remainder(kp2b,total,'di luar KP2B')+'.');
     ['sempadan-sungai','sempadan-pantai'].forEach(function(id){var r=result(id);if(r&&r.inside)lines.push('Bidang beririsan dengan '+r.def.title+withCats(r,total)+remainder(r,total,'di luar sempadan')+'.');});
     if(!hutanPending&&!forest)lines.push('Permohonan bidang di luar kawasan hutan.');
     return lines;
@@ -314,7 +317,7 @@
     st.pages=list;
     var limits=list.filter(function(p){return p.kind==='limit';});
     $('ptPages').innerHTML='<label style="margin-bottom:4px">Halaman yang dicetak</label>'+list.map(function(p){return '<label class="pt-check"><input type="checkbox" data-pt-page="'+p.id+'"'+(p.on?' checked':'')+'><span>'+(p.kind==='limit'?'Peta faktor pembatas: '+esc(p.title)+'<small>Bidang beririsan dengan layer ini</small>':esc(p.title))+'</span></label>';}).join('')+
-      (st.model&&!limits.length?'<p class="pt-note" style="margin:0 0 8px">Tidak ada faktor pembatas (hutan, PIPPIB, LSD, LP2B, sempadan) yang beririsan, jadi tidak ada halaman tambahan.</p>':'');
+      (st.model&&!limits.length?'<p class="pt-note" style="margin:0 0 8px">Tidak ada faktor pembatas (hutan, PIPPIB, LSD, LP2B, KP2B, sempadan) yang beririsan, jadi tidak ada halaman tambahan.</p>':'');
     if(!list.some(function(p){return p.id===st.view;}))st.view='citra';
     $('ptTabs').innerHTML=list.map(function(p){return '<button type="button" class="pt-tab'+(p.kind==='limit'?' limit':'')+(p.id===st.view?' on':'')+'" data-pt-view="'+p.id+'">'+esc(p.kind==='limit'?p.short:p.id==='citra'?'Citra satelit':'Pola ruang')+'</button>';}).join('');
   }
