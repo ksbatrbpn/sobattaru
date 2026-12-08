@@ -3716,7 +3716,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
     syncExplorerVisibility();
  }
  function bhumiUrlForFeature(feature){return bhumiUrlForGeojson(feature);}
- function fieldCard(feature){const nib=display(value(feature,'nib'),'');const hasNib=nib&&nib!=='—';const area=cadastralNumber(feature);const areaText=area>0?formatArea(area):'Tidak tersedia';const bhumiButton='<a class="bhumi-coordinate-link field-bhumi-link" href="'+esc(bhumiUrlForFeature(feature))+'" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Cek di BHUMI ATR/BPN</a>';return '<div style="margin-bottom:10px;padding:10px;border:1px solid #d6e6e1;border-radius:9px;background:#f3f9f7"><b style="color:#0d6655">DATA BIDANG TERPILIH</b><br><b>NIB:</b> '+esc(hasNib?nib:'Tidak tersedia')+'<br><b>Luas Kadastral:</b> '+esc(areaText)+'<br><b>Kecamatan:</b> '+esc(display(value(feature,'district'),'Tidak tersedia'))+'<br><b>Desa/Kelurahan:</b> '+esc(display(value(feature,'village'),'Tidak tersedia'))+'<br><b>Tipe Hak:</b> '+esc(display(value(feature,'right'),'Tidak tersedia'))+'<div class="field-card-actions"><button class="advanced-shp-export primary" type="button" data-peta-telaah><i class="fas fa-map"></i> Buat Peta Telaah Spasial</button><button id="exportSelectedShp" class="advanced-shp-export primary" type="button"><i class="fas fa-download"></i> Export SHP</button>'+bhumiButton+'</div></div>';
+ function fieldCard(feature){const nib=display(value(feature,'nib'),'');const hasNib=nib&&nib!=='—';const area=cadastralNumber(feature);const areaText=area>0?formatArea(area):'Tidak tersedia';const bhumiButton='<a class="bhumi-coordinate-link field-bhumi-link" href="'+esc(bhumiUrlForFeature(feature))+'" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Cek di BHUMI ATR/BPN</a>';return '<div style="margin-bottom:10px;padding:10px;border:1px solid #d6e6e1;border-radius:9px;background:#f3f9f7"><b style="color:#0d6655">DATA BIDANG TERPILIH</b><br><b>NIB:</b> '+esc(hasNib?nib:'Tidak tersedia')+'<br><b>Luas Kadastral:</b> '+esc(areaText)+'<br><b>Kecamatan:</b> '+esc(display(value(feature,'district'),'Tidak tersedia'))+'<br><b>Desa/Kelurahan:</b> '+esc(display(value(feature,'village'),'Tidak tersedia'))+'<br><b>Tipe Hak:</b> '+esc(display(value(feature,'right'),'Tidak tersedia'))+'<div class="field-card-actions"><button class="advanced-shp-export primary" type="button" data-peta-telaah><i class="fas fa-map"></i> Buat Peta Telaah Spasial</button><button class="advanced-shp-export primary" type="button" data-cetak-eksplor><i class="fas fa-print"></i> Cetak 1 Halaman (LSD &amp; LP2B)</button><button id="exportSelectedShp" class="advanced-shp-export primary" type="button"><i class="fas fa-download"></i> Export SHP</button>'+bhumiButton+'</div></div>';
  }
   function selectFeature(index){
     const feature=state.features[index];if(!feature)return;state.selected=index;
@@ -3910,6 +3910,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="js/print-report.js?v=5"></script>
 <script src="js/sobat-bidang.js?v=4"></script>
 <script src="js/peta-telaah.js?v=9"></script>
+<script src="js/cetak-eksplor.js?v=1"></script>
 <script src="js/koordinat-manual.js?v=1"></script>
 <script src="js/peta-analisis.js?v=12"></script>
 </body>
