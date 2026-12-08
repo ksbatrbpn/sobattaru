@@ -968,7 +968,7 @@
     {id:'lp2b',key:'lp2b',layer:'layer_LP2BSUMBAWABARAT_5',field:'KELAS',title:'LP2B Hasil Verifikasi Usulan tahun 2026',sub:'Belum merupakan penetapan',note:LP2B_NOTE},
     {id:'kp2b',key:'kp2b',layer:'layer_KP2B_Sumbawa_Barat_8',value:function(p){return typeof window.kp2bCategory==='function'?window.kp2bCategory(p).label:(p.NAMOBJ||'KP2B');},color:function(v){return typeof window.kp2bColor==='function'?window.kp2bColor(v):'';},title:'KP2B Provinsi NTB',sub:'Kawasan Pertanian Pangan Berkelanjutan',legal:'Perda Provinsi NTB No. 5 Tahun 2024 (RTRW Provinsi NTB 2024–2044)',constraint:'KP2B',
       attrs:function(p){var c=typeof window.kp2bCategory==='function'?window.kp2bCategory(p):{label:p.NAMOBJ,pola:p.NAMOBJ,code:p.KP2B_2};var luas=Number(p.LUASHA);return {'Kategori':c.label,'Pola ruang':c.pola,'Kode KP2B':c.code,'Kabupaten':p.WADMKK,'Luas poligon':luas>0?luas.toLocaleString('id-ID',{maximumFractionDigits:2})+' ha':''};},
-      note:'KP2B bersumber dari RTRW Provinsi NTB melalui Bale Ruang NTB. Kategori diambil dari pola ruang dan kode ketentuan khusus KP2B pada data.'},
+      note:'Kategori diambil dari pola ruang dan kode ketentuan khusus KP2B pada data RTRW Provinsi NTB.'},
     {id:'lbs',key:'lbs',layer:'layer_LBS_Kabupaten_Sumbawa_Barat_6',field:'JSWH',title:'LBS Provinsi NTB',sub:'Lahan Baku Sawah'},
     {id:'pippib',key:'pippib',layer:'layer_PIPPIB2025',value:function(p){return typeof window.pippibCategory==='function'?window.pippibCategory(p).label:p.PIPPIB;},title:'PIPPIB Provinsi NTB 2025',sub:'Peta Indikatif Penghentian Pemberian Izin Baru',constraint:'PIPPIB',danger:true},
     {id:'sigap',key:'sigap',sigap:true,title:'Kawasan Hutan',sub:'Kementerian Kehutanan RI (SIGAP)'},
@@ -976,6 +976,35 @@
     {id:'sempadan-pantai',key:'sempadan',layer:'layer_SempadanPantaiRTRW',field:'NAMOBJ',title:'Sempadan Pantai',sub:'RTRW Kabupaten Sumbawa Barat',constraint:'Sempadan'},
     {id:'jalan',key:'jalan',layer:'layer_JaringanJalanKSB',field:'NAMOBJ',line:true,title:'Jaringan Jalan',sub:'Kabupaten Sumbawa Barat'}
   ];
+  /* Dasar hukum (sumber) tiap layer dibaca dari atribut SHP-nya bila ada, mis. NOTHPR pada RDTR Maluk
+   * "Peraturan Bupati Sumbawa Barat Nomor 4 Tahun 2023 tentang ...". Bila SHP tidak memuatnya, dipakai
+   * regulasi yang menjadi dasar SHP tersebut (def.legal); layer tanpa regulasi tidak menampilkan sumber. */
+  var REG_FIELD=/^(nothpr|nothkm|notpr|dasar(_?hkm|_?hukum)?|regulasi|perda|perbup|pergub|peraturan)$/i;
+  var REG_TEXT=/^(peraturan|perda|perbup|pergub|perpres|keputusan|kepmen|permen)\b/i;
+  function shortRegulation(text){
+    var t=String(text||'').replace(/\s+/g,' ').trim().replace(/\s+tentang\b.*$/i,'');
+    return t.replace(/^Peraturan Daerah\b/i,'Perda').replace(/^Peraturan Bupati\b/i,'Perbup').replace(/^Peraturan Gubernur\b/i,'Pergub')
+      .replace(/\bKabupaten\b/,'Kab.').replace(/\bNomor\b/i,'No.').replace(/\s+/g,' ').trim();
+  }
+  function regulationFromShp(def){
+    var counts={},best='',max=0;
+    eachFeatureLayer(def,function(layer){
+      var p=layer.feature&&layer.feature.properties||{};
+      Object.keys(p).forEach(function(k){
+        var v=p[k]==null?'':String(p[k]).trim();
+        if(!v||!REG_FIELD.test(k)||!REG_TEXT.test(v))return;
+        v=shortRegulation(v);counts[v]=(counts[v]||0)+1;if(counts[v]>max){max=counts[v];best=v;}
+      });
+    });
+    return best;
+  }
+  function resolveLegal(){
+    ANALYSIS_DEFS.forEach(function(def){
+      if(def.legalFromShp||!def.layer||!window[def.layer])return;
+      def.legalFromShp=true;
+      var reg=regulationFromShp(def);if(reg)def.legal=reg;
+    });
+  }
   var HIDDEN_ATTR=/^(objectid(_1)?|fid|shape_.*|orde0\d|metadata|srs_id|fcode|lcode|luas_cyl|tglskpnjk|lskpnjk|kdp.*|kdc.*|kde.*|kdb.*|__.*)$/i;
   var MIN_AREA=1;
   function fmtArea(m2){var v=Number(m2)||0;return Math.round(v).toLocaleString('id-ID')+' m²';}
@@ -992,6 +1021,7 @@
   function eachFeatureLayer(def,fn){var layer=window[def.layer];if(!layer||typeof layer.eachLayer!=='function')return;layer.eachLayer(fn);}
 
   function analysePoint(latlng){
+    resolveLegal();
     var pt=turf.point([latlng.lng,latlng.lat]),results=[];
     ANALYSIS_DEFS.forEach(function(def){
       if(def.line)return;
@@ -1030,6 +1060,7 @@
   }
   window.sobatDissolveParts=dissolveParts;
   function analysePolygon(geojson){
+    resolveLegal();
     var parts=dissolveParts(geojson).map(function(f){var box=null;try{box=turf.bbox(f);}catch(_bboxError){}return {feature:f,box:box};});
     var total=0;parts.forEach(function(part){total+=areaOf(part.feature);});
     var results=[];

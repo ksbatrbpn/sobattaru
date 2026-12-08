@@ -346,14 +346,14 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
     <section class="data-warning"><h3>Batas penggunaan</h3><p>Hasil SOBAT TARU bersifat <b>indikatif</b> untuk identifikasi awal. Ini bukan bukti hak atas tanah, bukan izin pemanfaatan ruang, dan tidak menggantikan dokumen resmi. Konfirmasikan kepada instansi berwenang.</p><details class="data-warning-more"><summary>Baca selengkapnya</summary><p>SOBAT TARU v1.5 merupakan media informasi dan identifikasi spasial awal Kabupaten Sumbawa Barat. Seluruh hasil bersifat indikatif, termasuk klasifikasi lokasi, persinggungan, jarak, persentase, dan estimasi luas. Hasil dapat dipengaruhi oleh skala dan tanggal sumber data, ketelitian geometri, sistem koordinat, generalisasi peta, serta perbedaan antara luas atribut dan luas geometri. Layer yang ditampilkan atau disembunyikan hanya mengatur visual peta; analisis tetap memeriksa seluruh dataset yang tersedia. Data daring dapat gagal diperbarui ketika server sumber atau koneksi bermasalah, dan dalam kondisi tersebut aplikasi mempertahankan data terakhir yang berhasil dimuat serta menampilkan status kegagalan. Informasi ini bukan survei kadastral, bukan bukti hak atas tanah, bukan persetujuan pemanfaatan ruang, dan tidak menggantikan peta, keputusan, perizinan, maupun produk hukum resmi. Konfirmasikan kebutuhan resmi kepada instansi berwenang dan dokumen sumber yang berlaku.</p></details><p><b>Versi aplikasi:</b> 1.5<br><b>Terakhir diperbarui:</b> 29 Juli 2026</p></section>
     <section class="data-source-section"><h3 class="data-section-title">Sumber Informasi Data Spasial</h3><p class="data-section-copy">Data tata ruang yang tersedia pada aplikasi ini meliputi:</p>
     <div id="dataInfoDetails" class="data-info-details"><div class="data-list">
-      <div class="data-row"><b>RTRW Provinsi NTB 2024–2044</b><span>Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024. Data diambil otomatis dari Bale Ruang NTB.</span></div>
+      <div class="data-row"><b>RTRW Provinsi NTB 2024–2044</b><span>Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024.</span></div>
       <div class="data-row"><b>RTRW Kabupaten Sumbawa Barat 2020–2040</b><span>Peraturan Daerah Kabupaten Sumbawa Barat Nomor 11 Tahun 2020.</span></div>
       <div class="data-row"><b>RDTR Kawasan Perkotaan Taliwang 2015–2035</b><span>Peraturan Daerah Kabupaten Sumbawa Barat Nomor 12 Tahun 2016. Dokumen sedang dalam proses revisi.</span></div>
       <div class="data-row"><b>RDTR Sekitar Kawasan Industri Maluk 2023–2043</b><span>Peraturan Bupati Sumbawa Barat Nomor 4 Tahun 2023.</span></div>
-      <div class="data-row"><b>LSD Provinsi NTB</b><span>Lahan Sawah yang Dilindungi, dari Bale Ruang NTB dan ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
-      <div class="data-row"><b>LP2B Hasil Verifikasi Usulan tahun 2026</b><span>Belum merupakan penetapan; menunggu Keputusan Bupati. Sumber: Kementerian ATR/BPN &amp; Pemprov NTB melalui Bale Ruang NTB, 6 Oktober 2026, ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
-      <div class="data-row"><b>KP2B Provinsi NTB</b><span>Kawasan Pertanian Pangan Berkelanjutan dari RTRW Provinsi NTB 2024–2044 melalui Bale Ruang NTB, ditampilkan untuk wilayah Kabupaten Sumbawa Barat. Kategori (mis. Kawasan Pertanian, kode KP2B) ditampilkan pada legenda dan hasil analisis.</span></div>
-      <div class="data-row"><b>LBS Provinsi NTB</b><span>Lahan Baku Sawah, dari Bale Ruang NTB dan ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
+      <div class="data-row"><b>LSD Provinsi NTB</b><span>Lahan Sawah yang Dilindungi, ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
+      <div class="data-row"><b>LP2B Hasil Verifikasi Usulan tahun 2026</b><span>Belum merupakan penetapan; menunggu Keputusan Bupati. Sumber: Kementerian ATR/BPN &amp; Pemprov NTB, 6 Oktober 2026, ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
+      <div class="data-row"><b>KP2B Provinsi NTB</b><span>Kawasan Pertanian Pangan Berkelanjutan dalam RTRW Provinsi NTB 2024–2044 (Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024), ditampilkan untuk wilayah Kabupaten Sumbawa Barat. Kategori (mis. Kawasan Pertanian, kode KP2B) ditampilkan pada legenda dan hasil analisis.</span></div>
+      <div class="data-row"><b>LBS Provinsi NTB</b><span>Lahan Baku Sawah, ditampilkan untuk wilayah Kabupaten Sumbawa Barat.</span></div>
     </div></div></section>
   </div><div class="data-info-foot"><input id="hideDataInfo" type="checkbox" checked hidden><span class="data-info-foot-note">Pesan ini tidak muncul lagi di perangkat ini. Buka kembali lewat menu Info.</span><button id="acceptDataInfo" class="data-info-ok" type="button">Saya Mengerti</button></div></div>
 </div>
@@ -2282,7 +2282,7 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
         // khusus KP2B (KP2B_2, mis. "K02A"). Warna dan legenda dibentuk dari kategori yang benar-benar ada di data,
         // jadi kategori baru dari Bale Ruang otomatis mendapat warna dan baris legenda sendiri.
         var json_KP2B_Sumbawa_Barat_8=window.json_KP2B_Sumbawa_Barat_8||{type:'FeatureCollection',features:[]};
-        var KP2B_SOURCE='Bale Ruang NTB (RTRW Provinsi NTB 2024–2044, Perda Provinsi NTB No. 5 Tahun 2024)';
+        var KP2B_SOURCE='Perda Provinsi NTB No. 5 Tahun 2024 (RTRW Provinsi NTB 2024–2044)';
         function kp2bText(value){var text=value==null?'':String(value).replace(/\s+/g,' ').trim();return /^(tidak ada|-|null|0)$/i.test(text)?'':text;}
         function kp2bLabel(properties){
             var p=properties||{},pola=kp2bText(p.NAMOBJ),code=kp2bText(p.KP2B_2);
@@ -3906,7 +3906,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="data/admin-index/index.js?v=1"></script>
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
-<script src="js/sobat-ux.js?v=16"></script>
+<script src="js/sobat-ux.js?v=17"></script>
 <script src="js/print-report.js?v=5"></script>
 <script src="js/sobat-bidang.js?v=4"></script>
 <script src="js/peta-telaah.js?v=9"></script>
