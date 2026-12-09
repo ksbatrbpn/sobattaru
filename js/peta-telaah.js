@@ -467,7 +467,12 @@
     }else{var e=explorer(),f=e&&features()[e.selectedIndex()];if(f)setFeature(f,false);else{st.feature=null;st.token++;subjectInfo();regen(true);renderPreview();$('ptStatus').textContent='Pilih NIB bidang yang dimohon.';}}
   }
 
+  // Dibuka lewat kunci password (js/kunci-fitur.js).
   function open(mode){
+    if(!window.sobatKunci){toast('Kunci fitur tidak termuat. Muat ulang halaman.',4000);return;}
+    window.sobatKunci.minta('Peta Telaah Spasial',function(){openNow(mode);});
+  }
+  function openNow(mode){
     var e=explorer(),list=features(),i=e?e.selectedIndex():-1,f=list[i],dg=digitized();
     if(mode==='digit'&&!dg){toast('Belum ada bidang hasil digitasi. Gunakan Alat → Ukur Luas & Analisis atau Input Koordinat Manual.',5000);return;}
     if(mode!=='digit'&&(!e||!list.length)){toast('Unggah SHP bidang (lebih dari satu poligon) melalui Unggah SHP/KML terlebih dahulu.',5000);return;}

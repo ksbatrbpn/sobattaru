@@ -74,6 +74,22 @@ sendiri.
   (atau `--source "D:\DATA KSB\APLIKASI\BALE-RUANG-NTB-GITHUB"` untuk memakai
   salinan lokal Bale Ruang).
 
+## Kunci fitur (password)
+
+**Cetak Peta Analisis** dan **Peta Telaah Spasial** meminta password sebelum dibuka.
+Password tidak ditulis di kode: `js/kunci-fitur.js` hanya menyimpan garam (salt) dan hash
+PBKDF2-SHA256 (120.000 iterasi). Setelah benar, kunci tetap terbuka sampai tab ditutup.
+Lima kali salah berturut-turut membuat dialog menunggu 30 detik.
+
+Karena aplikasi berjalan di peramban, kunci ini adalah penghalang wajar, bukan keamanan
+setara server. Untuk mengganti password, jalankan (ganti `PASSWORD_BARU`):
+
+```
+node -e 'const c=require("crypto"),s=c.randomBytes(16).toString("hex");console.log("SALT",s,"HASH",c.pbkdf2Sync(process.argv[1],Buffer.from(s,"hex"),120000,32,"sha256").toString("hex"))' 'PASSWORD_BARU'
+```
+
+lalu salin nilai SALT dan HASH ke `js/kunci-fitur.js`.
+
 ## Peta Telaah Spasial
 
 Menu **Eksplorasi Bidang** memiliki tombol **Buat Peta Telaah Spasial** pada kartu bidang

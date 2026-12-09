@@ -797,7 +797,12 @@
   }
 
   /* ---------- Buka / tutup ---------- */
+  // Dibuka lewat kunci password (js/kunci-fitur.js).
   function open(geojson){
+    if(!window.sobatKunci){toast('Kunci fitur tidak termuat. Muat ulang halaman.',4000);return;}
+    window.sobatKunci.minta('Cetak Peta Analisis',function(){openNow(geojson);});
+  }
+  function openNow(geojson){
     st.selGeo=geojson||null;
     var p=prefs();
     $('paPemohon').value='';$('paTema').value=p.tema||TEMA[0];$('paDesaWord').value=p.desaWord||'Desa/Kel';$('paDesa').value='';$('paKec').value='';
