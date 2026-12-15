@@ -22,7 +22,10 @@
   function ux(){return window.sobatUx||{};}
   // Pesan juga ditampilkan di bilah potong (Langkah 1) agar tidak terlewat.
   function toast(text,ms){try{var cm=document.getElementById('paCutMsg');if(cm&&st.open&&st.step==='cut'){cm.textContent=text;cm.className=/harus|belum|tidak|gagal|isi /i.test(text)?'err':'ok';}}catch(_e){}var u=ux();if(u.showToast)u.showToast(text,ms);else if(window.sobatTools&&window.sobatTools.notify)window.sobatTools.notify(text);}
-  function areaOf(g){var u=ux();try{return u.areaOf?u.areaOf(g):turf.area(g);}catch(_e){return 0;}}
+  // Luas peta hitungan SOBAT TARU (TM-3), tanpa penyesuaian acuan luas.
+  function rawArea(g){var u=ux();try{return u.areaOf?u.areaOf(g):turf.area(g);}catch(_e){return 0;}}
+  // Semua luas di dialog dan cetakan memakai acuan luas terpilih (lihat js/luas-acuan.js).
+  function areaOf(g){return rawArea(g)*(st&&st.scale||1);}
   function num(v){return Math.round(Number(v)||0).toLocaleString('id-ID');}
   function boxesOverlap(a,b){return !(a[0]>b[2]||a[2]<b[0]||a[1]>b[3]||a[3]<b[1]);}
   function boxOf(f){if(!f.__paBox){try{f.__paBox=turf.bbox(f);}catch(_e){f.__paBox=[0,0,0,0];}}return f.__paBox;}
@@ -136,6 +139,7 @@
           '<p class="pt-hint" id="paHint">Garis merah: kavling (tersedia). Arsir biru: bagian kavling yang tidak tersedia.</p>'+
         '</div>'+
         '<div class="pt-form">'+
+          '<div id="paLuasAcuan"></div>'+
           '<section class="pt-sec"><h3><i class="fas fa-th-large" aria-hidden="true"></i>Pecah bidang</h3>'+
             '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong, lalu tekan <b>Potong</b>. Dengan <b>Luas target</b>, gambar garis kira-kira sesuai sketsa dan isi luas yang diinginkan: sistem menggeser (atau memutar) garis sampai luasnya pas. Dengan <b>Jalan di area Kavling</b>, gambar as jalan atau sungai yang memotong bidang dan isi lebarnya. Jalan/sungai di luar bidang digambar dengan tombol pensil di bawah +/− pada pratinjau. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
             '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pa-src="sel">Bidang terpilih</button><button type="button" data-pa-src="file">Unggah rencana kavling</button></div>'+
@@ -189,7 +193,7 @@
   $('paScale').innerHTML='<option value="auto">Otomatis</option>'+SCALES.map(function(s){return '<option value="'+s+'">1 : '+s.toLocaleString('id-ID')+'</option>';}).join('');
   var fileInput=document.createElement('input');fileInput.type='file';fileInput.accept='.zip,.kml,.geojson,.json';fileInput.hidden=true;document.body.appendChild(fileInput);
 
-  var st={open:false,ulines:[],drawing:null,step:'cut',hist:[],cutPts:[],cutMode:'free',tgtSide:1,tgt:null,src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:''};
+  var st={open:false,ulines:[],drawing:null,step:'cut',hist:[],cutPts:[],cutMode:'free',tgtSide:1,tgt:null,src:'sel',origin:null,kav:[],model:null,villages:null,map:null,base:null,groups:null,center:null,edited:{},token:0,nib:'',osm:null,osmKey:'',luas:null,acuan:'peta',scale:1};
 
   /* ---------- Sumber bidang ---------- */
   function polysOf(gj){
@@ -212,14 +216,27 @@
   function kavFrom(list){
     return list.map(function(f,i){var p=f.properties||{},jt=String(p.JENIS||p.Jenis||p.jenis||p.KETERANGAN||p.Keterangan||p.Nama||p.NAMA||''),j=/sungai|saluran/i.test(jt)?'sungai':/jalan|fasum|fasilitas/i.test(jt)?'jalan':'kavling';return {f:{type:'Feature',properties:{},geometry:f.geometry},no:i+1,jenis:j,status:'auto',hit:null,hitArea:0,factors:[]};});
   }
+  function luasTool(){return window.sobatLuas||null;}
+  function renderAcuan(){
+    var box=$('paLuasAcuan'),L2=luasTool();if(!box)return;
+    box.innerHTML=st.luas&&L2?L2.choiceHtml('paAcuan',st.luas.info,st.luas.geom,st.acuan):'';
+  }
+  function setAcuan(v){
+    var L2=luasTool();st.acuan=v==='tertulis'?'tertulis':'peta';
+    st.scale=L2&&st.luas?L2.factor(st.luas.info,st.luas.geom,st.acuan):1;
+    renderAcuan();
+  }
   function setOrigin(list,label,nib){
+    var L2=luasTool();
+    st.luas=L2?{info:L2.attr(list),geom:list.reduce(function(sum,f){return sum+rawArea(f);},0)}:null;
+    st.acuan='peta';st.scale=1;renderAcuan();
     st.origin={list:list.map(function(f){return {type:'Feature',properties:{},geometry:f.geometry};}),label:label};
     st.nib=nib||'';
     st.kav=kavFrom(list);st.center=null;st.hist=[];st.cutPts=[];if(st.step!=='cut'&&st.open){st.step='cut';shell.classList.add('pa-cutting');$('paPrint').disabled=true;}
     if(nib)$('paHak').value=nib;
     analyse();
   }
-  function clearOrigin(msg){st.origin=null;st.kav=[];st.model=null;st.token++;renderKav();regenAll(true);renderPreview();$('paStatus').textContent=msg||'';}
+  function clearOrigin(msg){st.luas=null;st.acuan='peta';st.scale=1;renderAcuan();st.origin=null;st.kav=[];st.model=null;st.token++;renderKav();regenAll(true);renderPreview();$('paStatus').textContent=msg||'';}
   // Bidang yang sedang dianalisis di panel: poligon terpilih dari SHP sedesa, atau bidang digitasi/unggah.
   function selectedSource(){
     var g=st.selGeo,e=explorer(),list=exFeatures();
@@ -527,7 +544,7 @@
       var fc={type:'FeatureCollection',features:st.kav.map(function(k){return k.f;})},model;
       try{model=u.analysePolygon(fc);}catch(_e){model=null;}
       if(!model){$('paStatus').textContent='Analisis kawasan gagal; isian perlu dilengkapi manual.';regenAll(true);return;}
-      st.model=model;
+      st.model=luasTool()?luasTool().scaleModel(model,st.scale):model;
       if(!st.edited.pola){$('paPola').value=defaultPola();}
       if(model.kecamatan&&!$('paKec').value)$('paKec').value=titleCase(model.kecamatan);
       regenAll(false);renderKav();
@@ -861,6 +878,7 @@
   $('paCutUndo').addEventListener('click',undoCut);
   $('paCutDone').addEventListener('click',finishCut);
   $('paCutAgain').addEventListener('click',function(){setStep('cut');});
+  $('paLuasAcuan').addEventListener('change',function(ev){var r=ev.target.closest('input[name="paAcuan"]');if(!r||!st.origin)return;setAcuan(r.value);st.tgt=null;analyse();toast('Acuan luas: '+(st.acuan==='tertulis'?'luas tertulis (LUASTERTUL)':'luas peta hitungan SOBAT TARU')+'. Luas bidang '+num(totalArea())+' m².',3500);});
   $('paScale').addEventListener('change',applyView);
   $('paLayoutMode').addEventListener('change',function(){flexCache.key='';sizeFrame();applyView();});
   ['paDasar','paPert','paKes','paHak','paGuna','paArahan','paCatatan'].forEach(function(id){$(id).addEventListener('input',refreshFlex);});

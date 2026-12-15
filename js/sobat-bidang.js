@@ -342,7 +342,7 @@
   function shapeVisible(s){
     if(s.kind==='explorer')return true;
     if(!window.uploadLayer||!map.hasLayer(window.uploadLayer))return false;
-    try{return signature(window.uploadLayer.toGeoJSON())===s.sig||(window.lastUploadedFeature===s.geojson);}catch(_e){return false;}
+    try{return signature(window.uploadLayer.toGeoJSON(false))===s.sig||(window.lastUploadedFeature===s.geojson);}catch(_e){return false;}
   }
   function removeOutline(){if(outline){map.removeLayer(outline);outline=null;}}
   // Garis bidang digambar ulang bila sudah hilang dari peta (mis. setelah layer unggahan dihapus).

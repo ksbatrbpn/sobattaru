@@ -615,9 +615,9 @@
   /* ---------- Tombol navigasi peta, sama seperti Bale Ruang NTB ---------- */
   function activeGeometry(){
     if(lastIdentification&&lastIdentification.mode==='polygon'&&lastIdentification.geojson)return lastIdentification.geojson;
-    if(window.uploadLayer&&map.hasLayer(window.uploadLayer)){try{return window.uploadLayer.toGeoJSON();}catch(_uploadError){}}
+    if(window.uploadLayer&&map.hasLayer(window.uploadLayer)){try{return window.uploadLayer.toGeoJSON(false);}catch(_uploadError){}}
     var ex=window.sobatExplorer&&window.sobatExplorer.shown()&&window.sobatExplorer.layer();
-    if(ex){try{return ex.toGeoJSON();}catch(_explorerError){}}
+    if(ex){try{return ex.toGeoJSON(false);}catch(_explorerError){}}
     return null;
   }
   function zoomToActive(){
@@ -1195,8 +1195,11 @@
       var fieldRows=[];
       if(options.nib)fieldRows.push(['NIB',esc(options.nib)]);
       fieldRows.push(['Sumber',esc(options.sourceLabel||'Data bidang')]);
-      fieldRows.push([esc(options.areaLabel||'Luas bidang'),'<b>'+esc(fmtAreaLong(model.total))+'</b>']);
-      if(options.cadastral)fieldRows.push(['Luas atribut bidang',esc(fmtAreaLong(options.cadastral))]);
+      fieldRows.push([options.areaLabel||'Luas bidang','<b>'+esc(fmtAreaLong(model.total))+'</b>']);
+      var la=options.luasAttr||{};
+      if(la.tertulis)fieldRows.push(['Luas tertulis <small>(LUASTERTUL)</small>',esc(fmtAreaLong(la.tertulis))+(window.sobatLuas&&window.sobatLuas.differs(la.tertulis,model.total)?' <small class="st-luas-diff">selisih '+esc((la.tertulis>model.total?'+':'−')+fmtArea(Math.abs(la.tertulis-model.total)))+' dari luas peta</small>':'')]);
+      if(la.peta)fieldRows.push(['Luas peta atribut <small>(LUASPETA)</small>',esc(fmtAreaLong(la.peta))]);
+      if(options.cadastral&&!la.tertulis&&!la.peta)fieldRows.push(['Luas atribut bidang',esc(fmtAreaLong(options.cadastral))]);
       if(options.perimeter)fieldRows.push(['Keliling',esc(options.perimeter>=1000?(options.perimeter/1000).toLocaleString('id-ID',{maximumFractionDigits:3})+' km':Math.round(options.perimeter).toLocaleString('id-ID')+' m')]);
       if(model.parts&&model.parts.length>1)fieldRows.push(['Bagian poligon',model.parts.length.toLocaleString('id-ID')+' bagian terpisah']);
       if(model.latlng)fieldRows.push(['Titik tengah','<code>'+lat.toFixed(6)+', '+lng.toFixed(6)+'</code>']);
@@ -1299,7 +1302,7 @@
       var perimeter=0;try{dissolveParts(geojson).forEach(function(f){if(f.geometry&&/Polygon/.test(f.geometry.type))(f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates).forEach(function(poly){poly.forEach(function(ring){perimeter+=turf.length(turf.lineString(ring),{units:'kilometers'})*1000;});});});}catch(_perimeterError){perimeter=0;}
       var nib='';features.some(function(f){var p=props(f);return Object.keys(p).some(function(k){if(/^(NIB|NIBIDANG|NOMORNIB)$/.test(String(k).toUpperCase().replace(/[^A-Z0-9]/g,''))&&String(p[k]||'').trim()){nib=String(p[k]).trim();return true;}return false;});});
       var sourceLabel=explorer?'Explor Bidang':measured?'Digitasi di SOBAT TARU':kkpr?'PDF KKPR'+(window.sobatSpatialSource&&window.sobatSpatialSource.fileName?' • '+window.sobatSpatialSource.fileName:''):(window.sobatSpatialSource&&window.sobatSpatialSource.label)||'Upload SHP/KML';
-      var options={measured:measured,explorer:explorer,kkpr:kkpr,nib:nib,perimeter:perimeter,sourceLabel:sourceLabel,cadastral:cadastral,areaLabel:measured?'Luas hasil pengukuran':'Luas bidang',bhumiUrl:!explorer&&!hasNib&&typeof window.bhumiUrlForGeojson==='function'?window.bhumiUrlForGeojson(geojson):''};
+      var options={measured:measured,explorer:explorer,kkpr:kkpr,nib:nib,perimeter:perimeter,sourceLabel:sourceLabel,cadastral:cadastral,luasAttr:window.sobatLuas?window.sobatLuas.attr(features):null,areaLabel:measured?'Luas hasil pengukuran':'Luas peta <small>(hitungan SOBAT TARU, TM-3)</small>',bhumiUrl:!explorer&&!hasNib&&typeof window.bhumiUrlForGeojson==='function'?window.bhumiUrlForGeojson(geojson):''};
       lastIdentification={mode:'polygon',latlng:model.latlng,kecamatan:model.kecamatan,geojson:geojson};
       hideHint(true);
       if(explorer){

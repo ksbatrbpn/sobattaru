@@ -2497,7 +2497,7 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
                             if(!turf.booleanIntersects(input,zone))return;
                             var intersection=turf.intersect(input,zone);
                             if(!intersection)return;
-                            var area=turf.area(intersection);
+                            var area=(typeof window.tm3Area==='function'&&window.tm3Area(intersection))||turf.area(intersection);
                             if(area<.01)return;
                             var category=sigapCategoryFromFeature(zone);
                             totals[category.key]=(totals[category.key]||0)+area;
@@ -3073,7 +3073,7 @@ document.getElementById('uploadFile')
                 }
             }).addTo(map);
 
-            performUploadAnalysis(uploadLayer.toGeoJSON());
+            performUploadAnalysis(uploadLayer.toGeoJSON(false));
 
         };
 
@@ -3106,7 +3106,7 @@ document.getElementById('uploadFile')
             if(handleMultiFeatureUpload(geojson))return;
             if(uploadLayer){clearUploadedAnalysisPresentation();map.removeLayer(uploadLayer);}
             uploadLayer=L.geoJSON(geojson,{style:{color:'#ff7a00',weight:3,fillColor:'#ffb347',fillOpacity:0.18,className:'uploaded-analysis-path'}}).addTo(map);
-            performUploadAnalysis(uploadLayer.toGeoJSON());
+            performUploadAnalysis(uploadLayer.toGeoJSON(false));
         };
 
         reader.onerror=function(){uploadFailed('Berkas ZIP gagal dibaca.');};
@@ -3149,8 +3149,14 @@ function presentUploadedAnalysis(geojson){
 function fmt(a){return Number(a).toLocaleString('id-ID',{maximumFractionDigits:0})+' m²';}
 function bhumiUrlForGeojson(geojson){try{const point=turf.pointOnFeature(geojson).geometry.coordinates;const latlng=L.latLng(point[1],point[0]);const bounds=map.getBounds();const size=map.getSize();const screen=map.latLngToContainerPoint(latlng);const params=new URLSearchParams({bbox:[bounds.getWest(),bounds.getSouth(),bounds.getEast(),bounds.getNorth()].join(','),height:String(size.y),width:String(size.x),x:String(Math.round(screen.x)),y:String(Math.round(screen.y)),latitude:latlng.lat.toFixed(8),longitude:latlng.lng.toFixed(8),recenter:'1'});return'https://bhumi.atrbpn.go.id/peta?'+params.toString();}catch(error){return'https://bhumi.atrbpn.go.id/peta';}}
 function projectToUtm50S(coordinate){const lon=Number(coordinate[0]);const lat=Number(coordinate[1]);const a=6378137;const eccSquared=0.00669438;const k0=0.9996;const lonOrigin=117;const latRad=lat*Math.PI/180;const lonRad=lon*Math.PI/180;const lonOriginRad=lonOrigin*Math.PI/180;const eccPrimeSquared=eccSquared/(1-eccSquared);const N=a/Math.sqrt(1-eccSquared*Math.sin(latRad)*Math.sin(latRad));const T=Math.tan(latRad)*Math.tan(latRad);const C=eccPrimeSquared*Math.cos(latRad)*Math.cos(latRad);const A=Math.cos(latRad)*(lonRad-lonOriginRad);const M=a*((1-eccSquared/4-3*eccSquared*eccSquared/64-5*eccSquared*eccSquared*eccSquared/256)*latRad-(3*eccSquared/8+3*eccSquared*eccSquared/32+45*eccSquared*eccSquared*eccSquared/1024)*Math.sin(2*latRad)+(15*eccSquared*eccSquared/256+45*eccSquared*eccSquared*eccSquared/1024)*Math.sin(4*latRad)-(35*eccSquared*eccSquared*eccSquared/3072)*Math.sin(6*latRad));const easting=k0*N*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*eccPrimeSquared)*Math.pow(A,5)/120)+500000;let northing=k0*(M+N*Math.tan(latRad)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*eccPrimeSquared)*Math.pow(A,6)/720));if(lat<0)northing+=10000000;return[easting,northing];}
-function utmRingArea(ring){let sum=0;if(!Array.isArray(ring)||ring.length<3)return 0;for(let i=0;i<ring.length;i++){const a=projectToUtm50S(ring[i]);const b=projectToUtm50S(ring[(i+1)%ring.length]);sum+=a[0]*b[1]-b[0]*a[1];}return Math.abs(sum)/2;}
-function utm50Area(input){const geometry=input&&input.type==='Feature'?input.geometry:input;if(!geometry)return 0;const polygonArea=function(rings){if(!rings||!rings.length)return 0;let area=utmRingArea(rings[0]);for(let i=1;i<rings.length;i++)area-=utmRingArea(rings[i]);return Math.max(0,area);};if(geometry.type==='Polygon')return polygonArea(geometry.coordinates);if(geometry.type==='MultiPolygon')return geometry.coordinates.reduce(function(sum,polygon){return sum+polygonArea(polygon);},0);if(geometry.type==='FeatureCollection')return geometry.features.reduce(function(sum,feature){return sum+utm50Area(feature);},0);return 0;}
+// Luas bidang dihitung di proyeksi TM-3 (DGN95, k0 0,9999), sama seperti LUASPETA BPN: zona 50.1 (meridian 115,5°) untuk
+// bujur < 117°, zona 50.2 (meridian 118,5°) untuk bujur >= 117°. Satu geometri selalu memakai satu zona.
+function projectToTm3(coordinate,centralMeridian){const lon=Number(coordinate[0]);const lat=Number(coordinate[1]);const a=6378137;const e2=0.0066943799901413165;const k0=0.9999;const ep2=e2/(1-e2);const phi=lat*Math.PI/180;const sin=Math.sin(phi),cos=Math.cos(phi),tan=Math.tan(phi);const N=a/Math.sqrt(1-e2*sin*sin);const T=tan*tan;const C=ep2*cos*cos;const A=cos*(lon-centralMeridian)*Math.PI/180;const M=a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*phi-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*phi)+(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*phi)-(35*e2*e2*e2/3072)*Math.sin(6*phi));const x=k0*N*(A+(1-T+C)*Math.pow(A,3)/6+(5-18*T+T*T+72*C-58*ep2)*Math.pow(A,5)/120);const y=k0*(M+N*tan*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep2)*Math.pow(A,6)/720));return[x+200000,y+1500000];}
+function tm3CentralMeridian(geometry){let c=geometry&&geometry.coordinates;while(Array.isArray(c)&&Array.isArray(c[0]))c=c[0];const lon=Array.isArray(c)?Number(c[0]):NaN;return Number.isFinite(lon)&&lon>=117?118.5:115.5;}
+function tm3RingArea(ring,centralMeridian){let sum=0;if(!Array.isArray(ring)||ring.length<3)return 0;const pts=ring.map(function(c){return projectToTm3(c,centralMeridian);});const ox=pts[0][0],oy=pts[0][1];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];sum+=(a[0]-ox)*(b[1]-oy)-(b[0]-ox)*(a[1]-oy);}return Math.abs(sum)/2;}
+function tm3Area(input){const geometry=input&&input.type==='Feature'?input.geometry:input;if(!geometry)return 0;if(geometry.type==='FeatureCollection')return geometry.features.reduce(function(sum,feature){return sum+tm3Area(feature);},0);const cm=tm3CentralMeridian(geometry);const polygonArea=function(rings){if(!rings||!rings.length)return 0;let area=tm3RingArea(rings[0],cm);for(let i=1;i<rings.length;i++)area-=tm3RingArea(rings[i],cm);return Math.max(0,area);};if(geometry.type==='Polygon')return polygonArea(geometry.coordinates);if(geometry.type==='MultiPolygon')return geometry.coordinates.reduce(function(sum,polygon){return sum+polygonArea(polygon);},0);return 0;}
+// Nama lama dipertahankan karena dipakai di banyak modul; isinya kini luas TM-3.
+function utm50Area(input){return tm3Area(input);}
 function analysisLayerGroups(){return{sigap:[layer_KawasanHutanKemenhut],pippib:[layer_PIPPIB2025],'rtrw-provinsi':[layer_RTRWPROVINSINTB20242044_7],rtrw:[layer_RTRWSUMBAWABARAT20202040_3],rdtr:[layer_RDTRTALIWANG_2,layer_RDTRMALUK_1],lp2b:[layer_LP2BSUMBAWABARAT_5],kp2b:[layer_KP2B_Sumbawa_Barat_8],lsd:[layer_LSD_Kabupaten_Sumbawa_Barat_4],lbs:[layer_LBS_Kabupaten_Sumbawa_Barat_6],administrasi:[layer_BatasKecamatanKSB],jalan:[layer_JaringanJalanKSB],sempadan:[layer_SempadanSungaiRTRW,layer_SempadanPantaiRTRW]};}
 function buildLayerActivationPanel(){const item=function(key,label){const layers=analysisLayerGroups()[key]||[];const active=layers.some(function(layer){return map.hasLayer(layer);});return '<label class="layer-switch"><span class="layer-switch-name">'+label+'</span><input type="checkbox" data-layer-switch="'+key+'"'+(active?' checked':'')+'><span class="layer-switch-control"><i class="layer-switch-track" aria-hidden="true"></i><b class="layer-switch-status">'+(active?'ON':'OFF')+'</b></span></label>';};return '<details class="layer-activation-panel"><summary><span><i class="fas fa-list-alt" aria-hidden="true"></i> Aktifkan Layer Tata Ruang &amp; Tematik</span></summary><div class="layer-switch-scroll"><div class="layer-switch-row">'+item('sigap','SIGAP')+item('pippib','PIPPIB')+item('rtrw-provinsi','RTRW Provinsi')+item('rtrw','RTRW Kabupaten')+item('rdtr','RDTR')+item('lp2b','LP2B')+item('lsd','LSD')+item('lbs','LBS')+item('administrasi','Batas Kecamatan')+item('jalan','Jaringan Jalan')+item('sempadan','Sempadan')+'</div></div></details>';}
 document.addEventListener('change',function(event){const input=event.target.closest&&event.target.closest('[data-layer-switch]');if(!input)return;event.stopPropagation();const layers=analysisLayerGroups()[input.getAttribute('data-layer-switch')]||[];layers.forEach(function(layer){if(input.checked&&!map.hasLayer(layer))map.addLayer(layer);if(!input.checked&&map.hasLayer(layer))map.removeLayer(layer);});document.querySelectorAll('[data-layer-switch="'+input.getAttribute('data-layer-switch')+'"]').forEach(function(other){other.checked=input.checked;const status=other.closest('.layer-switch').querySelector('.layer-switch-status');if(status)status.textContent=input.checked?'ON':'OFF';});});
@@ -3716,7 +3722,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
     syncExplorerVisibility();
  }
  function bhumiUrlForFeature(feature){return bhumiUrlForGeojson(feature);}
- function fieldCard(feature){const nib=display(value(feature,'nib'),'');const hasNib=nib&&nib!=='—';const area=cadastralNumber(feature);const areaText=area>0?formatArea(area):'Tidak tersedia';const bhumiButton='<a class="bhumi-coordinate-link field-bhumi-link" href="'+esc(bhumiUrlForFeature(feature))+'" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Cek di BHUMI ATR/BPN</a>';return '<div style="margin-bottom:10px;padding:10px;border:1px solid #d6e6e1;border-radius:9px;background:#f3f9f7"><b style="color:#0d6655">DATA BIDANG TERPILIH</b><br><b>NIB:</b> '+esc(hasNib?nib:'Tidak tersedia')+'<br><b>Luas Kadastral:</b> '+esc(areaText)+'<br><b>Kecamatan:</b> '+esc(display(value(feature,'district'),'Tidak tersedia'))+'<br><b>Desa/Kelurahan:</b> '+esc(display(value(feature,'village'),'Tidak tersedia'))+'<br><b>Tipe Hak:</b> '+esc(display(value(feature,'right'),'Tidak tersedia'))+'<div class="field-card-actions"><button class="advanced-shp-export primary" type="button" data-peta-telaah><i class="fas fa-map"></i> Buat Peta Telaah Spasial</button><button class="advanced-shp-export primary" type="button" data-cetak-eksplor><i class="fas fa-print"></i> Cetak 1 Halaman (LSD &amp; LP2B)</button><button id="exportSelectedShp" class="advanced-shp-export primary" type="button"><i class="fas fa-download"></i> Export SHP</button>'+bhumiButton+'</div></div>';
+ function fieldCard(feature){const nib=display(value(feature,'nib'),'');const hasNib=nib&&nib!=='—';const area=cadastralNumber(feature);const areaText=area>0?formatArea(area):'Tidak tersedia';const bhumiButton='<a class="bhumi-coordinate-link field-bhumi-link" href="'+esc(bhumiUrlForFeature(feature))+'" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt" aria-hidden="true"></i> Cek di BHUMI ATR/BPN</a>';return '<div style="margin-bottom:10px;padding:10px;border:1px solid #d6e6e1;border-radius:9px;background:#f3f9f7"><b style="color:#0d6655">DATA BIDANG TERPILIH</b><br><b>NIB:</b> '+esc(hasNib?nib:'Tidak tersedia')+(function(){const la=window.sobatLuas?window.sobatLuas.attr(feature):{};if(!la.tertulis&&!la.peta)return '<br><b>Luas Kadastral:</b> '+esc(areaText);return (la.tertulis?'<br><b>Luas Tertulis (LUASTERTUL):</b> '+esc(formatArea(la.tertulis)):'')+(la.peta?'<br><b>Luas Peta (LUASPETA):</b> '+esc(formatArea(la.peta)):'');})()+'<br><b>Kecamatan:</b> '+esc(display(value(feature,'district'),'Tidak tersedia'))+'<br><b>Desa/Kelurahan:</b> '+esc(display(value(feature,'village'),'Tidak tersedia'))+'<br><b>Tipe Hak:</b> '+esc(display(value(feature,'right'),'Tidak tersedia'))+'<div class="field-card-actions"><button class="advanced-shp-export primary" type="button" data-peta-telaah><i class="fas fa-map"></i> Buat Peta Telaah Spasial</button><button class="advanced-shp-export primary" type="button" data-cetak-eksplor><i class="fas fa-print"></i> Cetak 1 Halaman (LSD &amp; LP2B)</button><button id="exportSelectedShp" class="advanced-shp-export primary" type="button"><i class="fas fa-download"></i> Export SHP</button>'+bhumiButton+'</div></div>';
  }
   function selectFeature(index){
     const feature=state.features[index];if(!feature)return;state.selected=index;
@@ -3906,14 +3912,15 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="data/admin-index/index.js?v=1"></script>
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
-<script src="js/sobat-ux.js?v=17"></script>
+<script src="js/luas-acuan.js?v=1"></script>
+<script src="js/sobat-ux.js?v=18"></script>
 <script src="js/print-report.js?v=5"></script>
-<script src="js/sobat-bidang.js?v=4"></script>
+<script src="js/sobat-bidang.js?v=5"></script>
 <script src="js/kunci-fitur.js?v=1"></script>
-<script src="js/peta-telaah.js?v=10"></script>
+<script src="js/peta-telaah.js?v=11"></script>
 <script src="js/cetak-eksplor.js?v=1"></script>
 <script src="js/koordinat-manual.js?v=1"></script>
-<script src="js/peta-analisis.js?v=13"></script>
+<script src="js/peta-analisis.js?v=14"></script>
 </body>
 
 
