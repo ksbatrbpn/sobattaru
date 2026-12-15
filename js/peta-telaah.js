@@ -16,7 +16,10 @@
   function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function ux(){return window.sobatUx||{};}
   function toast(text,ms){var u=ux();if(u.showToast)u.showToast(text,ms);else if(window.brToast)window.brToast(text,ms);}
-  function areaOf(g){var u=ux();try{return u.areaOf?u.areaOf(g):turf.area(g);}catch(_e){return 0;}}
+  // Luas peta hitungan SOBAT TARU (TM-3), tanpa penyesuaian acuan luas.
+  function rawArea(g){var u=ux();try{return u.areaOf?u.areaOf(g):turf.area(g);}catch(_e){return 0;}}
+  // Semua luas di dialog dan cetakan memakai acuan luas terpilih (lihat js/luas-acuan.js).
+  function areaOf(g){return rawArea(g)*(st&&st.scale||1);}
   function fmtNip(v){var d=String(v||'').replace(/\s+/g,'');return /^\d{18}$/.test(d)?d.slice(0,8)+' '+d.slice(8,14)+' '+d.slice(14,15)+' '+d.slice(15):String(v||'').trim();}
   function num(v){return Math.round(Number(v)||0).toLocaleString('id-ID');}
   function pct(part,base){if(!base||!part)return '';var v=Math.min(100,part/base*100);return (v<0.1?'<0,1':v.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1}))+'%';}
@@ -154,7 +157,7 @@
             '</div>'+
             '<div id="ptModeDigit" hidden><p class="pt-note" style="margin:0 0 7px">Bidang yang didigit di peta (Ukur Luas &amp; Analisis atau Input Koordinat Manual) dipakai sebagai bidang yang dimohon. Poligon sekitar dari SHP yang diunggah (satu desa, kecamatan, atau kabupaten) menjadi informasi bidang di sekitarnya.</p><label>Label bidang di peta<input id="ptDigitLabel" value="Dimohon" maxlength="24"></label></div>'+
             '<label class="pt-check"><input type="checkbox" id="ptShowNb" checked>Tampilkan poligon sekitar (SHP) sebagai bidang sandingan</label>'+
-            '<div class="pt-subject" id="ptSubject"></div></section>'+
+            '<div class="pt-subject" id="ptSubject"></div><div id="ptLuasAcuan" style="margin-top:8px"></div></section>'+
           '<section class="pt-sec"><h3><i class="fas fa-heading" aria-hidden="true"></i>Judul peta</h3>'+
             '<label>Jenis permohonan<input id="ptJenis" list="ptJenisList"></label><datalist id="ptJenisList">'+JENIS.map(function(j){return '<option value="'+esc(j)+'">';}).join('')+'</datalist>'+
             '<label>Nama pemohon<input id="ptPemohon" placeholder="mis. HAIRUDDIN"></label>'+
@@ -188,7 +191,20 @@
   $('ptScale').innerHTML='<option value="auto">Otomatis</option>'+SCALES.map(function(s){return '<option value="'+s+'">1 : '+s.toLocaleString('id-ID')+'</option>';}).join('');
   var excelInput=document.createElement('input');excelInput.type='file';excelInput.accept='.xlsx,.xls,.csv';excelInput.hidden=true;document.body.appendChild(excelInput);
 
-  var st={open:false,mode:'shp',feature:null,excel:null,excelLayer:null,digitFeature:null,model:null,villages:null,map:null,base:null,groups:null,view:'citra',center:null,edited:false,token:0,pages:[]};
+  var st={open:false,mode:'shp',feature:null,excel:null,excelLayer:null,digitFeature:null,model:null,villages:null,map:null,base:null,groups:null,view:'citra',center:null,edited:false,token:0,pages:[],luas:null,acuan:'peta',scale:1};
+  function luasTool(){return window.sobatLuas||null;}
+  function scaledModel(res){var L2=luasTool();if(!res||!L2||st.scale===1)return res;return Object.assign({},res,{model:L2.scaleModel(res.model,st.scale)});}
+  function renderAcuan(){var box=$('ptLuasAcuan'),L2=luasTool();if(!box)return;box.innerHTML=st.luas&&L2?L2.choiceHtml('ptAcuan',st.luas.info,st.luas.geom,st.acuan):'';}
+  function luasDefault(f){
+    if(st.luas&&st.acuan==='tertulis'&&st.luas.info.tertulis)return st.luas.info.tertulis;
+    var e=explorer(),cad=!isOwn(f)&&e?e.cadastral(f):0;
+    return cad||(isOwn(f)?areaOf(f):0);
+  }
+  function setAcuanFor(f){
+    var L2=luasTool();st.acuan='peta';st.scale=1;
+    st.luas=L2&&f&&!isOwn(f)?{info:L2.attr(f),geom:rawArea(f)}:null;
+    renderAcuan();
+  }
 
   /* ---------- Data bidang dari Eksplorasi Bidang ---------- */
   function explorer(){return window.sobatExplorer||null;}
@@ -262,9 +278,9 @@
   // Luas dibandingkan setelah dibulatkan ke m², sama seperti angka yang tercetak; selisih sekecil apa pun disebutkan.
   function luasLine(total,luas){
     if(!(luas>0))return '';
-    var t=Math.round(total),l=Math.round(luas),d=t-l;
-    if(!d)return 'Luas spasial bidang ('+num(t)+' m²) sesuai dengan luas permohonan ('+num(l)+' m²).';
-    return 'Luas spasial bidang ('+num(t)+' m²) tidak sama dengan luas permohonan ('+num(l)+' m²); luas spasial '+(d<0?'lebih kecil':'lebih besar')+' '+num(Math.abs(d))+' m² ('+pct(Math.abs(d),l)+').';
+    var t=Math.round(total),l=Math.round(luas),d=t-l,lb=st.acuan==='tertulis'?'Luas bidang menurut acuan luas tertulis':'Luas spasial bidang';
+    if(!d)return lb+' ('+num(t)+' m²) sesuai dengan luas permohonan ('+num(l)+' m²).';
+    return lb+' ('+num(t)+' m²) tidak sama dengan luas permohonan ('+num(l)+' m²); '+(st.acuan==='tertulis'?'luas acuan':'luas spasial')+' '+(d<0?'lebih kecil':'lebih besar')+' '+num(Math.abs(d))+' m² ('+pct(Math.abs(d),l)+').';
   }
   function luasInput(){return Number(String($('ptLuas').value||'').replace(/\./g,'').replace(',','.'));}
   function autoLines(){
@@ -420,8 +436,8 @@
     var e=explorer(),total=totalArea();
     if(isDigit(f)){$('ptSubject').innerHTML='<b>Bidang hasil digitasi</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m² • '+Math.max(0,((f.geometry.coordinates[0]||[]).length||1)-1)+' titik batas<br>'+(features().length?features().length.toLocaleString('id-ID')+' bidang SHP '+(showNeighbors()?'tampil':'disembunyikan')+' sebagai sandingan':'Belum ada SHP bidang yang diunggah sebagai sandingan');return;}
     if(isExcel(f)){$('ptSubject').innerHTML='<b>Bidang dari Excel koordinat</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m² • '+st.excel.points.length+' titik • '+esc(st.excel.crsLabel)+'<br>'+esc(st.excel.fileName);return;}
-    var cad=e?e.cadastral(f):0;
-    $('ptSubject').innerHTML='<b>NIB '+esc(nibOf(f)||'tidak tersedia')+'</b><br>Luas spasial '+num(total)+' m²'+(cad?' • luas atribut '+num(cad)+' m²':'')+(attr(f,'right')?' • '+esc(attr(f,'right')):'')+'<br>'+esc([attr(f,'village'),attr(f,'district')].filter(Boolean).join(', ')||'Wilayah dari atribut SHP tidak tersedia');
+    var cad=e?e.cadastral(f):0,la=st.luas&&st.luas.info||{},lt=la.tertulis||la.peta?(la.tertulis?' • luas tertulis '+num(la.tertulis)+' m²':'')+(la.peta?' • LUASPETA '+num(la.peta)+' m²':''):(cad?' • luas atribut '+num(cad)+' m²':'');
+    $('ptSubject').innerHTML='<b>NIB '+esc(nibOf(f)||'tidak tersedia')+'</b><br>Luas '+(st.acuan==='tertulis'?'acuan (tertulis) ':'spasial ')+num(total)+' m²'+lt+(attr(f,'right')?' • '+esc(attr(f,'right')):'')+'<br>'+esc([attr(f,'village'),attr(f,'district')].filter(Boolean).join(', ')||'Wilayah dari atribut SHP tidak tersedia');
   }
   function titleCase(s){s=String(s||'').trim();return s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g,function(_m,a,b){return a+b.toUpperCase();}):s;}
   function fillAdmin(){
@@ -432,10 +448,10 @@
     if(v)$('ptDesaWord').value=v.kelurahan?'Kelurahan':'Desa';
   }
   function setFeature(f,keepForm){
-    st.feature=f;st.center=null;st.model=null;st.villages=null;
+    st.feature=f;st.center=null;st.model=null;st.raw=null;st.villages=null;setAcuanFor(f);
     var token=++st.token;
     $('ptNib').value=nibOf(f);
-    if(!keepForm){var e=explorer(),cad=!isOwn(f)&&e?e.cadastral(f):0;$('ptLuas').value=cad?String(Math.round(cad)):isOwn(f)?String(Math.round(areaOf(f))):'';$('ptDesa').value='';$('ptKec').value='';}
+    if(!keepForm){var lv=luasDefault(f);$('ptLuas').value=lv?String(Math.round(lv)):'';$('ptDesa').value='';$('ptKec').value='';}
     subjectInfo();fillAdmin();buildPages();regen(true);
     if(st.map){applyView();renderPreview();}
     $('ptStatus').textContent='Menganalisis bidang…';
@@ -443,7 +459,7 @@
     (la?Promise.resolve(la):waitModel(f,token)).then(function(res){
       if(token!==st.token)return;
       if(!res){$('ptStatus').textContent='Analisis kawasan belum tersedia. Butir hasil analisis perlu diisi manual.';return;}
-      st.model=res;$('ptPola').value=defaultPola();subjectInfo();buildPages();regen(false);renderPreview();
+      st.raw=res;st.model=scaledModel(res);$('ptPola').value=defaultPola();subjectInfo();buildPages();regen(false);renderPreview();
       var lim=st.pages.filter(function(p){return p.kind==='limit';}).length;
       $('ptStatus').textContent='Analisis selesai.'+(lim?' '+lim+' faktor pembatas beririsan; halaman petanya ditambahkan.':'');
       Promise.resolve(res.villagesReady).then(function(){if(token!==st.token)return;st.villages=res.villages;fillAdmin();});
@@ -519,12 +535,20 @@
   $('ptPola').addEventListener('change',function(){regen(false);if(st.view==='pola')renderPreview();});
   $('ptLabelMode').addEventListener('change',renderPreview);
   $('ptShowNb').addEventListener('change',function(){subjectInfo();renderPreview();});
+  $('ptLuasAcuan').addEventListener('change',function(ev){
+    var r=ev.target.closest('input[name="ptAcuan"]'),L2=luasTool();if(!r||!st.feature||!st.luas||!L2)return;
+    st.acuan=r.value==='tertulis'?'tertulis':'peta';st.scale=L2.factor(st.luas.info,st.luas.geom,st.acuan);
+    st.model=scaledModel(st.raw);renderAcuan();
+    var lv=luasDefault(st.feature);$('ptLuas').value=lv?String(Math.round(lv)):'';
+    var kept=st.edited;subjectInfo();buildPages();regen(false);renderPreview();
+    toast('Acuan luas: '+(st.acuan==='tertulis'?'luas tertulis (LUASTERTUL)':'luas peta hitungan SOBAT TARU')+'. Luas bidang '+num(totalArea())+' m².'+(kept?' Teks hasil analisis sudah Anda sunting, jadi tidak disusun ulang.':''),kept?5000:3500);
+  });
   $('ptDigitLabel').addEventListener('input',function(){if(isDigit(st.feature))renderPreview();});
   $('ptLuas').addEventListener('input',function(){
     if(!st.edited){regen(false);return;}
     if(!st.feature)return;
     var ll=luasLine(totalArea(),luasInput()),rows=$('ptHasil').value.split('\n'),at=-1;
-    rows.forEach(function(r,i){if(at<0&&/^Luas spasial bidang \(/.test(r))at=i;});
+    rows.forEach(function(r,i){if(at<0&&/^Luas (spasial bidang|bidang menurut acuan luas tertulis) \(/.test(r))at=i;});
     if(at>=0){if(ll)rows[at]=ll;else rows.splice(at,1);}else if(ll){var k=0;while(k<rows.length&&!/^Kawasan hutan|^Bidang beririsan dengan kawasan hutan|^Status kawasan hutan/.test(rows[k]))k++;rows.splice(Math.min(k,rows.length),0,ll);}
     $('ptHasil').value=rows.join('\n');
   });
