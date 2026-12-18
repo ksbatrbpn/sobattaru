@@ -889,3 +889,9 @@ body.st-result-open .tutorial-coach,body.st-layers-open .tutorial-coach{display:
 .st-drop-card b{font-size:17px;font-weight:700}
 .st-drop-card span{font-size:13px;color:var(--st-muted,#5b6f6a)}
 @media(prefers-reduced-motion:reduce){.st-drop-overlay{transition:none}}
+
+/* Label panjang sisi poligon (js/panjang-sisi.js) */
+.st-sisi-icon{background:none;border:0;}
+.st-sisi-label{position:absolute;left:0;top:0;white-space:nowrap;font:600 11px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2a38;background:rgba(255,255,255,.9);border:1px solid rgba(29,42,56,.25);border-radius:4px;padding:1px 5px;box-shadow:0 1px 2px rgba(0,0,0,.18);pointer-events:none;transform-origin:center center;}
+.st-sisi-label.closing{color:#5b6672;border-style:dashed;background:rgba(255,255,255,.75);}
+@media print{.st-sisi-icon{display:none!important;}}
