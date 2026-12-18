@@ -694,6 +694,8 @@
     $('stDrawStatus').textContent=info;
     drawBar.querySelector('[data-st-draw="undo"]').disabled=!n;
     drawBar.querySelector('[data-st-draw="finish"]').disabled=n<min;
+    // Label panjang sisi per segmen (js/panjang-sisi.js).
+    try{document.dispatchEvent(new CustomEvent('sobat:draw-points',{detail:{mode:drawMode,points:pts.slice()}}));}catch(_e){}
   }
   if(L.Control.Measure){
     var originalMeasureClick=L.Control.Measure.prototype._handleMeasureClick;
