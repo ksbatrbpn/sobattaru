@@ -3,6 +3,7 @@
  *   setiap sisi diberi label panjang (meter, proyeksi TM-3 seperti hitungan luas).
  * - Saat menggambar poligon / ukur jarak: label muncul per segmen dan ikut berubah tiap titik ditambah/dihapus.
  * - Label yang tidak muat (sisi terlalu pendek di layar) disembunyikan dan muncul lagi bila peta diperbesar.
+ * Gaya: garis tepi merah, titik bulat di vertex, teks merah bergaris tepi putih mengikuti arah sisi.
  * Hanya tampilan peta; tidak ikut ke cetakan (cetak memakai peta tersendiri). */
 (function(){
   'use strict';
@@ -60,6 +61,36 @@
   }
 
   var group=L.layerGroup();
+  // Garis tepi merah dan titik bulat di setiap vertex bidang (di atas gaya bidang bawaan).
+  var RED='#e53935';
+  var renderer=L.svg({pane:PANE,padding:.3});
+  var shape=L.layerGroup();
+  var MAX_VERTEX_DOTS=1500;
+  function drawShape(geojson){
+    shape.clearLayers();
+    if(!geojson){if(map.hasLayer(shape))map.removeLayer(shape);return;}
+    var rings=[];
+    var visit=function(g){
+      if(!g)return;
+      if(g.type==='FeatureCollection'){(g.features||[]).forEach(visit);return;}
+      if(g.type==='Feature'){visit(g.geometry);return;}
+      if(g.type==='GeometryCollection'){(g.geometries||[]).forEach(visit);return;}
+      if(g.type==='Polygon')(g.coordinates||[]).forEach(function(r){rings.push(r);});
+      else if(g.type==='MultiPolygon')(g.coordinates||[]).forEach(function(poly){(poly||[]).forEach(function(r){rings.push(r);});});
+    };
+    visit(geojson);
+    if(!rings.length){if(map.hasLayer(shape))map.removeLayer(shape);return;}
+    var dots=0;
+    rings.forEach(function(r){
+      var ll=r.map(function(c){return [c[1],c[0]];});
+      L.polyline(ll,{renderer:renderer,pane:PANE,interactive:false,color:RED,weight:2.5,opacity:1,lineJoin:'round'}).addTo(shape);
+    });
+    rings.forEach(function(r){
+      var n=r.length;if(n>2&&r[0][0]===r[n-1][0]&&r[0][1]===r[n-1][1])n--;
+      for(var i=0;i<n&&dots<MAX_VERTEX_DOTS;i++,dots++)L.circleMarker([r[i][1],r[i][0]],{renderer:renderer,pane:PANE,interactive:false,radius:3.6,color:'#ffffff',weight:1.5,fillColor:RED,fillOpacity:1}).addTo(shape);
+    });
+    if(!map.hasLayer(shape))shape.addTo(map);
+  }
   var current=null; // {segments:[...], kind:'bidang'|'draw', closedOpen:bool}
 
   function build(){
@@ -77,14 +108,14 @@
       if(px<MIN_PX)continue;
       var len=seg.len!=null?seg.len:(seg.len=tm3Length(seg.a,seg.b));
       var text=fmt(len);
-      if(px<text.length*6.2+10)continue;
+      if(px<text.length*6.6+14)continue;
       var angle=Math.atan2(dy,dx)*180/Math.PI;
       // Normal ke luar bidang: untuk ring berlawanan jarum jam (di layar, sumbu y terbalik) luar ada di kanan arah segmen.
       var nx=dy/px,ny=-dx/px;
       if(seg.ccw===false){nx=-nx;ny=-ny;}
       if(seg.ccw==null){nx=0;ny=0;}
       if(angle>90)angle-=180;else if(angle<-90)angle+=180;
-      var off=seg.ccw==null?-9:11;
+      var off=seg.ccw==null?-9:10;
       var ox=Math.round(nx*off),oy=Math.round(ny*off);
       if(seg.ccw==null){ox=Math.round(Math.sin(angle*Math.PI/180)*9);oy=Math.round(-Math.cos(angle*Math.PI/180)*9);}
       var html='<span class="st-sisi-label'+(seg.closing?' closing':'')+'" style="transform:translate(-50%,-50%) translate('+ox+'px,'+oy+'px) rotate('+angle.toFixed(1)+'deg)">'+text+'</span>';
@@ -99,15 +130,17 @@
   function showBidang(geojson){
     var segs=[];try{segs=geojsonSegments(geojson);}catch(_e){segs=[];}
     current=segs.length?{kind:'bidang',segments:segs,source:geojson}:null;
+    drawShape(current?geojson:null);
     build();
   }
   function clear(kind){
     if(kind&&current&&current.kind!==kind)return;
-    current=null;build();
+    if(!current&&kind==='bidang'&&savedBidang){savedBidang=null;}
+    current=null;drawShape(null);build();
   }
   var savedBidang=null;
   function showDraw(mode,latlngs){
-    if(current&&current.kind==='bidang')savedBidang=current;
+    if(current&&current.kind==='bidang'){savedBidang=current;drawShape(null);}
     var pts=(latlngs||[]).map(function(p){return [Number(p.lng),Number(p.lat)];});
     var segs=[];
     for(var i=1;i<pts.length;i++)segs.push({a:pts[i-1],b:pts[i],ccw:null});
@@ -145,7 +178,7 @@
   // Layer bidang dihapus dari peta: label ikut hilang.
   map.on('layerremove',function(e){
     if(!current||current.kind!=='bidang')return;
-    if(e.layer&&(e.layer===window.uploadLayer||e.layer===group))return;
+    if(e.layer&&(e.layer===window.uploadLayer||e.layer===group||e.layer===shape||shape.hasLayer(e.layer)||group.hasLayer(e.layer)))return;
     setTimeout(function(){
       if(!current||current.kind!=='bidang')return;
       if(!window.lastUploadedFeature)clear('bidang');
@@ -157,6 +190,6 @@
     var d=e.detail||{};showDraw(d.mode,d.points);
   });
   map.on('measurefinish',function(){
-    if(current&&current.kind==='draw'){current=savedBidang;savedBidang=null;build();}
+    if(current&&current.kind==='draw'){current=savedBidang;savedBidang=null;drawShape(current?current.source:null);build();}
   });
 })();
