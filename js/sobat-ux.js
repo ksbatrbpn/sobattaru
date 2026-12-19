@@ -1178,6 +1178,8 @@
     if(model.places.length)return model.places.map(function(p){return '<b>Kec. '+esc(p.name)+'</b>';}).join('')+'<small>Sumbawa Barat</small>';
     return '<b>—</b>';
   }
+  // Elevasi (mdpl) DEMNAS BIG diisi js/elevasi-demnas.js setelah panel digambar.
+  function elevSlot(lat,lng){return window.sobatElevasi?'<span class="st-elev loading" data-st-elev data-lat="'+lat.toFixed(6)+'" data-lng="'+lng.toFixed(6)+'">memuat DEMNAS BIG…</span>':'—';}
   function analysisHtml(model,options){
     var polygon=model.mode==='polygon',subject=polygon?'Bidang':'Lokasi';
     var inside=model.results.filter(function(r){return r.inside;}),outside=model.results.filter(function(r){return !r.inside&&!r.pending;});
@@ -1205,6 +1207,7 @@
       if(options.perimeter)fieldRows.push(['Keliling',esc(options.perimeter>=1000?(options.perimeter/1000).toLocaleString('id-ID',{maximumFractionDigits:3})+' km':Math.round(options.perimeter).toLocaleString('id-ID')+' m')]);
       if(model.parts&&model.parts.length>1)fieldRows.push(['Bagian poligon',model.parts.length.toLocaleString('id-ID')+' bagian terpisah']);
       if(model.latlng)fieldRows.push(['Titik tengah','<code>'+lat.toFixed(6)+', '+lng.toFixed(6)+'</code>']);
+      if(model.latlng)fieldRows.push(['Elevasi titik tengah',elevSlot(lat,lng)]);
       html+='<div class="st-card st-field-card"><div class="st-card-title">Data bidang terpilih<span class="st-field-badge">Dianalisis</span></div><table class="st-field-table">'+
         fieldRows.map(function(row){return '<tr><th>'+row[0]+'</th><td>'+row[1]+'</td></tr>';}).join('')+'</table>'+
         (options.explorer?'':'<div class="st-field-export"><button type="button" data-st-export="kml"><i class="fas fa-download" aria-hidden="true"></i>Export KML</button><button type="button" data-st-export="shp"><i class="fas fa-download" aria-hidden="true"></i>Export SHP</button></div>')+
@@ -1213,6 +1216,7 @@
       html+='<div class="st-card"><div class="st-card-title">Lokasi yang diperiksa</div><div class="st-coords">'+
         '<div><span>Lintang, Bujur</span> <code>'+lat.toFixed(6)+', '+lng.toFixed(6)+'</code></div>'+
         (utm?'<div><span>UTM 50S</span> <code>X '+Number(utm[0]).toFixed(2)+' &middot; Y '+Number(utm[1]).toFixed(2)+'</code></div>':'')+
+        (window.sobatElevasi?'<div><span>Elevasi</span> '+elevSlot(lat,lng)+'</div>':'')+
       '</div></div>';
     }
     var bhumi=options.bhumiUrl||'';
@@ -1253,6 +1257,7 @@
   function renderAnalysis(model,options,target){
     var token=++analysisToken,body=target||$('stResultBody');
     body.innerHTML=analysisHtml(model,options||{});
+    if(window.sobatElevasi)window.sobatElevasi.fill(body);
     var current=lastAnalysis={model:model,options:options||{},villages:null};
     current.villagesReady=lookupVillages(model).then(function(villages){
       current.villages=villages||[];

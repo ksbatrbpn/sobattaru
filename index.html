@@ -436,6 +436,8 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
         <script src="js/leaflet-measure.js?v=20261101-tanpapopup"></script>
         <script src="js/shp.min.js"></script>
         <script src="js/kkpr-parser.js?v=20261101-multi"></script>
+        <script src="js/inarisk-layer.js?v=1"></script>
+        <script src="js/elevasi-demnas.js?v=1"></script>
 <script>
 window.map=L.map('map',{zoomControl:false,maxZoom:28,minZoom:1}).setView([-8.753883,116.853075],17);
 window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{opacity:1,minZoom:1,maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(window.map);
@@ -2791,6 +2793,7 @@ window.layer_OpenStreetMap_0=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}
             {label:'<b>Infrastruktur</b>',selectAllCheckbox:true,children:infrastructureEntries},
             {label:'<b>Pembatasan Ruang</b>',selectAllCheckbox:true,children:restrictionEntries}
         ];
+        if(typeof window.sobatInariskEntry==='function')overlaysTree.push({label:'<b>Kebencanaan</b>',children:[window.sobatInariskEntry()]});
         var lay = L.control.layers.tree(null, overlaysTree,{
             //namedToggle: true,
             //selectorBack: false,
@@ -3913,8 +3916,8 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
 <script src="js/luas-acuan.js?v=1"></script>
-<script src="js/sobat-ux.js?v=19"></script>
-<script src="js/print-report.js?v=5"></script>
+<script src="js/sobat-ux.js?v=20"></script>
+<script src="js/print-report.js?v=6"></script>
 <script src="js/sobat-bidang.js?v=5"></script>
 <script src="js/kunci-fitur.js?v=1"></script>
 <script src="js/peta-telaah.js?v=11"></script>
