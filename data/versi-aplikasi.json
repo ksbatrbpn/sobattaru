@@ -1,9 +1,15 @@
 {
-  "versi": "6.9",
-  "pembaruan": 54,
-  "tanggal": "2026-12-20T13:32:26+08:00",
-  "commit": "140ad25",
+  "versi": "7.0",
+  "pembaruan": 55,
+  "tanggal": "2026-12-20T13:33:33+08:00",
+  "commit": "fe5260e",
   "riwayat": [
+    {
+      "versi": "7.0",
+      "pembaruan": 55,
+      "tanggal": "2026-12-20T13:33:33+08:00",
+      "judul": "Rekap cetak dipisah per tema: Umum, Peta Analisis, Telaah Spasial"
+    },
     {
       "versi": "6.9",
       "pembaruan": 54,
@@ -117,12 +123,6 @@
       "pembaruan": 36,
       "tanggal": "2026-12-08T16:20:12+08:00",
       "judul": "Eksplorasi Bidang: opsi Cetak 1 Halaman (bidang + citra satelit + LSD & LP2B)"
-    },
-    {
-      "versi": "5.0",
-      "pembaruan": 35,
-      "tanggal": "2026-12-08T16:19:31+08:00",
-      "judul": "Sumber layer: ganti Bale Ruang NTB dengan regulasi dari SHP"
     }
   ]
 }
