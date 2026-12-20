@@ -316,9 +316,9 @@
     'body.sa-anon [data-st-print],body.sa-anon [data-cetak-eksplor],body.sa-anon [data-st-peta-analisis],body.sa-anon [data-peta-telaah],'+
     'body.sa-no-lengkap [data-cetak-eksplor],body.sa-no-analisis [data-st-peta-analisis],body.sa-no-telaah [data-peta-telaah]{display:none!important}'+
     'body:not(.sa-anon) [data-sa-masuk-cetak]{display:none!important}'+
-    '.sa-akun-btn{display:inline-flex;align-items:center;gap:7px;max-width:230px;height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font:600 13.5px/1 inherit;cursor:pointer;white-space:nowrap}'+
-    '.sa-akun-btn:hover{background:rgba(255,255,255,.2)}.sa-akun-btn .sa-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#0b4f44;font-size:11px;font-weight:800;flex:0 0 auto}'+
-    '.sa-akun-btn .sa-nm{overflow:hidden;text-overflow:ellipsis}.sa-akun-btn .sa-pf{padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.2);font-size:11px}'+
+    '.sa-akun-btn{display:inline-flex;align-items:center;gap:7px;max-width:230px;height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0b4f44;font:700 13.5px/1 inherit;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'+
+    '.sa-akun-btn:hover{background:#eef8f4}.sa-akun-btn .sa-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#0b4f44;color:#fff;font-size:11px;font-weight:800;flex:0 0 auto}'+
+    '.sa-akun-btn .sa-nm{overflow:hidden;text-overflow:ellipsis}.sa-akun-btn .sa-pf{padding:2px 7px;border-radius:8px;background:#e6f2ee;color:#0b4a40;font-size:11px}'+
     '.sobat-header .st-nav .sa-akun-btn{order:11;margin-left:8px}.sa-akun-hp{display:none}'+
     '@media (max-width:1180px){.st-nav .sa-akun-btn .sa-pf{display:none}.st-nav .sa-akun-btn{max-width:150px}}'+
     '@media (max-width:760px){.sa-akun-hp{display:inline-flex;position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);height:36px;max-width:46vw;z-index:5}.sa-akun-hp .sa-pf{display:none}}';
