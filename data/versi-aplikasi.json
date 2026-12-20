@@ -1,9 +1,15 @@
 {
-  "versi": "7.1",
-  "pembaruan": 56,
-  "tanggal": "2026-12-20T13:39:34+08:00",
-  "commit": "9aa03a5",
+  "versi": "7.2",
+  "pembaruan": 57,
+  "tanggal": "2026-12-20T14:04:35+08:00",
+  "commit": "dade034",
   "riwayat": [
+    {
+      "versi": "7.2",
+      "pembaruan": 57,
+      "tanggal": "2026-12-20T14:04:35+08:00",
+      "judul": "Peta Analisis & Telaah tanpa QR (sesuai juknis)"
+    },
     {
       "versi": "7.1",
       "pembaruan": 56,
@@ -117,12 +123,6 @@
       "pembaruan": 38,
       "tanggal": "2026-12-15T14:54:07+08:00",
       "judul": "Luas TM-3 sama dengan LUASPETA, tampilkan luas tertulis, dan pilihan acuan luas"
-    },
-    {
-      "versi": "5.2",
-      "pembaruan": 37,
-      "tanggal": "2026-12-09T17:30:59+08:00",
-      "judul": "Kunci password untuk Cetak Peta Analisis dan Peta Telaah Spasial"
     }
   ]
 }
