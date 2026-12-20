@@ -29,7 +29,7 @@
             margin: 0;
         }
         </style>
-        <title>SOBAT TARU v1.5 — Analisis Pertanahan dan Tata Ruang</title>
+        <title>SOBAT TARU — Analisis Pertanahan dan Tata Ruang</title>
     
 <style id="popup-fix-2026">
 .leaflet-popup-content hr{
@@ -264,7 +264,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 .field-analysis-loading{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:11px 12px;border:1px solid #cfe1db;border-radius:10px;background:#f4faf8;color:#315b52;font-size:11px;line-height:1.45}.field-analysis-loading i{flex:0 0 18px;width:18px;height:18px;border:2px solid #b8d8d0;border-top-color:#0d806a;border-radius:50%;animation:fieldAnalysisSpin .8s linear infinite}.field-analysis-loading b{display:block;margin-bottom:2px;color:#0d6655;font-size:12px}@keyframes fieldAnalysisSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.field-analysis-loading i{animation:none;border-top-color:#b8d8d0}}
 </style>
         <link rel="stylesheet" href="css/geotag.css?v=1">
-        <link rel="stylesheet" href="css/sobat-ux.css?v=15">
+        <link rel="stylesheet" href="css/sobat-ux.css?v=16">
         <link rel="stylesheet" href="css/sobat-bidang.css?v=2">
         <link rel="stylesheet" href="css/koordinat-manual.css?v=1">
 </head>
@@ -290,11 +290,41 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
             </div>
             <div class="st-splash-title"><span>SOBAT</span> <span>TARU</span></div>
             <div class="st-splash-sub">Sumbawa Barat dalam Tata Ruang</div>
+            <div id="stSplashVersi" class="st-splash-versi" hidden></div>
             <div class="st-splash-progress"><div class="st-splash-track"><div id="stLoaderBar" class="st-splash-bar"></div></div><span id="stLoaderPct" class="st-splash-pct">0%</span></div>
             <div id="stLoaderText" class="st-splash-text">Menyiapkan peta…</div>
           </div>
           <div class="st-splash-foot">WebGIS Informasi Ruang Kabupaten Sumbawa Barat</div>
         </div>
+        <script>
+        // Versi & tanggal pembaruan aplikasi: dihitung otomatis tiap merge ke main
+        // (scripts/versi_aplikasi.py) dan disimpan di data/versi-aplikasi.json.
+        (function(){
+          var KEY='sobatTaruVersi',info=null,BULAN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+          function tanggal(iso){
+            var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso||'');if(!m)return iso||'–';
+            var y=+m[1],mo=+m[2],d=+m[3],hari=HARI[new Date(Date.UTC(y,mo-1,d)).getUTCDay()];
+            return hari+', '+d+' '+BULAN[mo-1]+' '+y+' pukul '+m[4]+'.'+m[5]+' WITA';
+          }
+          function pasang(){
+            if(!info||!info.versi)return;
+            var v=String(info.versi),sp=document.getElementById('stSplashVersi');
+            if(sp){sp.textContent='v'+v;sp.hidden=false;}
+            document.querySelectorAll('[data-sobat-versi]').forEach(function(el){el.textContent=v;});
+            document.querySelectorAll('[data-sobat-versi-v]').forEach(function(el){el.textContent=' v'+v;});
+            document.querySelectorAll('[data-sobat-tanggal]').forEach(function(el){el.textContent=tanggal(info.tanggal);});
+            document.title=document.title.replace(/^SOBAT TARU( v[\d.]+)?/,'SOBAT TARU v'+v);
+          }
+          try{info=JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){}
+          pasang();
+          document.addEventListener('DOMContentLoaded',pasang);
+          fetch('data/versi-aplikasi.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(baru){
+            if(!baru||!baru.versi)return;info=baru;
+            try{localStorage.setItem(KEY,JSON.stringify(baru));}catch(_){}
+            pasang();
+          }).catch(function(){});
+        })();
+        </script>
         <script>
         window.__stInitialHash=location.hash;
         (function(){
@@ -343,7 +373,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 
 <div id="dataInfoModal" class="data-info-backdrop open" role="dialog" aria-modal="true" aria-labelledby="dataInfoTitle">
   <div class="data-info-dialog"><div class="data-info-head"><h2 id="dataInfoTitle">Informasi Data SOBAT TARU</h2><p>Batas penggunaan dan sumber informasi data</p><button id="closeDataInfo" class="data-info-close" type="button" aria-label="Tutup">×</button></div><div class="data-info-body">
-    <section class="data-warning"><h3>Batas penggunaan</h3><p>Hasil SOBAT TARU bersifat <b>indikatif</b> untuk identifikasi awal. Ini bukan bukti hak atas tanah, bukan izin pemanfaatan ruang, dan tidak menggantikan dokumen resmi. Konfirmasikan kepada instansi berwenang.</p><details class="data-warning-more"><summary>Baca selengkapnya</summary><p>SOBAT TARU v1.5 merupakan media informasi dan identifikasi spasial awal Kabupaten Sumbawa Barat. Seluruh hasil bersifat indikatif, termasuk klasifikasi lokasi, persinggungan, jarak, persentase, dan estimasi luas. Hasil dapat dipengaruhi oleh skala dan tanggal sumber data, ketelitian geometri, sistem koordinat, generalisasi peta, serta perbedaan antara luas atribut dan luas geometri. Layer yang ditampilkan atau disembunyikan hanya mengatur visual peta; analisis tetap memeriksa seluruh dataset yang tersedia. Data daring dapat gagal diperbarui ketika server sumber atau koneksi bermasalah, dan dalam kondisi tersebut aplikasi mempertahankan data terakhir yang berhasil dimuat serta menampilkan status kegagalan. Informasi ini bukan survei kadastral, bukan bukti hak atas tanah, bukan persetujuan pemanfaatan ruang, dan tidak menggantikan peta, keputusan, perizinan, maupun produk hukum resmi. Konfirmasikan kebutuhan resmi kepada instansi berwenang dan dokumen sumber yang berlaku.</p></details><p><b>Versi aplikasi:</b> 1.5<br><b>Terakhir diperbarui:</b> 29 Juli 2026</p></section>
+    <section class="data-warning"><h3>Batas penggunaan</h3><p>Hasil SOBAT TARU bersifat <b>indikatif</b> untuk identifikasi awal. Ini bukan bukti hak atas tanah, bukan izin pemanfaatan ruang, dan tidak menggantikan dokumen resmi. Konfirmasikan kepada instansi berwenang.</p><details class="data-warning-more"><summary>Baca selengkapnya</summary><p>SOBAT TARU<span data-sobat-versi-v></span> merupakan media informasi dan identifikasi spasial awal Kabupaten Sumbawa Barat. Seluruh hasil bersifat indikatif, termasuk klasifikasi lokasi, persinggungan, jarak, persentase, dan estimasi luas. Hasil dapat dipengaruhi oleh skala dan tanggal sumber data, ketelitian geometri, sistem koordinat, generalisasi peta, serta perbedaan antara luas atribut dan luas geometri. Layer yang ditampilkan atau disembunyikan hanya mengatur visual peta; analisis tetap memeriksa seluruh dataset yang tersedia. Data daring dapat gagal diperbarui ketika server sumber atau koneksi bermasalah, dan dalam kondisi tersebut aplikasi mempertahankan data terakhir yang berhasil dimuat serta menampilkan status kegagalan. Informasi ini bukan survei kadastral, bukan bukti hak atas tanah, bukan persetujuan pemanfaatan ruang, dan tidak menggantikan peta, keputusan, perizinan, maupun produk hukum resmi. Konfirmasikan kebutuhan resmi kepada instansi berwenang dan dokumen sumber yang berlaku.</p></details><p><b>Versi aplikasi:</b> <span data-sobat-versi>–</span><br><b>Terakhir diperbarui:</b> <span data-sobat-tanggal>–</span></p></section>
     <section class="data-source-section"><h3 class="data-section-title">Sumber Informasi Data Spasial</h3><p class="data-section-copy">Data tata ruang yang tersedia pada aplikasi ini meliputi:</p>
     <div id="dataInfoDetails" class="data-info-details"><div class="data-list">
       <div class="data-row"><b>RTRW Provinsi NTB 2024–2044</b><span>Peraturan Daerah Provinsi Nusa Tenggara Barat Nomor 5 Tahun 2024.</span></div>
@@ -391,7 +421,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
   <div class="data-info-dialog about-sobat-dialog"><div class="data-info-head"><h2 id="aboutSobatTitle">Tentang SOBAT TARU</h2><p>Informasi pengembangan WebGIS</p><button id="closeAboutSobat" class="data-info-close" type="button" aria-label="Tutup informasi">×</button></div><div class="data-info-body">
     <div class="about-sobat-intro"><img class="about-sobat-logo" src="assets/sobat-taru-logo.svg" alt="Logo SOBAT TARU"><p class="about-sobat-name">WebGIS SOBAT TARU Kabupaten Sumbawa Barat</p></div>
     <p class="about-sobat-description">SOBAT TARU merupakan media informasi tata ruang dan peta tematik yang dikembangkan untuk mendukung proses pelayanan pertanahan di Kabupaten Sumbawa Barat melalui penyajian informasi spasial secara cepat, mudah, dan terpadu.</p>
-<dl class="about-sobat-list"><div class="about-sobat-row"><dt>Inisiator &amp; Konseptor</dt><dd>Ferdian Setyo Wibowo</dd></div><div class="about-sobat-row"><dt>Pengembang Teknis</dt><dd>I Made Arjita</dd></div><div class="about-sobat-row"><dt>Versi</dt><dd>1.5</dd></div><div class="about-sobat-row"><dt>Terakhir Diperbarui</dt><dd>29 Juli 2026</dd></div></dl>
+<dl class="about-sobat-list"><div class="about-sobat-row"><dt>Inisiator &amp; Konseptor</dt><dd>Ferdian Setyo Wibowo</dd></div><div class="about-sobat-row"><dt>Pengembang Teknis</dt><dd>I Made Arjita</dd></div><div class="about-sobat-row"><dt>Versi</dt><dd data-sobat-versi>–</dd></div><div class="about-sobat-row"><dt>Terakhir Diperbarui</dt><dd data-sobat-tanggal>–</dd></div></dl>
   </div></div>
 </div>
 
