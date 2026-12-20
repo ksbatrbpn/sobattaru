@@ -5,7 +5,8 @@
  *  1. Buat Google Sheet baru, mis. "SOBAT TARU – Akses Cetak".
  *  2. Ekstensi → Apps Script. Hapus isi Code.gs, tempel seluruh isi berkas ini, Simpan.
  *  3. Pilih fungsi `siapkan` di toolbar lalu klik Jalankan. Izinkan akses yang diminta.
- *     Fungsi ini membuat sheet "Akses" (dengan dropdown profil) dan "Rekap",
+ *     Fungsi ini membuat sheet "Akses" (dengan dropdown profil) serta "Rekap Umum",
+ *     "Rekap Peta Analisis", dan "Rekap Telaah Spasial",
  *     serta kunci rahasia untuk kode verifikasi.
  *  4. Terapkan → Deployment baru → jenis "Aplikasi web":
  *       - Jalankan sebagai: Saya
@@ -20,7 +21,10 @@
 
 var CLIENT_ID = '215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com';
 var SHEET_AKSES = 'Akses';
-var SHEET_REKAP = 'Rekap';
+// Rekap dipisah per tema. Sheet lama "Rekap" otomatis diganti nama menjadi "Rekap Umum".
+var REKAP_UMUM = 'Rekap Umum';
+var REKAP_SHEETS = [REKAP_UMUM, 'Rekap Peta Analisis', 'Rekap Telaah Spasial'];
+var REKAP_LAMA = 'Rekap';
 var PREFIX = 'ST';
 
 // Izin tiap profil. "Umum" berlaku untuk semua akun yang tidak terdaftar di sheet Akses.
@@ -35,11 +39,11 @@ var PROFIL_PILIHAN = ['Pegawai Kantah', 'Peta Analisis', 'Telaah Spasial', 'Semu
 
 // Jenis cetak → izin yang dibutuhkan.
 var JENIS = {
-  ringkas:  {label: 'Cetak Ringkas', izin: 'ringkas'},
-  lengkap:  {label: 'Cetak Hasil Analisis', izin: 'lengkap'},
-  eksplor:  {label: 'Cetak 1 Halaman (Eksplorasi Bidang)', izin: 'lengkap'},
-  analisis: {label: 'Peta Analisis', izin: 'analisis'},
-  telaah:   {label: 'Peta Telaah Spasial', izin: 'telaah'}
+  ringkas:  {label: 'Cetak Ringkas', izin: 'ringkas', sheet: REKAP_UMUM},
+  lengkap:  {label: 'Cetak Hasil Analisis', izin: 'lengkap', sheet: REKAP_UMUM},
+  eksplor:  {label: 'Cetak 1 Halaman (Eksplorasi Bidang)', izin: 'lengkap', sheet: REKAP_UMUM},
+  analisis: {label: 'Peta Analisis', izin: 'analisis', sheet: 'Rekap Peta Analisis'},
+  telaah:   {label: 'Peta Telaah Spasial', izin: 'telaah', sheet: 'Rekap Telaah Spasial'}
 };
 
 var REKAP_KOLOM = ['No. Register', 'Waktu', 'Email', 'Nama', 'Profil', 'Jenis Cetak', 'Desa/Kelurahan', 'Kecamatan', 'Koordinat', 'Luas (m²)', 'Keterangan', 'Kode Verifikasi'];
@@ -61,15 +65,28 @@ function siapkan() {
   akses.getRange('D2:D1000').insertCheckboxes();
   akses.setColumnWidth(1, 260); akses.setColumnWidth(2, 200); akses.setColumnWidth(3, 150); akses.setColumnWidth(5, 260);
 
-  var rekap = ss.getSheetByName(SHEET_REKAP) || ss.insertSheet(SHEET_REKAP);
-  if (rekap.getLastRow() === 0) rekap.appendRow(REKAP_KOLOM);
-  rekap.setFrozenRows(1);
-  rekap.getRange(1, 1, 1, REKAP_KOLOM.length).setFontWeight('bold').setBackground('#0b4f44').setFontColor('#ffffff');
-  rekap.getRange('B2:B').setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  REKAP_SHEETS.forEach(function (nama) { sheetRekap(nama); });
 
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('RAHASIA')) props.setProperty('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
   SpreadsheetApp.getUi && ss.toast('Sheet Akses dan Rekap siap. Lanjutkan dengan Terapkan → Deployment baru.', 'SOBAT TARU', 8);
+}
+
+// Ambil sheet rekap; dibuat otomatis (dengan judul kolom) bila belum ada.
+function sheetRekap(nama) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(nama);
+  if (!sh && nama === REKAP_UMUM) {
+    var lama = ss.getSheetByName(REKAP_LAMA);
+    if (lama) { lama.setName(REKAP_UMUM); sh = lama; }
+  }
+  if (!sh) sh = ss.insertSheet(nama);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(REKAP_KOLOM);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, REKAP_KOLOM.length).setFontWeight('bold').setBackground('#0b4f44').setFontColor('#ffffff');
+  }
+  return sh;
 }
 
 /* ---------------- Endpoint ---------------- */
@@ -160,7 +177,7 @@ function aksiCatat(b) {
     props.setProperty(k, String(n));
     var noreg = PREFIX + '-' + tahun + '-' + ('0000' + n).slice(-5);
     var kode = tandaTangan([noreg, p.email, j.label, row.desa, row.kecamatan, row.koordinat, row.luas]);
-    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_REKAP);
+    var sh = sheetRekap(j.sheet);
     // Baris ditulis sebagai teks biasa (format @) agar isian tidak pernah dibaca sebagai rumus.
     var at = sh.getLastRow() + 1;
     sh.getRange(at, 1, 1, REKAP_KOLOM.length).setNumberFormat('@');
@@ -177,8 +194,14 @@ function aksiCatat(b) {
 function aksiCek(q) {
   var no = teks(q.no, 30).toUpperCase();
   if (!/^[A-Z]+-\d{4}-\d{3,}$/.test(no)) return {ok: true, terdaftar: false};
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_REKAP);
-  var cell = sh.getRange('A:A').createTextFinder(no).matchEntireCell(true).findNext();
+  // Nomor register dicari di semua sheet rekap (termasuk nomor lama sebelum rekap dipisah).
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = null, cell = null;
+  REKAP_SHEETS.concat([REKAP_LAMA]).some(function (nama) {
+    var s = ss.getSheetByName(nama);
+    var c = s && s.getRange('A:A').createTextFinder(no).matchEntireCell(true).findNext();
+    if (c) { sh = s; cell = c; return true; }
+    return false;
+  });
   if (!cell) return {ok: true, terdaftar: false, noreg: no};
   var r = sh.getRange(cell.getRow(), 1, 1, REKAP_KOLOM.length).getValues()[0];
   var kode = tandaTangan([r[0], r[2], r[5], r[6], r[7], r[8], r[9]]);

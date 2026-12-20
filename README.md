@@ -107,7 +107,7 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
   bidang/titik di atas Google Satellite, tanpa overlay layer.
 - Sheet **Akses**: Email, Nama, Profil (dropdown), Aktif. Menambah atau mencabut
   akses cukup mengubah baris di sheet, tanpa mengubah kode.
-- Sheet **Rekap**: terisi otomatis setiap kali mencetak (no. register, waktu,
+- Sheet **Rekap Umum** (Cetak Ringkas, cetak lengkap, Cetak 1 Halaman), **Rekap Peta Analisis**, dan **Rekap Telaah Spasial**: terisi otomatis setiap kali mencetak (no. register, waktu,
   email, profil, jenis cetak, desa, kecamatan, koordinat, luas, keterangan,
   kode verifikasi).
 - Setiap cetakan memuat nomor register dan QR ke `verifikasi.html` untuk cek
