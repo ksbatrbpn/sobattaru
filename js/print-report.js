@@ -305,7 +305,8 @@
     $('printNbTelaah').hidden=!(measured&&window.sobatDigitizedGeojson&&typeof window.sobatOpenPetaTelaah==='function');
     var nbDefault=document.querySelector('input[name="printNb"][value="none"]');if(nbDefault)nbDefault.checked=true;
     $('printScaleSelect').value='auto';$('printScaleCustom').value='';$('printScaleCustomRow').hidden=true;state.userView=false;$('printVillageTypeSelect').value='auto';baseSelect().value=String(DEFAULT_BASE);
-    $('printSetupStatus').textContent='Google Satellite digunakan sebagai peta dasar bawaan.';
+    var akun=window.sobatAkses&&window.sobatAkses.akunTeks();
+    $('printSetupStatus').textContent='Google Satellite digunakan sebagai peta dasar bawaan.'+(akun?' Cetakan dicatat atas nama '+akun+'.':'');
     updatePageHint();updateVillageHint();
     // Nama desa dimuat bersamaan dengan hasil analisis; perbarui label bila belum siap.
     var ready=c.villages?Promise.resolve():(window.sobatPrintState().villagesReady||Promise.resolve());
@@ -336,9 +337,11 @@
     if(settings.scale&&state.userView&&state.map){var pc=state.map.getCenter();settings.center=[pc.lat,pc.lng];}
     // Bingkai cetak A4 bisa sedikit berbeda dari pratinjau; poligon sekitar diambil dari area yang lebih lebar.
     settings.neighbors=nbWanted()?nbFeatures(c,widen(bbox,.6)):[];
+    var regPromise=window.sobatAkses?window.sobatAkses.daftar('lengkap',regData(c)):Promise.resolve(null);
     Promise.all(checkedIds().map(function(id){return layerResult(c,itemById(id),bbox).catch(function(){return null;});})).then(function(results){
       settings.overlays=results.filter(function(r){return r&&r.data.features.length;});
-      writeReport(reportWindow,c,settings);
+      return regPromise.then(function(reg){settings.reg=reg;writeReport(reportWindow,c,settings);});
+    }).then(function(){
       close();
     }).catch(function(error){
       try{reportWindow.close();}catch(_e){}
@@ -348,7 +351,34 @@
   });
   window.sobatOpenPrintSetup=open;
 
+  /* ---------- Data rekap untuk nomor register (js/akses-cetak.js) ---------- */
+  function regData(c){
+    var m=c.model,a=subjectAdmin(c),nib=subjectNib(c),measured=!!(c.options&&c.options.measured);
+    return {desa:a.village||'',kecamatan:a.district||'',koordinat:m.latlng?m.latlng.lat.toFixed(6)+', '+m.latlng.lng.toFixed(6):'',
+      luas:m.mode==='polygon'?Math.round((m.total||0)*100)/100:'',ket:m.mode==='point'?'Titik koordinat':nib?'NIB '+nib:measured?'Poligon digitasi':'Bidang'};
+  }
+  window.sobatRegData=function(){var c=context();return c&&c.model?regData(c):{};};
+
+  /* ---------- Cetak Ringkas (profil Umum) ----------
+   * Satu laporan berisi peta lokasi bidang/titik di atas Google Satellite (tanpa overlay layer)
+   * dan rekap hasil analisis seperti di panel. Harus dipanggil langsung dari klik (membuka tab baru). */
+  function ringkasNow(){
+    var c=context();
+    if(!c||!c.model){toast('Belum ada hasil analisis yang dapat dicetak.');return;}
+    var w=window.open('','_blank');
+    if(!w){toast('Izinkan pop-up untuk membuka cetakan.',5000);return;}
+    try{w.document.write('<!doctype html><title>Menyiapkan cetakan…</title><p style="font:15px -apple-system,Segoe UI,Arial,sans-serif;padding:32px;color:#0b3b35">Menyiapkan Cetak Ringkas SOBAT TARU…</p>');w.document.close();}catch(_e){}
+    var reg=window.sobatAkses?window.sobatAkses.daftar('ringkas',regData(c)):Promise.resolve(null);
+    var ready=c.villages?Promise.resolve():(c.villagesReady||Promise.resolve());
+    Promise.all([reg,Promise.race([ready,new Promise(function(r){setTimeout(r,2500);})])]).then(function(r){
+      var fresh=context();if(fresh&&fresh.model===c.model)c=fresh;
+      writeReport(w,c,{ringkas:true,base:BASES[1],scale:0,overlays:[],neighbors:[],villageWord:subjectAdmin(c).kelurahan?'Kelurahan':'Desa',reg:r[0]});
+    }).catch(function(){try{w.close();}catch(_e){}toast('Cetakan belum dapat disiapkan.');});
+  }
+  window.sobatCetakRingkasNow=ringkasNow;
+
   /* ---------- Laporan A4 ---------- */
+  var RINGKAS_CSS=".ringkas .map-frame{flex:none;height:96mm;min-height:0}.ringkas .legend{margin-bottom:1mm}.box-pnbp{margin-top:3.5mm;padding:7px 10px;font-size:8.5px;line-height:1.5;break-inside:avoid;border-radius:5px;border-left:4px solid #0b6b8f;background:#eef7fb;color:#0b3f55}";
   var PRINT_SHEET_CSS="@page{size:A4 portrait;margin:0 0 13mm 0;@bottom-left{content:\"SOBAT TARU • Sumbawa Barat dalam Tata Ruang\";padding-left:10mm;color:#3d5a53;font:600 7.5pt Arial,sans-serif;vertical-align:middle}@bottom-right{content:\"Halaman \" counter(page) \" dari \" counter(pages);padding-right:10mm;color:#3d5a53;font:600 7.5pt Arial,sans-serif;vertical-align:middle}}"+
     "*{box-sizing:border-box}html,body{margin:0;padding:0;color:#1d2b29;font-family:-apple-system,\"Segoe UI\",Roboto,Arial,sans-serif;font-size:10px;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{width:210mm}"+
     ".sheet{height:284mm;display:flex;flex-direction:column;padding:0 10mm;overflow:hidden;break-after:page;page-break-after:always}.summary{padding:0 10mm}"+
@@ -443,7 +473,9 @@
     var villageWord=settings.villageWord||'Desa',now=new Date();
     var prefix=point?'Koordinat':measured?'Digitasi_Poligon':nib?'NIB_'+fileToken(nib):'Poligon';
     var filename=['SOBATTARU',prefix,fileToken(admin.village),fileToken(admin.district),String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0')+String(now.getSeconds()).padStart(2,'0')].filter(Boolean).join('_');
-    var title=point?'Laporan Analisis Lokasi':'Laporan Analisis Bidang';
+    var ringkas=!!settings.ringkas,st=window.sobatAkses?window.sobatAkses.stempel(settings.reg):{css:'',blok:'',mini:'',meta:'',tanda:''};
+    if(ringkas)filename=filename.replace(/^SOBATTARU_/,'SOBATTARU_Ringkas_');
+    var title=ringkas?(point?'Ringkasan Analisis Lokasi':'Ringkasan Analisis Bidang'):point?'Laporan Analisis Lokasi':'Laporan Analisis Bidang';
     var stamp=now.toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
     var center=model.latlng,dmsText=center?printDmsId(center.lat,true,1)+'<br>'+printDmsId(center.lng,false,1):'—',decText=center?center.lat.toFixed(6)+', '+center.lng.toFixed(6):'';
     var subjectLabel=measured?'Poligon hasil digitasi':nib?'NIB: '+nib:'';
@@ -473,10 +505,11 @@
 
     var overlays=settings.overlays||[],layers=overlays.filter(function(o){return !o.admin;}),admins=overlays.filter(function(o){return o.admin;}),mapPages=layers.length?layers.map(function(o,i){return i;}):[-1],totalMaps=mapPages.length;
     // Penyandingan bidang KKPR (js/sobat-bidang.js): satu halaman peta tambahan + bagian ringkasan.
-    var pbtReport=polygon&&typeof window.sobatPbtPrintData==='function'?window.sobatPbtPrintData():null;
+    var pbtReport=!ringkas&&polygon&&typeof window.sobatPbtPrintData==='function'?window.sobatPbtPrintData():null;
+    if(ringkas){mapPages=[];totalMaps=0;}
     if(pbtReport){mapPages=[-2].concat(layers.length?mapPages:[]);totalMaps=mapPages.length;}
     var locLine=(admin.village?'<span>'+esc(villageWord)+' '+esc(admin.village)+'</span>':'')+(admin.district?'<span class="sub">Kec. '+esc(admin.district)+'</span>':'')+(subjectLabel?'<span class="sub">'+esc(subjectLabel)+'</span>':'');
-    var head='<header class="head"><div class="brand-wrap"><img class="report-logo" src="'+u('assets/sobat-taru-logo.svg')+'" alt=""><div class="brand">SOBAT TARU<small>Sumbawa Barat dalam Tata Ruang</small></div></div><div class="meta">'+esc(title)+'<br>Dicetak '+esc(stamp)+'</div></header>';
+    var head='<header class="head"><div class="brand-wrap"><img class="report-logo" src="'+u('assets/sobat-taru-logo.svg')+'" alt=""><div class="brand">SOBAT TARU<small>Sumbawa Barat dalam Tata Ruang</small></div></div><div class="meta">'+esc(title)+'<br>Dicetak '+esc(stamp)+(st.meta?'<br><b>'+esc(st.meta)+'</b>':'')+'</div></header>';
     var ident='<div class="ident"><div><small>'+(point?'Koordinat titik (WGS84)':'Titik tengah bidang (WGS84)')+'</small><b>'+dmsText+'</b>'+(decText?'<em>'+decText+'</em>':'')+(function(){var e=model.latlng&&window.sobatElevasi?window.sobatElevasi.reportText(model.latlng.lat,model.latlng.lng):'';return e?'<em>'+esc(e)+'</em>':'';})()+(polygon?'<em>Luas bidang: '+esc(c.fmtAreaLong(model.total))+'</em>':'')+'</div><div><small>'+esc(villageWord)+'</small><b>'+esc(admin.village||'—')+'</b></div><div><small>Kecamatan</small><b>'+esc(admin.district||'—')+'</b></div><div><small>Kabupaten</small><b>'+esc(admin.regency)+'</b></div></div>';
     var mapHtml=mapPages.map(function(id,n){var o=id>=0?layers[id]:null;
       if(id===-2)return '<section class="sheet map-sheet" data-page="-2">'+head+ident+'<div class="sec-row"><h1 class="sec">Peta '+(n+1)+' dari '+totalMaps+' • '+esc(pbtReport.title)+'</h1><span class="sec-stat">'+esc(pbtReport.statLine)+'</span></div>'+
@@ -487,12 +520,16 @@
       '<div class="map-frame"><div class="print-map"></div><div class="carto-card"><div class="carto-compass"><span>U</span><img src="'+u('assets/app/compass-rose.png')+'" alt=""></div><div class="scale-card"><div class="scale-ratio">Skala</div><div class="scale-bar"></div><div class="scale-labels"></div></div></div><div class="map-loc">'+locLine+'</div></div>'+
       '<section class="legend"></section></section>';}).join('');
     var nbCount=(settings.neighbors||[]).length,nbHtml=nbCount?'<div class="box-out"><b>Poligon sekitar:</b> '+nbCount.toLocaleString('id-ID')+' poligon dari SHP yang diunggah ditampilkan pada peta (garis biru muda) sebagai informasi bidang di sekitar '+(measured?'poligon hasil digitasi':'bidang analisis')+'.</div>':'';
-    var summary='<section class="summary">'+head+ident+'<h2 class="sec">Ringkasan Hasil Analisis</h2><table class="rt"><colgroup><col style="width:36%"><col style="width:15%"><col></colgroup><thead><tr><th>Layer</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>'+bodyRows+'</tbody></table>'+outHtml+nbHtml+warnHtml+(pbtReport?pbtReport.html:'')+
+    var ringkasMap=ringkas?'<div class="sec-row"><h1 class="sec">Peta Lokasi '+(point?'Titik':'Bidang')+'</h1><span class="sec-sub">Citra Google Satellite • penanda lokasi saja, tanpa overlay layer</span></div>'+
+      '<div class="map-frame"><div class="print-map"></div><div class="carto-card"><div class="carto-compass"><span>U</span><img src="'+u('assets/app/compass-rose.png')+'" alt=""></div><div class="scale-card"><div class="scale-ratio">Skala</div><div class="scale-bar"></div><div class="scale-labels"></div></div></div><div class="map-loc">'+locLine+'</div></div>'+
+      '<section class="legend"></section>':'';
+    var pnbp=ringkas?'<div class="box-pnbp"><b>Cetak Ringkas – informasi awal.</b> Peta Analisis Penatagunaan Tanah dan Telaah Spasial lengkap (peta overlay setiap layer dan pertimbangan teknis) diperoleh melalui layanan PNBP di Kantor Pertanahan Kabupaten Sumbawa Barat.</div>':'';
+    var summary='<section class="summary'+(ringkas?' map-sheet ringkas" data-page="-1':'')+'">'+head+ident+ringkasMap+'<h2 class="sec">Ringkasan Hasil Analisis</h2><table class="rt"><colgroup><col style="width:36%"><col style="width:15%"><col></colgroup><thead><tr><th>Layer</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>'+bodyRows+'</tbody></table>'+outHtml+nbHtml+warnHtml+(pbtReport?pbtReport.html:'')+
       (hasLp2b?'<div class="box-lp2b"><b>* LP2B Hasil Verifikasi Usulan tahun 2026</b> belum merupakan penetapan dan masih menunggu Keputusan Bupati. Untuk rencana pemanfaatan, konfirmasikan ke Pemda setempat.</div>':'')+
-      '<div class="box-note"><b>Catatan:</b> Hasil SOBAT TARU bersifat indikatif dan bukan produk hukum. Konfirmasikan kepada instansi berwenang.</div></section>';
+      pnbp+'<div class="box-note"><b>Catatan:</b> Hasil SOBAT TARU bersifat indikatif dan bukan produk hukum. Konfirmasikan kepada instansi berwenang.</div>'+st.blok+'</section>';
     var payload=JSON.stringify({pbt:pbtReport?{subjectLabel:pbtReport.subjectLabel,otherLabel:pbtReport.otherLabel,color:pbtReport.color,fill:pbtReport.fill,dashed:pbtReport.dashed,status:pbtReport.status,features:pbtReport.features,pieces:pbtReport.pieces,labels:pbtReport.labels,extent:pbtReport.extent}:null,geometry:geometry,pointShape:point,base:settings.base,layers:layers,admins:admins,neighbors:settings.neighbors||[],center:settings.center||null,scale:Number(settings.scale||0),filename:filename}).replace(/</g,'\\u003c');
     var screenBar='<div class="screen-bar"><span>Pratinjau laporan. Pada dialog cetak, pilih <b>Simpan sebagai PDF</b>.</span><button type="button">Cetak / Simpan PDF</button></div>';
-    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+PRINT_SHEET_CSS+'</style></head><body>'+screenBar+mapHtml+summary+
+    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+PRINT_SHEET_CSS+RINGKAS_CSS+st.css+'</style></head><body>'+st.tanda+screenBar+mapHtml+summary+
       '<script src="'+u('js/leaflet.js')+'"><\/script><script>var printDmsId='+printDmsId.toString()+';('+printSheetMain.toString()+')('+payload+');<\/script></body></html>';
     // Laporan dimuat sebagai dokumen tersendiri (blob) agar peta dan gambar termuat penuh sebelum dialog cetak.
     try{reportWindow.location.replace(URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})));}

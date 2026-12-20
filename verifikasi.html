@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cek Keaslian Cetakan – SOBAT TARU</title>
+<link rel="icon" href="assets/favicon-32.png">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#06352f,#0b4f44 55%,#0f7a63);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2b29;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px}
+.card{width:min(520px,100%);background:#fff;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #e3eae7}
+.top img{width:44px;height:44px}
+.top b{display:block;font-size:17px;color:#0b4f44}.top small{color:#5b6e69;font-size:12px}
+.body{padding:18px}
+h1{margin:0 0 6px;font-size:18px}
+.st{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-weight:800;font-size:15px;margin-bottom:14px}
+.st.ok{background:#e3f5ec;color:#0b6b4f}.st.no{background:#fdecec;color:#a11a1a}.st.wait{background:#eef3f2;color:#3d5a53}.st.warn{background:#fff4dc;color:#8a5a00}
+.st i{font-style:normal;font-size:22px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td{padding:7px 4px;border-bottom:1px solid #eef2f1;vertical-align:top}
+td:first-child{color:#5b6e69;width:38%}
+td:last-child{font-weight:600}
+form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:16px}
+input{min-width:0;padding:10px;border:1px solid #c9dad5;border-radius:10px;font:600 14px/1.2 inherit;text-transform:uppercase}
+button{padding:10px 14px;border:0;border-radius:10px;background:#0b4f44;color:#fff;font-weight:800;cursor:pointer}
+p.note{margin:14px 0 0;color:#5b6e69;font-size:12px;line-height:1.5}
+@media(max-width:480px){form{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="top"><img src="assets/sobat-taru-logo.svg" alt=""><div><b>SOBAT TARU</b><small>Cek keaslian cetakan</small></div></div>
+  <div class="body">
+    <div id="status" class="st wait"><i>⏳</i><span>Masukkan nomor register cetakan.</span></div>
+    <table id="detail" hidden></table>
+    <form id="cari" autocomplete="off">
+      <input id="no" placeholder="No. register, mis. ST-2026-00012" aria-label="Nomor register">
+      <input id="k" placeholder="Kode verifikasi" aria-label="Kode verifikasi">
+      <button type="submit">Cek</button>
+    </form>
+    <p class="note">Data di atas berasal langsung dari register cetak SOBAT TARU. Bandingkan dengan isi cetakan: bila nomor tidak terdaftar, kode tidak cocok, atau luas/lokasi berbeda, cetakan tersebut bukan cetakan sah SOBAT TARU.</p>
+  </div>
+</main>
+<script src="js/akses-cetak.js?v=2"></script>
+<script>
+(function(){
+  'use strict';
+  var url=window.sobatAkses&&window.sobatAkses._config.SCRIPT_URL;
+  var $=function(id){return document.getElementById(id);};
+  function status(cls,icon,text){var s=$('status');s.className='st '+cls;s.innerHTML='';var i=document.createElement('i');i.textContent=icon;var t=document.createElement('span');t.textContent=text;s.appendChild(i);s.appendChild(t);}
+  function row(k,v){var tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=k;b.textContent=v==null||v===''?'—':String(v);tr.appendChild(a);tr.appendChild(b);return tr;}
+  function luas(v){var n=Number(v);return n>0?n.toLocaleString('id-ID',{maximumFractionDigits:2})+' m²':'';}
+  function cek(no,k){
+    var d=$('detail');d.hidden=true;d.innerHTML='';
+    if(!url){status('warn','⚠️','Layanan verifikasi belum diaktifkan.');return;}
+    if(!no){status('wait','⏳','Masukkan nomor register cetakan.');return;}
+    status('wait','⏳','Memeriksa '+no+'…');
+    fetch(url+'?aksi=cek&no='+encodeURIComponent(no)+'&k='+encodeURIComponent(k||'')).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.ok){status('warn','⚠️',(j&&j.pesan)||'Pemeriksaan gagal. Coba lagi.');return;}
+      if(!j.terdaftar){status('no','✖','Nomor '+no+' TIDAK TERDAFTAR. Cetakan ini bukan cetakan sah SOBAT TARU.');return;}
+      if(k&&!j.sah)status('no','✖','Nomor terdaftar, tetapi KODE VERIFIKASI TIDAK COCOK. Isi cetakan kemungkinan telah diubah.');
+      else if(!k)status('warn','ℹ️','Nomor terdaftar. Masukkan kode verifikasi dari cetakan untuk pemeriksaan penuh.');
+      else status('ok','✔','Cetakan SAH dan tercatat di register SOBAT TARU.');
+      var w='';try{w=new Date(j.waktu).toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(_e){w=j.waktu;}
+      [['No. register',j.noreg],['Jenis cetakan',j.jenis],['Waktu cetak',w],['Dicetak oleh',(j.pencetak||'')+(j.email?' ('+j.email+')':'')],['Profil',j.profil],['Desa/Kelurahan',j.desa],['Kecamatan',j.kecamatan],['Koordinat',j.koordinat],['Luas',luas(j.luas)],['Keterangan',j.keterangan]].forEach(function(r){d.appendChild(row(r[0],r[1]));});
+      d.hidden=false;
+    }).catch(function(){status('warn','⚠️','Tidak dapat menghubungi layanan verifikasi. Periksa koneksi internet.');});
+  }
+  var q=new URLSearchParams(location.search),no=(q.get('no')||'').trim().toUpperCase(),k=(q.get('k')||'').trim().toUpperCase();
+  $('no').value=no;$('k').value=k;
+  $('cari').addEventListener('submit',function(ev){ev.preventDefault();var n=$('no').value.trim().toUpperCase(),kk=$('k').value.trim().toUpperCase();history.replaceState(null,'','?no='+encodeURIComponent(n)+(kk?'&k='+encodeURIComponent(kk):''));cek(n,kk);});
+  if(no)cek(no,k);
+})();
+</script>
+</body>
+</html>

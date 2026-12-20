@@ -90,6 +90,35 @@ node -e 'const c=require("crypto"),s=c.randomBytes(16).toString("hex");console.l
 
 lalu salin nilai SALT dan HASH ke `js/kunci-fitur.js`.
 
+## Profil akses cetak (Google Sheet)
+
+Semua jenis cetak wajib masuk dengan akun Google (hanya nama dan email). Profil
+akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
+
+| Profil | Cetak Ringkas | Cetak hasil analisis lengkap & Cetak 1 Halaman | Peta Analisis | Peta Telaah Spasial |
+|---|---|---|---|---|
+| Umum (otomatis, tidak terdaftar) | ✓ | | | |
+| Pegawai Kantah | ✓ | ✓ | | |
+| Peta Analisis | ✓ | ✓ | ✓ | |
+| Telaah Spasial | ✓ | ✓ | | ✓ |
+| Semua | ✓ | ✓ | ✓ | ✓ |
+
+- **Cetak Ringkas** berisi rekap hasil analisis seperti di panel dan peta lokasi
+  bidang/titik di atas Google Satellite, tanpa overlay layer.
+- Sheet **Akses**: Email, Nama, Profil (dropdown), Aktif. Menambah atau mencabut
+  akses cukup mengubah baris di sheet, tanpa mengubah kode.
+- Sheet **Rekap**: terisi otomatis setiap kali mencetak (no. register, waktu,
+  email, profil, jenis cetak, desa, kecamatan, koordinat, luas, keterangan,
+  kode verifikasi).
+- Setiap cetakan memuat nomor register dan QR ke `verifikasi.html` untuk cek
+  keaslian. Cetakan yang gagal dicatat diberi tanda air "DRAF – TIDAK TERDAFTAR".
+
+Pemasangan: ikuti petunjuk di kepala `apps-script/akses-cetak.gs`, lalu isi
+`SCRIPT_URL` di `js/akses-cetak.js` dengan URL aplikasi web (berakhiran `/exec`).
+Selama `SCRIPT_URL` kosong, cetak berjalan seperti sebelumnya dan Peta Analisis /
+Peta Telaah memakai password. Aplikasi OAuth di Google Auth Platform perlu berstatus
+**Production** agar semua akun Gmail dapat masuk.
+
 ## Peta Telaah Spasial
 
 Menu **Eksplorasi Bidang** memiliki tombol **Buat Peta Telaah Spasial** pada kartu bidang

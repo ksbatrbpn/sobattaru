@@ -1136,11 +1136,15 @@
     if(!$('paPemohon').value.trim())toast('Nama pemohon belum diisi.',4000);
     // Tunggu jalan/sungai OSM sebentar (bila diminta) supaya ikut tercetak.
     var wait=$('paOsm').checked&&!st.osm?Promise.race([fetchOsm(),new Promise(function(r){setTimeout(r,6000);})]):Promise.resolve();
-    wait.then(function(){
+    // Nomor register dari Google Sheet (js/akses-cetak.js); null bila fitur akses belum aktif.
+    var sc=subjectCenter(),regP=window.sobatAkses?window.sobatAkses.daftar('analisis',{desa:$('paDesa').value.trim(),kecamatan:$('paKec').value.trim(),koordinat:sc.lat.toFixed(6)+', '+sc.lng.toFixed(6),luas:Math.round(totalArea()*100)/100,
+      ket:[$('paPemohon').value.trim()?'Pemohon '+$('paPemohon').value.trim().toUpperCase():'',$('paNomor').value.trim()?'Nomor '+$('paNomor').value.trim():'',$('paTema').value.trim()].filter(Boolean).join('; ')}):Promise.resolve(null);
+    Promise.all([wait,regP]).then(function(rr){
+      var st2=window.sobatAkses?window.sobatAkses.stempel(rr[1]):{css:'',mini:'',tanda:''};
       var R=collectPayload(),u=function(x){return new URL(x,location.href).href;},paper=PAPERS[R.paper]||PAPERS.A4;
-      var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(R.filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+sheetCss(R)+'</style></head><body>'+
+      var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(R.filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+sheetCss(R)+st2.css+'.foot .fl{position:relative}.foot .fl .sa-mini{right:3mm;bottom:3mm}</style></head><body>'+st2.tanda+
         '<div class="screen-bar"><span>Pratinjau Peta Analisis. Pada dialog cetak pilih kertas <b>'+esc(paper.label)+'</b>, orientasi <b>Potret</b>, margin <b>Tidak ada</b>, dan skala <b>100%</b> agar skala peta tepat, lalu <b>Simpan sebagai PDF</b>.</span><button type="button">Cetak / Simpan PDF</button></div>'+
-        sheetHtml(R)+'<script src="'+u('js/leaflet.js')+'"><\/script><script>('+sheetMain.toString()+')('+JSON.stringify(R).replace(/</g,'\\u003c')+');<\/script></body></html>';
+        sheetHtml(R).replace('<div class="foot"><div class="fl">','<div class="foot"><div class="fl">'+st2.mini)+'<script src="'+u('js/leaflet.js')+'"><\/script><script>('+sheetMain.toString()+')('+JSON.stringify(R).replace(/</g,'\\u003c')+');<\/script></body></html>';
       try{win.location.replace(URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})));}
       catch(_blob){win.document.open();win.document.write(doc);win.document.close();}
       toast('Peta Analisis dibuka di tab baru ('+R.paper+').',5000);
