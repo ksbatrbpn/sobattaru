@@ -199,8 +199,14 @@ function akun(token) {
   return out;
 }
 
+// Profil menurut sheet Akses saja (tanpa melihat status Blokir). Inilah yang ditulis di kolom Profil Buku Tamu,
+// sehingga kolom Profil tidak ikut berubah menjadi "Diblokir"; status blokir cukup terlihat di kolom Status.
 function profilDari(email, namaGoogle) {
-  if (daftarBlokir().indexOf(email) >= 0) return {email: email, nama: namaGoogle || email, profil: 'Diblokir', izin: []};
+  var p = profilAkses(email, namaGoogle);
+  if (daftarBlokir().indexOf(email) >= 0) return {email: p.email, nama: p.nama, profil: 'Diblokir', izin: [], dasar: p.profil};
+  return p;
+}
+function profilAkses(email, namaGoogle) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES);
   var rows = sh ? sh.getDataRange().getValues() : [];
   for (var i = 1; i < rows.length; i++) {
@@ -217,7 +223,7 @@ function profilDari(email, namaGoogle) {
 function aksiProfil(b) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
-  if (b.masuk) { try { catatTamu(p); } catch (err) {} }
+  if (b.masuk) { try { catatTamu({email: p.email, nama: p.nama, profil: p.dasar || p.profil}); } catch (err) {} }
   return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin};
 }
 
