@@ -1,9 +1,15 @@
 {
-  "versi": "6.6",
-  "pembaruan": 51,
-  "tanggal": "2026-12-20T13:06:49+08:00",
-  "commit": "f484e2e",
+  "versi": "6.7",
+  "pembaruan": 52,
+  "tanggal": "2026-12-20T13:12:26+08:00",
+  "commit": "535e00b",
   "riwayat": [
+    {
+      "versi": "6.7",
+      "pembaruan": 52,
+      "tanggal": "2026-12-20T13:12:26+08:00",
+      "judul": "Tombol Masuk Gmail di header, tombol cetak hanya tampil setelah login"
+    },
     {
       "versi": "6.6",
       "pembaruan": 51,
@@ -117,12 +123,6 @@
       "pembaruan": 33,
       "tanggal": "2026-12-03T11:16:40+08:00",
       "judul": "Peta analisis: tata letak Fleksibel/Tetap"
-    },
-    {
-      "versi": "4.7",
-      "pembaruan": 32,
-      "tanggal": "2026-12-03T10:48:24+08:00",
-      "judul": "Peta Analisis: kotak putih mata angin dan skala, huruf U/T/S/B"
     }
   ]
 }
