@@ -1,0 +1,43 @@
+name: Catat versi aplikasi
+
+# Setiap kali ada merge/commit ke main, hitung ulang nomor versi dan tanggal
+# pembaruan, lalu simpan ke data/versi-aplikasi.json (dibaca splash & Tentang).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versi-aplikasi
+  cancel-in-progress: true
+
+jobs:
+  versi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil proyek (riwayat lengkap)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hitung versi
+        run: python3 scripts/versi_aplikasi.py
+
+      - name: Simpan versi
+        run: |
+          git config user.name "sobat-taru-versi"
+          git config user.email "sobat-taru-versi@users.noreply.github.com"
+          git add data/versi-aplikasi.json
+          if git diff --cached --quiet; then
+            echo "Versi sudah sesuai."
+          else
+            git commit -m "chore: catat versi aplikasi"
+            for i in 1 2 3; do
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              sleep 5
+            done
+            exit 1
+          fi

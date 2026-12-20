@@ -174,3 +174,15 @@ mengecek versi berkas di Drive; ZIP diunduh ulang hanya bila berkas di Drive sud
 - API key dibatasi ke `https://ksbatrbpn.github.io/sobattaru/*`, jadi tombol ini hanya berfungsi di situs
   tersebut. Untuk uji di komputer lokal, tambahkan alamat localhost di pengaturan API key dan di
   *Authorized JavaScript origins* Client ID.
+
+## Versi aplikasi otomatis
+
+- Nomor versi dan tanggal pembaruan dihitung otomatis oleh workflow
+  **Catat versi aplikasi** setiap kali ada merge ke `main`, lalu disimpan di
+  `data/versi-aplikasi.json`.
+- Aturannya: versi 1.5 (commit `f06e26f`, Agustus 2026) menjadi titik awal, dan
+  setiap pembaruan aplikasi sesudahnya menaikkan versi 0.1 (1.9 → 2.0 → 2.1 …).
+  Commit otomatis sinkronisasi data tidak dihitung.
+- Splash screen menampilkan nomor versi saja; jendela **Tentang** dan
+  **Informasi Data** menampilkan versi beserta hari, tanggal, dan jam (WITA)
+  pembaruan terakhir.
