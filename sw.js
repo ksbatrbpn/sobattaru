@@ -1,8 +1,11 @@
 /* SOBAT TARU — service worker ringan (mengikuti Bale Ruang NTB).
    - Halaman (navigasi): ambil dari jaringan dulu, cadangan dari cache bila offline.
-   - Berkas tampilan (js/css/gambar/font): cepat dari cache, diperbarui di latar.
+   - Kode aplikasi (js/css/manifest): ambil dari jaringan dulu, cadangan dari cache bila offline.
+     Dulu kode diambil dari cache dulu, sehingga setelah update halaman baru bisa berjalan
+     dengan skrip versi lama (layer tidak tampil, peta dasar salah, analisis macet).
+   - Gambar & font: cepat dari cache, diperbarui di latar.
    - Data tata ruang (data/...) & peta dasar: selalu dari jaringan (tidak disimpan, agar memori HP tidak penuh). */
-var VERSION = 'sobat-taru-20261220-akses-cetak-2';
+var VERSION = 'sobat-taru-20261220-jaringan-dulu-akses-login';
 // Ikon & pustaka yang jarang berubah disimpan di cache terpisah agar tidak ikut terhapus setiap pembaruan versi.
 var STATIC = 'sobat-taru-static-v1';
 var STATIC_FILES = ['css/fontawesome-all.min.css', 'webfonts/fa-solid-900.woff2'];
@@ -29,7 +32,7 @@ self.addEventListener('fetch', function (event) {
   if (url.pathname.indexOf('/data/') >= 0) return;           // data tata ruang: selalu dari jaringan
   if (url.pathname.indexOf('/regulasi/') >= 0) return;       // dokumen regulasi (PDF): langsung dari jaringan
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).then(function (res) {
+    event.respondWith(fetch(req, { cache: 'no-cache' }).then(function (res) {
       var type = res.headers.get('content-type') || '';
       var shell = /\/(?:index\.html)?$/.test(url.pathname);   // halaman lain (privasi.html dll.) jangan menimpa cadangan index.html
       if (shell && res.ok && type.indexOf('text/html') >= 0) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put('index.html', copy); }); }
@@ -37,7 +40,19 @@ self.addEventListener('fetch', function (event) {
     }).catch(function () { return caches.match('index.html').then(function (r) { return r || caches.match('./'); }); }));
     return;
   }
-  if (/\.(?:js|css|png|jpg|jpeg|svg|webp|woff2?|ttf|webmanifest)$/i.test(url.pathname)) {
+  if (/\.(?:js|css|webmanifest)$/i.test(url.pathname) && !isStatic(url.pathname)) {
+    // Kode aplikasi: selalu versi terbaru dari jaringan (cek ulang ke server), cache hanya cadangan offline.
+    event.respondWith(caches.open(VERSION).then(function (cache) {
+      return fetch(req, { cache: 'no-cache' }).then(function (res) {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(function () {
+        return cache.match(req).then(function (hit) { return hit || fetch(req); });
+      });
+    }));
+    return;
+  }
+  if (/\.(?:png|jpg|jpeg|svg|webp|woff2?|ttf|css)$/i.test(url.pathname)) {
     var st = isStatic(url.pathname);
     event.respondWith(caches.open(st ? STATIC : VERSION).then(function (cache) {
       return cache.match(req, st ? { ignoreSearch: true } : undefined).then(function (hit) {
