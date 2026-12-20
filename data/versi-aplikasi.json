@@ -1,9 +1,15 @@
 {
-  "versi": "7.4",
-  "pembaruan": 59,
-  "tanggal": "2026-12-20T15:51:35+08:00",
-  "commit": "fba44b5",
+  "versi": "7.5",
+  "pembaruan": 60,
+  "tanggal": "2026-12-20T16:47:33+08:00",
+  "commit": "32d3502",
   "riwayat": [
+    {
+      "versi": "7.5",
+      "pembaruan": 60,
+      "tanggal": "2026-12-20T16:47:33+08:00",
+      "judul": "Alat Windows bidang-pmtiles.exe: ZIP SHP langsung jadi bidang.pmtiles"
+    },
     {
       "versi": "7.4",
       "pembaruan": 59,
@@ -117,12 +123,6 @@
       "pembaruan": 41,
       "tanggal": "2026-12-19T14:55:29+08:00",
       "judul": "Tambah layer risiko bencana inaRISK dan elevasi (mdpl) di hasil analisis"
-    },
-    {
-      "versi": "5.5",
-      "pembaruan": 40,
-      "tanggal": "2026-12-18T22:16:59+08:00",
-      "judul": "Gaya panjang sisi: garis merah, titik vertex, teks merah"
     }
   ]
 }
