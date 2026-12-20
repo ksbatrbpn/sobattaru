@@ -1,9 +1,15 @@
 {
-  "versi": "6.3",
-  "pembaruan": 48,
-  "tanggal": "2026-12-20T11:23:36+08:00",
-  "commit": "178af77",
+  "versi": "6.4",
+  "pembaruan": 49,
+  "tanggal": "2026-12-20T12:43:29+08:00",
+  "commit": "dbdea09",
   "riwayat": [
+    {
+      "versi": "6.4",
+      "pembaruan": 49,
+      "tanggal": "2026-12-20T12:43:29+08:00",
+      "judul": "Halaman Kebijakan Privasi untuk verifikasi OAuth Google"
+    },
     {
       "versi": "6.3",
       "pembaruan": 48,
@@ -117,12 +123,6 @@
       "pembaruan": 30,
       "tanggal": "2026-12-03T10:27:02+08:00",
       "judul": "Poligon bidang: isi memudar otomatis, tinggal garis tepi"
-    },
-    {
-      "versi": "4.4",
-      "pembaruan": 29,
-      "tanggal": "2026-12-03T10:19:45+08:00",
-      "judul": "Peta Analisis: grid koordinat seimbang dan halus, ketebalan garis konsisten"
     }
   ]
 }
