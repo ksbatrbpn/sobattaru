@@ -5,7 +5,7 @@
      dengan skrip versi lama (layer tidak tampil, peta dasar salah, analisis macet).
    - Gambar & font: cepat dari cache, diperbarui di latar.
    - Data tata ruang (data/...) & peta dasar: selalu dari jaringan (tidak disimpan, agar memori HP tidak penuh). */
-var VERSION = 'sobat-taru-20261220-jaringan-dulu-masuk-putih';
+var VERSION = 'sobat-taru-20261220-jaringan-dulu-akses-cepat';
 // Ikon & pustaka yang jarang berubah disimpan di cache terpisah agar tidak ikut terhapus setiap pembaruan versi.
 var STATIC = 'sobat-taru-static-v1';
 var STATIC_FILES = ['css/fontawesome-all.min.css', 'webfonts/fa-solid-900.woff2'];
