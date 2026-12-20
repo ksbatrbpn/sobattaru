@@ -5,7 +5,7 @@ name: Bangun bidang-pmtiles.exe
 # https://github.com/ksbatrbpn/sobattaru/releases/download/alat-bidang-pmtiles/bidang-pmtiles.exe
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
     paths:
       - "tools/bidang-pmtiles/**"
       - ".github/workflows/bidang-pmtiles.yml"
@@ -49,6 +49,8 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --title "Alat bidang-pmtiles (Windows)" \
               --notes "Seret ZIP SHP bidang tanah ke bidang-pmtiles.exe. Hasilnya bidang.pmtiles di folder yang sama, siap diunggah ke folder Drive SOBAT TARU." \
-              --target "${GITHUB_SHA}"
+              --target "${GITHUB_SHA}" --prerelease
           fi
+          # Build dari main = rilis resmi; build dari cabang kerja tetap berlabel pra-rilis.
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then gh release edit "$tag" --prerelease=false; fi
           gh release upload "$tag" target/release/bidang-pmtiles.exe --clobber
