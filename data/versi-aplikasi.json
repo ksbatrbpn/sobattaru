@@ -1,9 +1,15 @@
 {
-  "versi": "6.7",
-  "pembaruan": 52,
-  "tanggal": "2026-12-20T13:12:26+08:00",
-  "commit": "535e00b",
+  "versi": "6.8",
+  "pembaruan": 53,
+  "tanggal": "2026-12-20T13:17:43+08:00",
+  "commit": "7c72486",
   "riwayat": [
+    {
+      "versi": "6.8",
+      "pembaruan": 53,
+      "tanggal": "2026-12-20T13:17:43+08:00",
+      "judul": "Header: tombol Masuk putih, Unggah SHP/KML tidak putih"
+    },
     {
       "versi": "6.7",
       "pembaruan": 52,
@@ -117,12 +123,6 @@
       "pembaruan": 34,
       "tanggal": "2026-12-07T17:52:41+08:00",
       "judul": "Tambah layer KP2B dari Bale Ruang NTB beserta kategorinya"
-    },
-    {
-      "versi": "4.8",
-      "pembaruan": 33,
-      "tanggal": "2026-12-03T11:16:40+08:00",
-      "judul": "Peta analisis: tata letak Fleksibel/Tetap"
     }
   ]
 }
