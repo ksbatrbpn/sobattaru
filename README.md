@@ -150,3 +150,22 @@ tekan **Cetak Peta Analisis** (di samping Cetak PDF analisis spasial).
 
 Jalan dari data Jaringan Jalan KSB; jalan lingkungan dan sungai dilengkapi dari OpenStreetMap bila
 tersambung internet.
+
+## Ambil SHP dari Google Drive kantor
+
+Di kotak **Unggah SHP/KML** ada tombol **Ambil SHP dari Google Drive kantor** (`js/drive-shp.js`).
+Petugas masuk dengan akun Google, memilih ZIP dari folder SOBAT TARU lewat Google Picker, lalu
+ZIP diunduh langsung ke peramban dan diproses seperti unggah biasa. ZIP boleh berisi SHP langsung
+atau berisi ZIP per kecamatan; bila ada lebih dari satu Shapefile, petugas memilih kecamatan yang dimuat.
+
+- Proyek Google Cloud: `sobat-taru`. Nilai `CLIENT_ID`, `API_KEY`, `APP_ID` dan ID folder ada di bagian
+  `CONFIG` pada `js/drive-shp.js`. Client secret tidak dipakai dan jangan ditaruh di kode.
+- Scope `drive.file`: aplikasi hanya bisa membuka berkas yang dipilih petugas di Picker.
+- **Tambah petugas**: masukkan Gmail-nya ke *Google Auth Platform › Audience › Test users* **dan**
+  bagikan folder Drive SOBAT TARU ke Gmail tersebut sebagai Pelihat.
+- **Cabut akses**: hapus Gmail dari menu Bagikan folder Drive (dan dari Test users).
+- Selama status OAuth masih *Testing*, peringatan "Google belum memverifikasi aplikasi ini" itu normal:
+  pilih *Lanjutkan*. Izin login di mode Testing berlaku 7 hari, setelah itu petugas cukup masuk lagi.
+- API key dibatasi ke `https://ksbatrbpn.github.io/sobattaru/*`, jadi tombol ini hanya berfungsi di situs
+  tersebut. Untuk uji di komputer lokal, tambahkan alamat localhost di pengaturan API key dan di
+  *Authorized JavaScript origins* Client ID.
