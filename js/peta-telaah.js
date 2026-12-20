@@ -924,7 +924,7 @@
     var sc=subjectCenter(),regP=window.sobatAkses?window.sobatAkses.daftar('telaah',{desa:$('ptDesa').value.trim(),kecamatan:$('ptKec').value.trim(),koordinat:sc.lat.toFixed(6)+', '+sc.lng.toFixed(6),luas:Math.round(totalArea()*100)/100,
       ket:[R.title.pemohon?'Pemohon '+R.title.pemohon:'',R.info.nib?'NIB '+R.info.nib:R.info.excel?'Koordinat Excel':R.info.digit?'Poligon digitasi':'',R.paper].filter(Boolean).join('; ')}):Promise.resolve(null);
     regP.then(function(reg){
-    var st2=window.sobatAkses?window.sobatAkses.stempel(reg):{css:'',mini:'',tanda:''};
+    var st2={css:'',mini:'',tanda:''}; // Format mengikuti juknis: tanpa QR/label register; cetakan tetap dicatat di sheet Rekap.
     var body=R.pages.map(function(page,i){return '<section class="sheet"><div class="mapbox"><div class="map"></div>'+st2.mini+'</div>'+(R.theme==='2'?sideTheme2(R,page,i+1,n):sideTheme1(R,page))+'</section>';}).join('');
     var paper=PAPERS[R.paper]||PAPERS.A3;
     var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(R.filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+sheetCss(R)+st2.css+'.mapbox .sa-mini{left:2mm;bottom:2mm}</style></head><body>'+st2.tanda+
