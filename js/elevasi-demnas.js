@@ -2,13 +2,18 @@
  * Sumber: ArcGIS ImageServer publik BIG, https://geoservices.big.go.id/raster/rest/services/DEMNAS/DEM_Indonesia/ImageServer
  * Nilai diambil lewat /getSamples saat titik/bidang dianalisis, lalu ditampilkan di panel hasil analisis
  * (elemen [data-st-elev]) dan di laporan PDF. Tidak ada data yang diunduh/di-host sendiri.
+ * Cadangan: bila DEMNAS tidak merespons (server BIG sering lambat/tidak dapat dihubungi dari luar jaringannya),
+ * elevasi dibaca dari AWS Terrain Tiles (format Terrarium, SRTM ±30 m di Indonesia), yang mengizinkan CORS.
  * Catatan: pada resolusi asli (±8 m) layanan BIG saat ini mengembalikan nilai kosong (1.13e+38), sehingga
  * nilai diminta dari tingkat overview pertama (±16 m). Bila tetap kosong, dicoba tingkat yang lebih kasar. */
 (function () {
   'use strict';
   var SERVICE = 'https://geoservices.big.go.id/raster/rest/services/DEMNAS/DEM_Indonesia/ImageServer';
   var PIXEL_STEPS = [0.0002, 0.002]; // derajat: overview ±16 m, cadangan ±220 m
-  var TIMEOUT = 12000;
+  var TIMEOUT = 7000;
+  var TERRARIUM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/', TERRARIUM_Z = 14;
+  // Setelah DEMNAS gagal, langsung pakai cadangan selama 10 menit agar panel tidak menunggu lama.
+  var DEMNAS_PAUSE = 10 * 60 * 1000, demnasDownUntil = 0;
   var EXTENT = { xmin: 94.75, ymin: -11.25, xmax: 141, ymax: 6.25 };
   var cache = Object.create(null), pending = Object.create(null), jsonpSeq = 0, useJsonp = false;
 
@@ -47,7 +52,9 @@
   function getJson(url) {
     if (useJsonp) return viaJsonp(url);
     return viaFetch(url).catch(function (err) {
-      if (err && err.name === 'TypeError') useJsonp = true; // umumnya penolakan CORS
+      // Waktu habis/HTTP galat: server memang tidak menjawab, langsung ke cadangan.
+      if (!err || err.name !== 'TypeError') throw err;
+      useJsonp = true; // TypeError umumnya penolakan CORS: coba JSONP
       return viaJsonp(url);
     });
   }
@@ -61,45 +68,94 @@
     if (!isFinite(v) || Math.abs(v) > 1e6) return { broken: true }; // nilai kosong 1.13e+38 dari layanan
     return { value: v, resolution: s.resolution ? Number(s.resolution) * 111320 : null };
   }
+  function demnas(lat, lng) {
+    var step = 0;
+    function attempt() {
+      return getJson(sampleUrl(lat, lng, PIXEL_STEPS[step])).then(parseSample).then(function (r) {
+        if (r.broken && ++step < PIXEL_STEPS.length) return attempt();
+        if (r.broken) throw new Error('DEMNAS tanpa nilai');
+        if (r.value != null) r.source = 'DEMNAS BIG';
+        return r;
+      });
+    }
+    return attempt();
+  }
+
+  // Cadangan: satu ubin PNG Terrarium, elevasi = (R*256 + G + B/256) - 32768.
+  var tileCache = Object.create(null);
+  function terrariumTile(x, y) {
+    var k = x + '/' + y;
+    if (!tileCache[k]) {
+      tileCache[k] = new Promise(function (resolve, reject) {
+        var img = new Image(), timer = setTimeout(function () { reject(new Error('Waktu tunggu ubin elevasi habis')); }, 15000);
+        img.crossOrigin = 'anonymous';
+        img.onload = function () {
+          clearTimeout(timer);
+          try {
+            var c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+            var ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+            resolve({ data: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+          } catch (e) { reject(e); }
+        };
+        img.onerror = function () { clearTimeout(timer); reject(new Error('Ubin elevasi gagal dimuat')); };
+        img.src = TERRARIUM + TERRARIUM_Z + '/' + k + '.png';
+      });
+      tileCache[k].catch(function () { delete tileCache[k]; });
+    }
+    return tileCache[k];
+  }
+  function terrarium(lat, lng) {
+    var n = Math.pow(2, TERRARIUM_Z), rad = lat * Math.PI / 180,
+      fx = (lng + 180) / 360 * n, fy = (1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n,
+      x = Math.floor(fx), y = Math.floor(fy);
+    return terrariumTile(x, y).then(function (t) {
+      // Interpolasi bilinear dari 4 piksel terdekat dalam ubin yang sama.
+      var px = Math.min(t.w - 1.001, Math.max(0, (fx - x) * t.w - 0.5)), py = Math.min(t.h - 1.001, Math.max(0, (fy - y) * t.h - 0.5)),
+        x0 = Math.floor(px), y0 = Math.floor(py), dx = px - x0, dy = py - y0;
+      function at(ix, iy) { var i = (iy * t.w + ix) * 4, d = t.data; return d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768; }
+      var v = at(x0, y0) * (1 - dx) * (1 - dy) + at(x0 + 1, y0) * dx * (1 - dy) + at(x0, y0 + 1) * (1 - dx) * dy + at(x0 + 1, y0 + 1) * dx * dy;
+      // Laut pada data ini bernilai ≤ 0: anggap perairan/tanpa data.
+      if (!isFinite(v) || v <= 0) return { value: null };
+      return { value: v, resolution: 30, source: 'SRTM (AWS Terrain Tiles)', fallback: true };
+    });
+  }
+
   function lookup(lat, lng) {
     lat = Number(lat); lng = Number(lng);
     var k = key(lat, lng);
     if (cache[k]) return Promise.resolve(cache[k]);
     if (pending[k]) return pending[k];
     if (!inExtent(lat, lng)) return Promise.resolve({ value: null, outside: true });
-    var step = 0;
-    function attempt() {
-      return getJson(sampleUrl(lat, lng, PIXEL_STEPS[step])).then(parseSample).then(function (r) {
-        if (r.broken && ++step < PIXEL_STEPS.length) return attempt();
-        if (r.broken) return { value: null };
-        return r;
-      });
-    }
-    pending[k] = attempt().then(function (r) { cache[k] = r; delete pending[k]; return r; },
+    var first = Date.now() < demnasDownUntil ? Promise.reject(new Error('DEMNAS dilewati sementara')) : demnas(lat, lng);
+    pending[k] = first.catch(function (err) {
+      if (!/dilewati/.test(err && err.message)) demnasDownUntil = Date.now() + DEMNAS_PAUSE;
+      return terrarium(lat, lng);
+    }).then(function (r) { cache[k] = r; delete pending[k]; return r; },
       function (err) { delete pending[k]; throw err; });
     return pending[k];
   }
 
   function fmt(v) { return v.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
   function resText(r) { return r.resolution ? ' • resolusi ±' + Math.round(r.resolution) + ' m' : ''; }
+  function srcText(r) { return (r.source || 'DEMNAS BIG') + resText(r); }
 
   // Isi semua [data-st-elev data-lat data-lng] di dalam root.
   function fillNode(node) {
     var lat = Number(node.getAttribute('data-lat')), lng = Number(node.getAttribute('data-lng'));
     if (!isFinite(lat) || !isFinite(lng)) return;
     node.className = 'st-elev loading';
-    node.innerHTML = 'memuat DEMNAS BIG…';
+    node.innerHTML = 'memuat…';
     lookup(lat, lng).then(function (r) {
       if (r.value == null) {
         node.className = 'st-elev muted';
-        node.textContent = r.outside ? 'di luar cakupan DEMNAS' : 'tidak ada data (kemungkinan perairan)';
+        node.textContent = r.outside ? 'di luar cakupan data elevasi' : 'tidak ada data (kemungkinan perairan)';
         return;
       }
       node.className = 'st-elev';
-      node.innerHTML = '<code>±' + fmt(r.value) + ' mdpl</code><small>DEMNAS BIG' + resText(r) + '</small>';
+      node.innerHTML = '<code>±' + fmt(r.value) + ' mdpl</code><small>' + srcText(r) + (r.fallback ? ' (DEMNAS BIG tidak merespons)' : '') + '</small>';
     }).catch(function () {
       node.className = 'st-elev error';
-      node.innerHTML = 'server DEMNAS BIG tidak merespons <button type="button" class="st-elev-retry">Coba lagi</button>';
+      node.innerHTML = 'data elevasi tidak dapat dimuat <button type="button" class="st-elev-retry">Coba lagi</button>';
       node.querySelector('button').addEventListener('click', function (e) { e.preventDefault(); fillNode(node); });
     });
   }
@@ -113,7 +169,7 @@
     // Untuk laporan PDF: teks elevasi bila nilainya sudah termuat, selain itu ''.
     reportText: function (lat, lng) {
       var r = cache[key(lat, lng)];
-      return r && r.value != null ? 'Elevasi ±' + fmt(r.value) + ' mdpl (DEMNAS BIG' + resText(r) + ')' : '';
+      return r && r.value != null ? 'Elevasi ±' + fmt(r.value) + ' mdpl (' + srcText(r) + ')' : '';
     }
   };
 

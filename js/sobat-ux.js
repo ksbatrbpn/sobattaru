@@ -1178,8 +1178,8 @@
     if(model.places.length)return model.places.map(function(p){return '<b>Kec. '+esc(p.name)+'</b>';}).join('')+'<small>Sumbawa Barat</small>';
     return '<b>—</b>';
   }
-  // Elevasi (mdpl) DEMNAS BIG diisi js/elevasi-demnas.js setelah panel digambar.
-  function elevSlot(lat,lng){return window.sobatElevasi?'<span class="st-elev loading" data-st-elev data-lat="'+lat.toFixed(6)+'" data-lng="'+lng.toFixed(6)+'">memuat DEMNAS BIG…</span>':'—';}
+  // Elevasi (mdpl) DEMNAS BIG (cadangan SRTM) diisi js/elevasi-demnas.js setelah panel digambar.
+  function elevSlot(lat,lng){return window.sobatElevasi?'<span class="st-elev loading" data-st-elev data-lat="'+lat.toFixed(6)+'" data-lng="'+lng.toFixed(6)+'">memuat…</span>':'—';}
   function analysisHtml(model,options){
     var polygon=model.mode==='polygon',subject=polygon?'Bidang':'Lokasi';
     var inside=model.results.filter(function(r){return r.inside;}),outside=model.results.filter(function(r){return !r.inside&&!r.pending;});
