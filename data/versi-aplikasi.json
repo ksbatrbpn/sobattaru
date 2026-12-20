@@ -1,9 +1,15 @@
 {
-  "versi": "7.2",
-  "pembaruan": 57,
-  "tanggal": "2026-12-20T14:04:35+08:00",
-  "commit": "dade034",
+  "versi": "7.3",
+  "pembaruan": 58,
+  "tanggal": "2026-12-20T14:20:34+08:00",
+  "commit": "0cab2a0",
   "riwayat": [
+    {
+      "versi": "7.3",
+      "pembaruan": 58,
+      "tanggal": "2026-12-20T14:20:34+08:00",
+      "judul": "Buku Tamu akun yang masuk + status Izinkan/Blokir"
+    },
     {
       "versi": "7.2",
       "pembaruan": 57,
@@ -117,12 +123,6 @@
       "pembaruan": 39,
       "tanggal": "2026-12-18T22:06:16+08:00",
       "judul": "Tampilkan panjang sisi poligon di peta"
-    },
-    {
-      "versi": "5.3",
-      "pembaruan": 38,
-      "tanggal": "2026-12-15T14:54:07+08:00",
-      "judul": "Luas TM-3 sama dengan LUASPETA, tampilkan luas tertulis, dan pilihan acuan luas"
     }
   ]
 }
