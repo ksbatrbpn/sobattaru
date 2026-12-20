@@ -165,7 +165,7 @@ atau berisi ZIP per kecamatan; bila ada lebih dari satu Shapefile, petugas memil
   bagikan folder Drive SOBAT TARU ke Gmail tersebut sebagai Pelihat.
 - **Cabut akses**: hapus Gmail dari menu Bagikan folder Drive (dan dari Test users).
 - Selama status OAuth masih *Testing*, peringatan "Google belum memverifikasi aplikasi ini" itu normal:
-  pilih *Lanjutkan*. Izin login di mode Testing berlaku 7 hari, setelah itu petugas cukup masuk lagi.
+  pilih *Lanjutkan*. Login berlaku sekitar 1 jam per tab; setelah itu tombol akan meminta masuk lagi.
 - API key dibatasi ke `https://ksbatrbpn.github.io/sobattaru/*`, jadi tombol ini hanya berfungsi di situs
   tersebut. Untuk uji di komputer lokal, tambahkan alamat localhost di pengaturan API key dan di
   *Authorized JavaScript origins* Client ID.
