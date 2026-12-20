@@ -333,6 +333,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
             var sisa=(+info.pembaruan-lama)-item.length;
             if(sisa>0){var li=document.createElement('li');li.className='ayb-sisa';li.textContent='… dan '+sisa+' pembaruan sebelumnya';list.appendChild(li);}
             modal.classList.add('open');
+            tandaiDilihat();   // catat saat tampil, agar tidak muncul lagi meski halaman dimuat ulang
           }
           function tutupApaYangBaru(){var modal=document.getElementById('apaYangBaruModal');if(modal)modal.classList.remove('open');tandaiDilihat();}
           // Muncul sekali setelah splash selesai dan tidak ada jendela lain yang terbuka.
