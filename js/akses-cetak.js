@@ -42,7 +42,7 @@
     try{mem=JSON.parse(sessionStorage.getItem(KEY)||'null');}catch(_e){mem=null;}
     return mem;
   }
-  function simpan(s){mem=s;try{if(s)sessionStorage.setItem(KEY,JSON.stringify(s));else sessionStorage.removeItem(KEY);}catch(_e){}}
+  function simpan(s){mem=s;try{if(s)sessionStorage.setItem(KEY,JSON.stringify(s));else sessionStorage.removeItem(KEY);}catch(_e){}perbaruiUi();}
   function tokenBerlaku(s){return !!(s&&s.token&&Date.now()<s.exp-60000);}
   function profilSegar(s){return tokenBerlaku(s)&&s.profil&&Date.now()-(s.t||0)<SEGAR_MS;}
   function punya(s,izin){return !!(s&&s.izin&&s.izin.indexOf(izin)>=0);}
@@ -121,6 +121,7 @@
     '.sa-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.sa-actions.one{grid-template-columns:1fr}'+
     '.sa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid #c9dad5;border-radius:10px;background:#fff;color:#0b4f44;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}'+
     '.sa-btn.primary{background:#0b4f44;border-color:#0b4f44;color:#fff}.sa-btn:disabled{opacity:.55;cursor:wait}'+
+    '.sa-hak{list-style:none;padding-left:12px}.sa-hak li{margin:0}.sa-hak li.ok{color:#0b6b4f;font-weight:700}.sa-hak li.no{color:#8a9a96}'+
     '.sa-g{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#fff;align-items:center;justify-content:center}'+
     '@media(max-width:480px){.sa-shell{align-items:flex-end;padding:0}.sa-box{width:100%;border-radius:18px 18px 0 0;padding:22px 18px calc(18px + env(safe-area-inset-bottom))}}';
   var G_SVG='<span class="sa-g"><svg width="14" height="14" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></span>';
@@ -142,7 +143,7 @@
       else if(a==='keluar'){keluar();tutup();toast('Sudah keluar dari akun cetak.',3000);}
       else if(a==='lanjut'){var t=tunda;tutup();if(t&&t.lanjut)t.lanjut(sesi());}
       else if(a==='ringkas'){var t2=tunda;tutup();var go=t2&&t2.jenis==='ringkas'&&t2.lanjut?t2.lanjut:window.sobatCetakRingkasNow;if(typeof go==='function')go(sesi());}
-      else if(a==='ulang'){var t3=tunda;if(t3)minta(t3.jenis,t3.lanjut,t3.opt);}
+      else if(a==='ulang'){var t3=tunda;if(t3&&t3.jenis===null)bukaAkun();else if(t3)minta(t3.jenis,t3.lanjut,t3.opt);}
     });
     document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&shell.classList.contains('open')){ev.stopPropagation();tutup();}},true);
   }
@@ -157,7 +158,7 @@
   }
   function layarMasuk(jenis,pesan){
     buka('<div class="sa-ico"><i class="fas fa-user-lock" aria-hidden="true"></i></div><h2 id="saTitle">Masuk untuk Mencetak</h2>'+
-      '<p>'+esc(NAMA[jenis]||'Cetak')+' memerlukan akun Google. Setiap cetakan dicatat dan diberi nomor register. Yang dibaca dari akun Anda hanya nama dan alamat email.</p>'+
+      '<p>'+(jenis?esc(NAMA[jenis])+' memerlukan akun Google.':'Masuk dengan akun Google untuk membuka fitur cetak sesuai profil akses Anda.')+' Setiap cetakan dicatat dan diberi nomor register. Yang dibaca dari akun Anda hanya nama dan alamat email.</p>'+
       '<div class="sa-msg" id="saMsg" role="status" aria-live="polite">'+esc(pesan||'')+'</div>'+
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="masuk">'+G_SVG+'Masuk dengan Google</button></div>');
     muatGis().catch(function(){});
@@ -190,6 +191,24 @@
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="lanjut"><i class="fas fa-print" aria-hidden="true"></i>Lanjut cetak</button></div>');
   }
 
+  var HAK=[['ringkas','Cetak Ringkas'],['lengkap','Cetak hasil analisis lengkap & Cetak 1 Halaman'],['analisis','Peta Analisis'],['telaah','Peta Telaah Spasial']];
+  function layarAkun(){
+    var s=sesi();
+    buka('<div class="sa-ico"><i class="fas fa-user-check" aria-hidden="true"></i></div><h2 id="saTitle">'+esc(s&&(s.nama||s.email)||'Akun cetak')+'</h2>'+
+      '<p>'+esc(s&&s.email||'')+' • profil <b>'+esc(s&&s.profil||'Umum')+'</b></p>'+
+      '<ul class="sa-list sa-hak">'+HAK.map(function(h){var ok=punya(s,h[0]);return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+esc(h[1])+'</li>';}).join('')+'</ul>'+
+      (punya(s,'lengkap')?'':'<div class="sa-note">Cetak lengkap, Peta Analisis, dan Telaah Spasial diberikan kepada petugas Kantor Pertanahan oleh admin SOBAT TARU.</div>')+
+      '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="keluar">Keluar</button><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
+  }
+  function bukaAkun(){
+    if(!aktif())return;
+    var s=sesi();
+    tunda={jenis:null,lanjut:null,opt:{}};
+    if(profilSegar(s)){layarAkun();return;}
+    if(tokenBerlaku(s)){layarMemuat();muatProfil().then(function(){if(tunda&&tunda.jenis===null)layarAkun();}).catch(function(e){if(tunda)layarGagal(e&&e.pesan);});return;}
+    simpan(null);layarMasuk(null);
+  }
+
   function klikMasuk(pilihAkun){
     if(sibuk)return;var t=tunda;if(!t)return;
     var btn=shell.querySelector('[data-sa="masuk"]'),msg=$('saMsg');
@@ -209,6 +228,7 @@
 
   function putuskan(jenis,lanjut,opt,sync){
     var s=sesi();tunda={jenis:jenis,lanjut:lanjut,opt:opt};
+    if(jenis===null){layarAkun();return;}
     if(jenis==='ringkas'){layarRingkas(false);return;}
     if(punya(s,IZIN[jenis])){
       if(opt.popup&&!sync){layarLanjut(jenis);return;}
@@ -291,7 +311,57 @@
 
   function akunTeks(){var s=sesi();return aktif()&&s&&s.email?s.email+' • '+(s.profil||'Umum'):'';}
 
-  window.sobatAkses={aktif:aktif,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,_config:CONFIG};
+  /* ---------- Tampilan: tombol akun di header & tombol cetak hanya setelah masuk ---------- */
+  var uiCss=
+    'body.sa-anon [data-st-print],body.sa-anon [data-cetak-eksplor],body.sa-anon [data-st-peta-analisis],body.sa-anon [data-peta-telaah],'+
+    'body.sa-no-lengkap [data-cetak-eksplor],body.sa-no-analisis [data-st-peta-analisis],body.sa-no-telaah [data-peta-telaah]{display:none!important}'+
+    'body:not(.sa-anon) [data-sa-masuk-cetak]{display:none!important}'+
+    '.sa-akun-btn{display:inline-flex;align-items:center;gap:7px;max-width:230px;height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.45);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font:600 13.5px/1 inherit;cursor:pointer;white-space:nowrap}'+
+    '.sa-akun-btn:hover{background:rgba(255,255,255,.2)}.sa-akun-btn .sa-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#0b4f44;font-size:11px;font-weight:800;flex:0 0 auto}'+
+    '.sa-akun-btn .sa-nm{overflow:hidden;text-overflow:ellipsis}.sa-akun-btn .sa-pf{padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.2);font-size:11px}'+
+    '.sobat-header .st-nav .sa-akun-btn{order:11;margin-left:8px}.sa-akun-hp{display:none}'+
+    '@media (max-width:1180px){.st-nav .sa-akun-btn .sa-pf{display:none}.st-nav .sa-akun-btn{max-width:150px}}'+
+    '@media (max-width:760px){.sa-akun-hp{display:inline-flex;position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);height:36px;max-width:46vw;z-index:5}.sa-akun-hp .sa-pf{display:none}}';
+  var tombolAkun=[];
+  function avatar(s){var t=String(s&&(s.nama||s.email)||'?').trim();return esc(t.charAt(0).toUpperCase()||'?');}
+  function perbaruiUi(){
+    var b=document.body;if(!b)return;
+    var on=aktif(),s=sesi(),masuk=on&&tokenBerlaku(s)&&!!(s&&s.profil);
+    b.classList.toggle('sa-anon',on&&!masuk);
+    ['lengkap','analisis','telaah'].forEach(function(k){b.classList.toggle('sa-no-'+k,on&&masuk&&!punya(s,k));});
+    tombolAkun.forEach(function(btn){
+      btn.hidden=!on;
+      btn.innerHTML=masuk?'<span class="sa-av">'+avatar(s)+'</span><span class="sa-nm">'+esc(String(s.nama||s.email).split(' ')[0])+'</span><span class="sa-pf">'+esc(s.profil)+'</span>':G_SVG+'<span class="sa-nm">Masuk</span>';
+      btn.title=masuk?'Akun cetak: '+s.email+' ('+s.profil+')':'Masuk dengan Google untuk mencetak';
+    });
+  }
+  function pasangUi(){
+    var st=document.createElement('style');st.textContent=uiCss;document.head.appendChild(st);
+    var nav=document.querySelector('.sobat-header .st-nav'),head=document.querySelector('.sobat-header');
+    function buat(cls){var btn=document.createElement('button');btn.type='button';btn.className='sa-akun-btn '+cls;btn.addEventListener('click',bukaAkun);tombolAkun.push(btn);return btn;}
+    if(nav)nav.appendChild(buat('sa-akun-desk'));
+    if(head){if(getComputedStyle(head).position==='static')head.style.position='relative';head.appendChild(buat('sa-akun-hp'));}
+    // Di panel hasil, tombol Cetak PDF diganti ajakan masuk selama belum login.
+    var body=document.getElementById('stResultBody');
+    function ajak(root){
+      if(!root||!root.querySelectorAll)return;
+      root.querySelectorAll('[data-st-print]').forEach(function(p){
+        if(p.nextElementSibling&&p.nextElementSibling.hasAttribute('data-sa-masuk-cetak'))return;
+        var a=document.createElement('button');a.type='button';a.className=p.className;a.setAttribute('data-sa-masuk-cetak','');
+        a.innerHTML='<i class="fas fa-lock" aria-hidden="true"></i>Cetak PDF';a.title='Masuk dengan Google untuk mencetak';
+        a.addEventListener('click',function(){minta('lengkap',function(){if(window.sobatOpenPrintSetup)window.sobatOpenPrintSetup();});});
+        p.parentNode.insertBefore(a,p.nextSibling);
+      });
+    }
+    if(body){ajak(body);new MutationObserver(function(){ajak(body);}).observe(body,{childList:true,subtree:true});}
+    perbaruiUi();
+    // Token Google berlaku ±1 jam: perbarui tampilan saat berakhir.
+    setInterval(perbaruiUi,60000);
+  }
+  if(document.body&&!/verifikasi\.html/.test(location.pathname))pasangUi();
+  else if(!/verifikasi\.html/.test(location.pathname))document.addEventListener('DOMContentLoaded',pasangUi);
+
+  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,_config:CONFIG};
 
   /* ---------- Pasang ke fitur cetak yang sudah ada ---------- */
   // Peta Analisis & Peta Telaah memanggil window.sobatKunci.minta(nama, lanjut).
