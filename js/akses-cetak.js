@@ -102,6 +102,12 @@
         .then(function(u){var n=sesi();n.nama=u.name||'';n.email=u.email||'';simpan(n);return muatProfil();});
     });
   }
+  var latar=null;
+  function segarkanLatar(){
+    if(latar||!aktif())return;
+    var s=sesi();if(!tokenBerlaku(s)||profilSegar(s))return;
+    latar=muatProfil().catch(function(){}).then(function(){latar=null;});
+  }
   function keluar(){
     var s=sesi();simpan(null);
     if(s&&s.token&&window.google&&google.accounts&&google.accounts.oauth2)try{google.accounts.oauth2.revoke(s.token,function(){});}catch(_e){}
@@ -204,7 +210,7 @@
     if(!aktif())return;
     var s=sesi();
     tunda={jenis:null,lanjut:null,opt:{}};
-    if(profilSegar(s)){layarAkun();return;}
+    if(profilSegar(s)||(tokenBerlaku(s)&&s.profil)){segarkanLatar();layarAkun();return;}
     if(tokenBerlaku(s)){layarMemuat();muatProfil().then(function(){if(tunda&&tunda.jenis===null)layarAkun();}).catch(function(e){if(tunda)layarGagal(e&&e.pesan);});return;}
     simpan(null);layarMasuk(null);
   }
@@ -249,6 +255,9 @@
     var s=sesi();
     tunda={jenis:jenis,lanjut:lanjut,opt:opt};
     if(profilSegar(s)){putuskan(jenis,lanjut,opt,true);return;}
+    // Profil sudah pernah dibaca dan sesi Google masih berlaku: langsung pakai, perbarui diam-diam di latar.
+    // Hak cetak tetap diperiksa ulang oleh Apps Script saat nomor register dibuat.
+    if(tokenBerlaku(s)&&s.profil){segarkanLatar();putuskan(jenis,lanjut,opt,true);return;}
     if(tokenBerlaku(s)){
       layarMemuat();
       muatProfil().then(function(){if(!tunda||tunda.lanjut!==lanjut)return;putuskan(jenis,lanjut,opt,false);})
@@ -354,7 +363,7 @@
       });
     }
     if(body){ajak(body);new MutationObserver(function(){ajak(body);}).observe(body,{childList:true,subtree:true});}
-    perbaruiUi();
+    perbaruiUi();segarkanLatar();
     // Token Google berlaku ±1 jam: perbarui tampilan saat berakhir.
     setInterval(perbaruiUi,60000);
   }
