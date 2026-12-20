@@ -110,6 +110,9 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 - Sheet **Rekap Umum** (Cetak Ringkas, cetak lengkap, Cetak 1 Halaman), **Rekap Peta Analisis**, dan **Rekap Telaah Spasial**: terisi otomatis setiap kali mencetak (no. register, waktu,
   email, profil, jenis cetak, desa, kecamatan, koordinat, luas, keterangan,
   kode verifikasi).
+- Sheet **Buku Tamu**: setiap akun yang masuk (termasuk Umum) beserta waktu
+  pertama/terakhir masuk dan jumlah masuk. Ubah kolom **Status** menjadi `Blokir`
+  untuk menutup semua akses cetak akun tersebut (berlaku dalam beberapa detik).
 - Cetak Ringkas, cetak lengkap, dan Cetak 1 Halaman memuat nomor register dan QR
   ke `verifikasi.html` untuk cek keaslian. Peta Analisis dan Peta Telaah Spasial
   mengikuti format juknis tanpa QR, tetapi tetap dicatat di sheet rekap. Cetakan yang gagal dicatat diberi tanda air "DRAF – TIDAK TERDAFTAR".

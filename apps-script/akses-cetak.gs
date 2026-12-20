@@ -6,7 +6,7 @@
  *  2. Ekstensi → Apps Script. Hapus isi Code.gs, tempel seluruh isi berkas ini, Simpan.
  *  3. Pilih fungsi `siapkan` di toolbar lalu klik Jalankan. Izinkan akses yang diminta.
  *     Fungsi ini membuat sheet "Akses" (dengan dropdown profil) serta "Rekap Umum",
- *     "Rekap Peta Analisis", dan "Rekap Telaah Spasial",
+ *     "Rekap Peta Analisis", "Rekap Telaah Spasial", dan "Buku Tamu" (akun yang masuk + status Izinkan/Blokir),
  *     serta kunci rahasia untuk kode verifikasi.
  *  4. Terapkan → Deployment baru → jenis "Aplikasi web":
  *       - Jalankan sebagai: Saya
@@ -25,6 +25,10 @@ var SHEET_AKSES = 'Akses';
 var REKAP_UMUM = 'Rekap Umum';
 var REKAP_SHEETS = [REKAP_UMUM, 'Rekap Peta Analisis', 'Rekap Telaah Spasial'];
 var REKAP_LAMA = 'Rekap';
+// Buku Tamu: setiap akun yang masuk (termasuk Umum), dengan kolom Status Izinkan/Blokir.
+var SHEET_TAMU = 'Buku Tamu';
+var TAMU_KOLOM = ['Email', 'Nama', 'Profil', 'Pertama Masuk', 'Terakhir Masuk', 'Jumlah Masuk', 'Status', 'Catatan'];
+var STATUS_PILIHAN = ['Izinkan', 'Blokir'];
 var PREFIX = 'ST';
 
 // Izin tiap profil. "Umum" berlaku untuk semua akun yang tidak terdaftar di sheet Akses.
@@ -33,7 +37,8 @@ var PROFIL = {
   'Pegawai Kantah': ['ringkas', 'lengkap'],
   'Peta Analisis':  ['ringkas', 'lengkap', 'analisis'],
   'Telaah Spasial': ['ringkas', 'lengkap', 'telaah'],
-  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah']
+  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah'],
+  'Diblokir':       []
 };
 var PROFIL_PILIHAN = ['Pegawai Kantah', 'Peta Analisis', 'Telaah Spasial', 'Semua'];
 
@@ -66,6 +71,7 @@ function siapkan() {
   akses.setColumnWidth(1, 260); akses.setColumnWidth(2, 200); akses.setColumnWidth(3, 150); akses.setColumnWidth(5, 260);
 
   REKAP_SHEETS.forEach(function (nama) { sheetRekap(nama); });
+  sheetTamu();
 
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('RAHASIA')) props.setProperty('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
@@ -87,6 +93,63 @@ function sheetRekap(nama) {
     sh.getRange(1, 1, 1, REKAP_KOLOM.length).setFontWeight('bold').setBackground('#0b4f44').setFontColor('#ffffff');
   }
   return sh;
+}
+
+function sheetTamu() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_TAMU);
+  if (sh) return sh;
+  sh = ss.insertSheet(SHEET_TAMU);
+  sh.appendRow(TAMU_KOLOM);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, TAMU_KOLOM.length).setFontWeight('bold').setBackground('#0b4f44').setFontColor('#ffffff');
+  sh.getRange('G2:G5000').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(STATUS_PILIHAN, true).setAllowInvalid(false)
+    .setHelpText('Blokir: akun tidak dapat mencetak apa pun. Izinkan: akses sesuai profil.').build());
+  sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 180); sh.setColumnWidth(8, 220);
+  return sh;
+}
+
+// Daftar email yang diblokir disimpan di cache (5 menit) agar pemeriksaan tidak membaca sheet setiap kali.
+// Cache dikosongkan otomatis saat kolom Status di Buku Tamu diubah (lihat onEdit).
+function daftarBlokir() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('blokir');
+  if (hit !== null) return JSON.parse(hit);
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TAMU), list = [];
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(function (r) {
+      if (String(r[6]).trim().toLowerCase() === 'blokir') list.push(String(r[0]).trim().toLowerCase());
+    });
+  }
+  cache.put('blokir', JSON.stringify(list), 300);
+  return list;
+}
+function onEdit(e) {
+  try {
+    if (e && e.range && e.range.getSheet().getName() === SHEET_TAMU) CacheService.getScriptCache().remove('blokir');
+  } catch (err) {}
+}
+
+// Dicatat hanya saat pengguna benar-benar masuk (bukan setiap pembaruan profil di latar).
+function catatTamu(p) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = sheetTamu(), now = new Date();
+    var cell = sh.getRange('A:A').createTextFinder(p.email).matchEntireCell(true).matchCase(false).findNext();
+    if (cell && cell.getRow() > 1) {
+      var r = cell.getRow(), n = Number(sh.getRange(r, 6).getValue()) || 0;
+      sh.getRange(r, 2, 1, 1).setValue(p.nama);
+      sh.getRange(r, 3, 1, 1).setValue(p.profil);
+      sh.getRange(r, 5, 1, 2).setValues([[now, n + 1]]);
+    } else {
+      var at = sh.getLastRow() + 1;
+      sh.getRange(at, 1, 1, 3).setNumberFormat('@');
+      sh.getRange(at, 1, 1, 7).setValues([[p.email, p.nama, p.profil, now, now, 1, 'Izinkan']]);
+      sh.getRange(at, 4, 1, 2).setNumberFormat('dd/MM/yyyy HH:mm');
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ---------------- Endpoint ---------------- */
@@ -137,6 +200,7 @@ function akun(token) {
 }
 
 function profilDari(email, namaGoogle) {
+  if (daftarBlokir().indexOf(email) >= 0) return {email: email, nama: namaGoogle || email, profil: 'Diblokir', izin: []};
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES);
   var rows = sh ? sh.getDataRange().getValues() : [];
   for (var i = 1; i < rows.length; i++) {
@@ -153,6 +217,7 @@ function profilDari(email, namaGoogle) {
 function aksiProfil(b) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
+  if (b.masuk) { try { catatTamu(p); } catch (err) {} }
   return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin};
 }
 

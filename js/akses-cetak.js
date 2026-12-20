@@ -88,9 +88,9 @@
       .then(function(r){if(!r.ok)throw new Error('http');return r.json();})
       .finally(function(){clearTimeout(timer);});
   }
-  function muatProfil(){
+  function muatProfil(masuk){
     var s=sesi();
-    return panggil({aksi:'profil',token:s.token,nama:s.nama||''}).then(function(j){
+    return panggil({aksi:'profil',token:s.token,nama:s.nama||'',masuk:!!masuk}).then(function(j){
       if(!j||!j.ok){var e=new Error('profil');e.pesan=(j&&j.pesan)||'Profil akses tidak dapat dibaca.';throw e;}
       var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];n.t=Date.now();simpan(n);return n;
     });
@@ -99,7 +99,7 @@
     return muatGis().then(function(){return mintaToken(pilihAkun);}).then(function(r){
       var s={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};simpan(s);
       return fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+s.token}}).then(function(x){return x.ok?x.json():{};}).catch(function(){return {};})
-        .then(function(u){var n=sesi();n.nama=u.name||'';n.email=u.email||'';simpan(n);return muatProfil();});
+        .then(function(u){var n=sesi();n.nama=u.name||'';n.email=u.email||'';simpan(n);return muatProfil(true);});
     });
   }
   var latar=null;
@@ -191,6 +191,12 @@
       '<p>Profil akun Anda (<b>'+esc(s&&s.profil||'Umum')+'</b>) belum termasuk '+esc(NAMA[jenis])+'. Minta admin SOBAT TARU menambahkan email Anda di sheet Akses.</p>'+akunHtml(s)+
       '<div class="sa-actions one"><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
   }
+  function layarBlokir(){
+    var s=sesi();
+    buka('<div class="sa-ico warn"><i class="fas fa-ban" aria-hidden="true"></i></div><h2 id="saTitle">Akses Cetak Diblokir</h2>'+
+      '<p>Akun ini tidak dapat mencetak di SOBAT TARU. Anda tetap dapat melihat hasil analisis di panel. Hubungi Kantor Pertanahan Kabupaten Sumbawa Barat bila ini keliru.</p>'+akunHtml(s)+
+      '<div class="sa-actions one"><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
+  }
   function layarLanjut(jenis){
     var s=sesi();
     buka('<div class="sa-ico"><i class="fas fa-check" aria-hidden="true"></i></div><h2 id="saTitle">Siap Mencetak</h2><p>'+esc(NAMA[jenis])+' akan dicatat atas nama <b>'+esc(s&&(s.nama||s.email)||'')+'</b>.</p>'+akunHtml(s)+
@@ -235,6 +241,7 @@
   function putuskan(jenis,lanjut,opt,sync){
     var s=sesi();tunda={jenis:jenis,lanjut:lanjut,opt:opt};
     if(jenis===null){layarAkun();return;}
+    if(s&&s.profil==='Diblokir'){layarBlokir();return;}
     if(jenis==='ringkas'){layarRingkas(false);return;}
     if(punya(s,IZIN[jenis])){
       if(opt.popup&&!sync){layarLanjut(jenis);return;}
@@ -323,7 +330,7 @@
   /* ---------- Tampilan: tombol akun di header & tombol cetak hanya setelah masuk ---------- */
   var uiCss=
     'body.sa-anon [data-st-print],body.sa-anon [data-cetak-eksplor],body.sa-anon [data-st-peta-analisis],body.sa-anon [data-peta-telaah],'+
-    'body.sa-no-lengkap [data-cetak-eksplor],body.sa-no-analisis [data-st-peta-analisis],body.sa-no-telaah [data-peta-telaah]{display:none!important}'+
+    'body.sa-no-ringkas [data-st-print],body.sa-no-lengkap [data-cetak-eksplor],body.sa-no-analisis [data-st-peta-analisis],body.sa-no-telaah [data-peta-telaah]{display:none!important}'+
     'body:not(.sa-anon) [data-sa-masuk-cetak]{display:none!important}'+
     '.sa-akun-btn{display:inline-flex;align-items:center;gap:7px;max-width:230px;height:36px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#0b4f44;font:700 13.5px/1 inherit;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}'+
     '.sa-akun-btn:hover{background:#eef8f4}.sa-akun-btn .sa-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#0b4f44;color:#fff;font-size:11px;font-weight:800;flex:0 0 auto}'+
@@ -337,7 +344,7 @@
     var b=document.body;if(!b)return;
     var on=aktif(),s=sesi(),masuk=on&&tokenBerlaku(s)&&!!(s&&s.profil);
     b.classList.toggle('sa-anon',on&&!masuk);
-    ['lengkap','analisis','telaah'].forEach(function(k){b.classList.toggle('sa-no-'+k,on&&masuk&&!punya(s,k));});
+    ['ringkas','lengkap','analisis','telaah'].forEach(function(k){b.classList.toggle('sa-no-'+k,on&&masuk&&!punya(s,k));});
     tombolAkun.forEach(function(btn){
       btn.hidden=!on;
       btn.innerHTML=masuk?'<span class="sa-av">'+avatar(s)+'</span><span class="sa-nm">'+esc(String(s.nama||s.email).split(' ')[0])+'</span><span class="sa-pf">'+esc(s.profil)+'</span>':G_SVG+'<span class="sa-nm">Masuk</span>';
