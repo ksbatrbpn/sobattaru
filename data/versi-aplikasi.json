@@ -1,9 +1,15 @@
 {
-  "versi": "6.2",
-  "pembaruan": 47,
-  "tanggal": "2026-12-20T11:16:03+08:00",
-  "commit": "d64762c",
+  "versi": "6.3",
+  "pembaruan": 48,
+  "tanggal": "2026-12-20T11:23:36+08:00",
+  "commit": "178af77",
   "riwayat": [
+    {
+      "versi": "6.3",
+      "pembaruan": 48,
+      "tanggal": "2026-12-20T11:23:36+08:00",
+      "judul": "Elevasi: cadangan SRTM saat DEMNAS BIG tidak merespons"
+    },
     {
       "versi": "6.2",
       "pembaruan": 47,
@@ -117,12 +123,6 @@
       "pembaruan": 29,
       "tanggal": "2026-12-03T10:19:45+08:00",
       "judul": "Peta Analisis: grid koordinat seimbang dan halus, ketebalan garis konsisten"
-    },
-    {
-      "versi": "4.3",
-      "pembaruan": 28,
-      "tanggal": "2026-12-03T10:12:56+08:00",
-      "judul": "Peta Analisis: rencana Badan Jalan RDTR sebagai faktor pembatas, angka LSD konsisten"
     }
   ]
 }
