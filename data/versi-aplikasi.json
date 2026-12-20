@@ -2,5 +2,127 @@
   "versi": "6.1",
   "pembaruan": 46,
   "tanggal": "2026-12-20T11:07:46+08:00",
-  "commit": "a11b0a5"
+  "commit": "a11b0a5",
+  "riwayat": [
+    {
+      "versi": "6.1",
+      "pembaruan": 46,
+      "tanggal": "2026-12-20T11:07:46+08:00",
+      "judul": "Versi aplikasi dan tanggal pembaruan otomatis tiap merge"
+    },
+    {
+      "versi": "6.0",
+      "pembaruan": 45,
+      "tanggal": "2026-12-20T11:03:01+08:00",
+      "judul": "Ringkas disclaimer dan sembunyikan tombol Tentang"
+    },
+    {
+      "versi": "5.9",
+      "pembaruan": 44,
+      "tanggal": "2026-12-20T10:40:44+08:00",
+      "judul": "Drive: cache ZIP di peramban dan pilih banyak ZIP kecamatan"
+    },
+    {
+      "versi": "5.8",
+      "pembaruan": 43,
+      "tanggal": "2026-12-20T10:29:21+08:00",
+      "judul": "Kotak unggah: cukup satu keterangan akun Gmail terdaftar"
+    },
+    {
+      "versi": "5.7",
+      "pembaruan": 42,
+      "tanggal": "2026-12-20T10:07:42+08:00",
+      "judul": "Ambil SHP dari Google Drive kantor dengan login Google"
+    },
+    {
+      "versi": "5.6",
+      "pembaruan": 41,
+      "tanggal": "2026-12-19T14:55:29+08:00",
+      "judul": "Tambah layer risiko bencana inaRISK dan elevasi (mdpl) di hasil analisis"
+    },
+    {
+      "versi": "5.5",
+      "pembaruan": 40,
+      "tanggal": "2026-12-18T22:16:59+08:00",
+      "judul": "Gaya panjang sisi: garis merah, titik vertex, teks merah"
+    },
+    {
+      "versi": "5.4",
+      "pembaruan": 39,
+      "tanggal": "2026-12-18T22:06:16+08:00",
+      "judul": "Tampilkan panjang sisi poligon di peta"
+    },
+    {
+      "versi": "5.3",
+      "pembaruan": 38,
+      "tanggal": "2026-12-15T14:54:07+08:00",
+      "judul": "Luas TM-3 sama dengan LUASPETA, tampilkan luas tertulis, dan pilihan acuan luas"
+    },
+    {
+      "versi": "5.2",
+      "pembaruan": 37,
+      "tanggal": "2026-12-09T17:30:59+08:00",
+      "judul": "Kunci password untuk Cetak Peta Analisis dan Peta Telaah Spasial"
+    },
+    {
+      "versi": "5.1",
+      "pembaruan": 36,
+      "tanggal": "2026-12-08T16:20:12+08:00",
+      "judul": "Eksplorasi Bidang: opsi Cetak 1 Halaman (bidang + citra satelit + LSD & LP2B)"
+    },
+    {
+      "versi": "5.0",
+      "pembaruan": 35,
+      "tanggal": "2026-12-08T16:19:31+08:00",
+      "judul": "Sumber layer: ganti Bale Ruang NTB dengan regulasi dari SHP"
+    },
+    {
+      "versi": "4.9",
+      "pembaruan": 34,
+      "tanggal": "2026-12-07T17:52:41+08:00",
+      "judul": "Tambah layer KP2B dari Bale Ruang NTB beserta kategorinya"
+    },
+    {
+      "versi": "4.8",
+      "pembaruan": 33,
+      "tanggal": "2026-12-03T11:16:40+08:00",
+      "judul": "Peta analisis: tata letak Fleksibel/Tetap"
+    },
+    {
+      "versi": "4.7",
+      "pembaruan": 32,
+      "tanggal": "2026-12-03T10:48:24+08:00",
+      "judul": "Peta Analisis: kotak putih mata angin dan skala, huruf U/T/S/B"
+    },
+    {
+      "versi": "4.6",
+      "pembaruan": 31,
+      "tanggal": "2026-12-03T10:35:30+08:00",
+      "judul": "Peta Analisis: gambar garis jalan/sungai di luar bidang"
+    },
+    {
+      "versi": "4.5",
+      "pembaruan": 30,
+      "tanggal": "2026-12-03T10:27:02+08:00",
+      "judul": "Poligon bidang: isi memudar otomatis, tinggal garis tepi"
+    },
+    {
+      "versi": "4.4",
+      "pembaruan": 29,
+      "tanggal": "2026-12-03T10:19:45+08:00",
+      "judul": "Peta Analisis: grid koordinat seimbang dan halus, ketebalan garis konsisten"
+    },
+    {
+      "versi": "4.3",
+      "pembaruan": 28,
+      "tanggal": "2026-12-03T10:12:56+08:00",
+      "judul": "Peta Analisis: rencana Badan Jalan RDTR sebagai faktor pembatas, angka LSD konsisten"
+    },
+    {
+      "versi": "4.2",
+      "pembaruan": 27,
+      "tanggal": "2026-12-03T10:07:31+08:00",
+      "judul": "Seret & lepas SHP/KML/PDF KKPR di seluruh layar"
+    }
+  ]
 }

@@ -21,31 +21,59 @@ BASE_MAJOR, BASE_MINOR = 1, 5
 BOT_AUTHORS = {"sobat-taru-sync", "sobat-taru-versi"}
 WITA = timezone(timedelta(hours=8))
 OUT = "data/versi-aplikasi.json"
+RIWAYAT_MAKS = 20                 # jumlah update terbaru untuk jendela "Apa yang baru"
+SEP = "\x1e"
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], text=True).strip()
 
 
+def versi(tenths):
+    return f"{tenths // 10}.{tenths % 10}"
+
+
+def judul(body):
+    """Judul update: untuk merge PR diambil dari judul PR (baris setelah subjek)."""
+    lines = [l.strip() for l in body.strip().splitlines() if l.strip()]
+    if not lines:
+        return "Pembaruan aplikasi"
+    if lines[0].startswith("Merge pull request") and len(lines) > 1:
+        return lines[1]
+    return lines[0]
+
+
 def main():
-    rows = git("log", "--first-parent", "--format=%H|%an|%ct", f"{BASE_COMMIT}..HEAD")
+    rows = git("log", "--first-parent", f"--format=%H%x1f%an%x1f%ct%x1f%B{SEP}", f"{BASE_COMMIT}..HEAD")
     updates = []
-    for line in rows.splitlines():
-        sha, author, ts = line.split("|")
+    for rec in rows.split(SEP):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        sha, author, ts, body = rec.split("\x1f", 3)
         if author not in BOT_AUTHORS:
-            updates.append((sha, int(ts)))
+            updates.append((sha, int(ts), judul(body)))
     count = len(updates)
     if updates:
-        last_sha, last_ts = updates[0]
+        last_sha, last_ts, _ = updates[0]
     else:
         last_sha = git("rev-parse", BASE_COMMIT)
         last_ts = int(git("show", "-s", "--format=%ct", BASE_COMMIT))
     tenths = BASE_MAJOR * 10 + BASE_MINOR + count
     data = {
-        "versi": f"{tenths // 10}.{tenths % 10}",
+        "versi": versi(tenths),
         "pembaruan": count,
         "tanggal": datetime.fromtimestamp(last_ts, WITA).isoformat(),
         "commit": last_sha[:7],
+        "riwayat": [
+            {
+                "versi": versi(BASE_MAJOR * 10 + BASE_MINOR + count - i),
+                "pembaruan": count - i,
+                "tanggal": datetime.fromtimestamp(ts, WITA).isoformat(),
+                "judul": title,
+            }
+            for i, (_, ts, title) in enumerate(updates[:RIWAYAT_MAKS])
+        ],
     }
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     try:
