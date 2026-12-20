@@ -186,3 +186,7 @@ mengecek versi berkas di Drive; ZIP diunduh ulang hanya bila berkas di Drive sud
 - Splash screen menampilkan nomor versi saja; jendela **Tentang** dan
   **Informasi Data** menampilkan versi beserta hari, tanggal, dan jam (WITA)
   pembaruan terakhir.
+- Saat versi berubah sejak terakhir dibuka di perangkat itu, splash menampilkan
+  label **Baru** dan jendela **Apa yang baru** muncul sekali, berisi judul
+  setiap update (diambil otomatis dari judul PR yang di-merge, maksimal 20 terbaru).
+  Kunjungan pertama di perangkat baru tidak memunculkan jendela ini.

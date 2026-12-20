@@ -897,3 +897,15 @@ body.st-result-open .tutorial-coach,body.st-layers-open .tutorial-coach{display:
 .st-sisi-label{position:absolute;left:0;top:0;white-space:nowrap;font:700 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e53935;-webkit-text-stroke:3px #fff;paint-order:stroke fill;text-shadow:0 0 2px #fff,0 0 2px #fff;pointer-events:none;transform-origin:center center;}
 .st-sisi-label.closing{opacity:.75;font-style:italic;}
 @media print{.st-sisi-icon{display:none!important;}}
+/* Penanda update baru: label di splash dan jendela "Apa yang baru". */
+.st-splash-baru{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;background:#fbbc17;color:#3b2a00;font:800 10px/1.5 var(--st-font);letter-spacing:.05em;text-transform:uppercase;vertical-align:1px}
+.apa-yang-baru-dialog{max-width:460px}
+.ayb-intro{margin:0 0 12px;color:#41524d;font-size:14px;line-height:1.5}
+.ayb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:min(52vh,420px);overflow:auto}
+.ayb-list li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #dbe7e3;border-radius:12px;background:#f6faf9}
+.ayb-versi{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:#dcefe9;color:#0d6655;font:700 12px/1.5 var(--st-font);font-variant-numeric:tabular-nums}
+.ayb-judul{flex:1;min-width:0;color:#16332c;font-size:14px;line-height:1.4}
+.ayb-judul small{display:block;margin-top:2px;color:#6b7d78;font-size:12px}
+.ayb-list li.ayb-sisa{justify-content:center;background:transparent;border-style:dashed;color:#6b7d78;font-size:13px}
+.ayb-ok{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#0f7a63;color:#fff;font:600 15px var(--st-font);cursor:pointer}
+.ayb-ok:hover{background:#0d6655}

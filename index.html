@@ -264,7 +264,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 .field-analysis-loading{display:flex;align-items:flex-start;gap:10px;margin:0 0 10px;padding:11px 12px;border:1px solid #cfe1db;border-radius:10px;background:#f4faf8;color:#315b52;font-size:11px;line-height:1.45}.field-analysis-loading i{flex:0 0 18px;width:18px;height:18px;border:2px solid #b8d8d0;border-top-color:#0d806a;border-radius:50%;animation:fieldAnalysisSpin .8s linear infinite}.field-analysis-loading b{display:block;margin-bottom:2px;color:#0d6655;font-size:12px}@keyframes fieldAnalysisSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.field-analysis-loading i{animation:none;border-top-color:#b8d8d0}}
 </style>
         <link rel="stylesheet" href="css/geotag.css?v=1">
-        <link rel="stylesheet" href="css/sobat-ux.css?v=16">
+        <link rel="stylesheet" href="css/sobat-ux.css?v=17">
         <link rel="stylesheet" href="css/sobat-bidang.css?v=2">
         <link rel="stylesheet" href="css/koordinat-manual.css?v=1">
 </head>
@@ -309,12 +309,46 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
           function pasang(){
             if(!info||!info.versi)return;
             var v=String(info.versi),sp=document.getElementById('stSplashVersi');
-            if(sp){sp.textContent='v'+v;sp.hidden=false;}
+            if(sp){sp.textContent='v'+v;if(baruDiperbarui()){var b=document.createElement('b');b.className='st-splash-baru';b.textContent='Baru';sp.appendChild(b);}sp.hidden=false;}
             document.querySelectorAll('[data-sobat-versi]').forEach(function(el){el.textContent=v;});
             document.querySelectorAll('[data-sobat-versi-v]').forEach(function(el){el.textContent=' v'+v;});
             document.querySelectorAll('[data-sobat-tanggal]').forEach(function(el){el.textContent=tanggal(info.tanggal);});
             document.title=document.title.replace(/^SOBAT TARU( v[\d.]+)?/,'SOBAT TARU v'+v);
           }
+          // Penanda update baru: bandingkan dengan nomor pembaruan terakhir yang pernah dibuka di perangkat ini.
+          var SEEN='sobatTaruVersiDilihat',dilihat=null,sudahTampil=false;
+          try{dilihat=localStorage.getItem(SEEN);}catch(_){}
+          function baruDiperbarui(){return !!(info&&dilihat!==null&&+info.pembaruan>+dilihat);}
+          function tandaiDilihat(){if(!info)return;dilihat=String(info.pembaruan);try{localStorage.setItem(SEEN,dilihat);}catch(_){}}
+          function tanggalPendek(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?(+m[3])+' '+BULAN[+m[2]-1]+' '+m[1]:'';}
+          function tampilkanApaYangBaru(){
+            var modal=document.getElementById('apaYangBaruModal'),list=document.getElementById('apaYangBaruList'),ver=document.getElementById('apaYangBaruVersi');
+            if(!modal||!list||sudahTampil)return;
+            var lama=+dilihat,item=(info.riwayat||[]).filter(function(r){return +r.pembaruan>lama;});
+            sudahTampil=true;
+            if(!item.length){tandaiDilihat();return;}
+            ver.textContent='Versi '+info.versi+' · '+tanggal(info.tanggal);
+            list.textContent='';
+            item.forEach(function(r){var li=document.createElement('li'),v=document.createElement('span'),t=document.createElement('span');v.className='ayb-versi';v.textContent='v'+r.versi;t.className='ayb-judul';t.textContent=r.judul;var d=document.createElement('small');d.textContent=tanggalPendek(r.tanggal);t.appendChild(d);li.appendChild(v);li.appendChild(t);list.appendChild(li);});
+            var sisa=(+info.pembaruan-lama)-item.length;
+            if(sisa>0){var li=document.createElement('li');li.className='ayb-sisa';li.textContent='… dan '+sisa+' pembaruan sebelumnya';list.appendChild(li);}
+            modal.classList.add('open');
+          }
+          function tutupApaYangBaru(){var modal=document.getElementById('apaYangBaruModal');if(modal)modal.classList.remove('open');tandaiDilihat();}
+          // Muncul sekali setelah splash selesai dan tidak ada jendela lain yang terbuka.
+          function tungguLaluTampilkan(){
+            if(sudahTampil||!info)return;
+            if(dilihat===null){tandaiDilihat();return;}          // kunjungan pertama di perangkat ini: cukup dicatat
+            if(!baruDiperbarui())return;
+            var t=setInterval(function(){
+              var splash=document.getElementById('stLoader');
+              if(splash&&!splash.hidden)return;
+              if(document.querySelector('.data-info-backdrop.open,.tutorial-backdrop.open'))return;
+              clearInterval(t);tampilkanApaYangBaru();
+            },500);
+          }
+          document.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('[data-ayb-tutup]')||t.id==='apaYangBaruModal')tutupApaYangBaru();});
+          document.addEventListener('keydown',function(e){var m=document.getElementById('apaYangBaruModal');if(e.key==='Escape'&&m&&m.classList.contains('open'))tutupApaYangBaru();});
           try{info=JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){}
           pasang();
           document.addEventListener('DOMContentLoaded',pasang);
@@ -322,7 +356,9 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
             if(!baru||!baru.versi)return;info=baru;
             try{localStorage.setItem(KEY,JSON.stringify(baru));}catch(_){}
             pasang();
-          }).catch(function(){});
+          }).catch(function(){}).then(function(){
+            if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tungguLaluTampilkan);else tungguLaluTampilkan();
+          });
         })();
         </script>
         <script>
@@ -417,6 +453,13 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
   </div><div class="tutorial-foot"><button id="tutorialPrev" class="tutorial-secondary" type="button">Sebelumnya</button><button id="tutorialNext" class="tutorial-primary" type="button">Berikutnya</button></div></div>
 </div>
 
+<div id="apaYangBaruModal" class="data-info-backdrop" role="dialog" aria-modal="true" aria-labelledby="apaYangBaruTitle">
+  <div class="data-info-dialog apa-yang-baru-dialog"><div class="data-info-head"><h2 id="apaYangBaruTitle">Apa yang baru</h2><p id="apaYangBaruVersi"></p><button class="data-info-close" type="button" data-ayb-tutup aria-label="Tutup">×</button></div><div class="data-info-body">
+    <p class="ayb-intro">SOBAT TARU baru saja diperbarui sejak terakhir Anda membukanya:</p>
+    <ul id="apaYangBaruList" class="ayb-list"></ul>
+    <button class="ayb-ok" type="button" data-ayb-tutup>Oke, mengerti</button>
+  </div></div>
+</div>
 <div id="aboutSobatModal" class="data-info-backdrop" role="dialog" aria-modal="true" aria-labelledby="aboutSobatTitle">
   <div class="data-info-dialog about-sobat-dialog"><div class="data-info-head"><h2 id="aboutSobatTitle">Tentang SOBAT TARU</h2><p>Informasi pengembangan WebGIS</p><button id="closeAboutSobat" class="data-info-close" type="button" aria-label="Tutup informasi">×</button></div><div class="data-info-body">
     <div class="about-sobat-intro"><img class="about-sobat-logo" src="assets/sobat-taru-logo.svg" alt="Logo SOBAT TARU"><p class="about-sobat-name">WebGIS SOBAT TARU Kabupaten Sumbawa Barat</p></div>
