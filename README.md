@@ -190,3 +190,9 @@ mengecek versi berkas di Drive; ZIP diunduh ulang hanya bila berkas di Drive sud
   label **Baru** dan jendela **Apa yang baru** muncul sekali, berisi judul
   setiap update (diambil otomatis dari judul PR yang di-merge, maksimal 20 terbaru).
   Kunjungan pertama di perangkat baru tidak memunculkan jendela ini.
+- Update remeh (misalnya ubah teks atau rapikan tampilan kecil): tambahkan
+  **`[kecil]`** di judul PR sebelum di-merge, contoh
+  `[kecil] Ubah teks tombol unggah`. Versi tetap naik 0.1, tetapi update itu
+  tidak dicantumkan di "Apa yang baru" (cukup diringkas "ditambah N perbaikan
+  kecil"). Jika sejak kunjungan terakhir hanya ada update kecil, label Baru dan
+  jendelanya tidak muncul sama sekali.

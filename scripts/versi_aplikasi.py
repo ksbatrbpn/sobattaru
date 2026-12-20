@@ -6,12 +6,15 @@ Aturan:
   main) menaikkan versi 0.1: 1.5 -> 1.6 -> ... -> 1.9 -> 2.0 -> 2.1 dst.
 - Commit otomatis sinkronisasi data (sobat-taru-sync) dan commit pencatat versi
   ini sendiri (sobat-taru-versi) tidak dihitung, karena bukan perubahan aplikasi.
+- Update kecil ditandai "[kecil]" / "kecil:" di judul PR: tetap dihitung, tapi
+  tidak ditampilkan di jendela "Apa yang baru".
 - Tanggal pembaruan = waktu commit pembaruan terakhir yang dihitung, dalam WITA.
 
 Hasilnya ditulis ke data/versi-aplikasi.json dan dibaca oleh index.html.
 Jalankan dari akar repositori dengan riwayat lengkap (git fetch --unshallow).
 """
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -23,6 +26,9 @@ WITA = timezone(timedelta(hours=8))
 OUT = "data/versi-aplikasi.json"
 RIWAYAT_MAKS = 20                 # jumlah update terbaru untuk jendela "Apa yang baru"
 SEP = "\x1e"
+# Update remeh (ubah teks, rapikan kecil) ditandai di judul PR dengan "[kecil]"
+# atau awalan "kecil:". Tetap menaikkan versi, tapi tidak tampil di "Apa yang baru".
+KECIL = re.compile(r"^\s*kecil\s*:\s*|\s*\[kecil\]\s*", re.I)
 
 
 def git(*args):
@@ -70,7 +76,8 @@ def main():
                 "versi": versi(BASE_MAJOR * 10 + BASE_MINOR + count - i),
                 "pembaruan": count - i,
                 "tanggal": datetime.fromtimestamp(ts, WITA).isoformat(),
-                "judul": title,
+                "judul": KECIL.sub(" ", title).strip() or "Pembaruan kecil",
+                **({"kecil": True} if KECIL.search(title) else {}),
             }
             for i, (_, ts, title) in enumerate(updates[:RIWAYAT_MAKS])
         ],

@@ -318,20 +318,24 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
           // Penanda update baru: bandingkan dengan nomor pembaruan terakhir yang pernah dibuka di perangkat ini.
           var SEEN='sobatTaruVersiDilihat',dilihat=null,sudahTampil=false;
           try{dilihat=localStorage.getItem(SEEN);}catch(_){}
-          function baruDiperbarui(){return !!(info&&dilihat!==null&&+info.pembaruan>+dilihat);}
+          function sejakDilihat(){var lama=+dilihat;return (info&&info.riwayat||[]).filter(function(r){return +r.pembaruan>lama;});}
+          function adaYangPenting(){var r=sejakDilihat(),lama=+dilihat;return r.some(function(x){return !x.kecil;})||(+info.pembaruan-lama)>r.length;}
+          function baruDiperbarui(){return !!(info&&dilihat!==null&&+info.pembaruan>+dilihat&&adaYangPenting());}
           function tandaiDilihat(){if(!info)return;dilihat=String(info.pembaruan);try{localStorage.setItem(SEEN,dilihat);}catch(_){}}
           function tanggalPendek(iso){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||'');return m?(+m[3])+' '+BULAN[+m[2]-1]+' '+m[1]:'';}
           function tampilkanApaYangBaru(){
             var modal=document.getElementById('apaYangBaruModal'),list=document.getElementById('apaYangBaruList'),ver=document.getElementById('apaYangBaruVersi');
             if(!modal||!list||sudahTampil)return;
-            var lama=+dilihat,item=(info.riwayat||[]).filter(function(r){return +r.pembaruan>lama;});
+            var lama=+dilihat,semua=sejakDilihat(),item=semua.filter(function(r){return !r.kecil;}),kecil=semua.length-item.length;
             sudahTampil=true;
             if(!item.length){tandaiDilihat();return;}
             ver.textContent='Versi '+info.versi+' · '+tanggal(info.tanggal);
             list.textContent='';
             item.forEach(function(r){var li=document.createElement('li'),v=document.createElement('span'),t=document.createElement('span');v.className='ayb-versi';v.textContent='v'+r.versi;t.className='ayb-judul';t.textContent=r.judul;var d=document.createElement('small');d.textContent=tanggalPendek(r.tanggal);t.appendChild(d);li.appendChild(v);li.appendChild(t);list.appendChild(li);});
-            var sisa=(+info.pembaruan-lama)-item.length;
-            if(sisa>0){var li=document.createElement('li');li.className='ayb-sisa';li.textContent='… dan '+sisa+' pembaruan sebelumnya';list.appendChild(li);}
+            var sisa=(+info.pembaruan-lama)-semua.length,ket=[];
+            if(kecil>0)ket.push('ditambah '+kecil+' perbaikan kecil');
+            if(sisa>0)ket.push((kecil>0?'dan ':'… dan ')+sisa+' pembaruan sebelumnya');
+            if(ket.length){var li=document.createElement('li');li.className='ayb-sisa';li.textContent=ket.join(' ');li.textContent=li.textContent.charAt(0).toUpperCase()+li.textContent.slice(1);list.appendChild(li);}
             modal.classList.add('open');
           }
           function tutupApaYangBaru(){var modal=document.getElementById('apaYangBaruModal');if(modal)modal.classList.remove('open');tandaiDilihat();}
@@ -339,7 +343,7 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
           function tungguLaluTampilkan(){
             if(sudahTampil||!info)return;
             if(dilihat===null){tandaiDilihat();return;}          // kunjungan pertama di perangkat ini: cukup dicatat
-            if(!baruDiperbarui())return;
+            if(!baruDiperbarui()){if(+info.pembaruan>+dilihat)tandaiDilihat();return;}   // hanya update kecil: catat tanpa jendela
             var t=setInterval(function(){
               var splash=document.getElementById('stLoader');
               if(splash&&!splash.hidden)return;
