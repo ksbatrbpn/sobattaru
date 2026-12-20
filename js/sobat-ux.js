@@ -1245,7 +1245,7 @@
     if(outside.length)html+='<details class="st-out"><summary>'+outside.length+' layer '+(polygon?'tidak beririsan dengan bidang':'tidak mencakup lokasi ini')+'</summary>'+
       outside.map(function(r){return '<div class="st-outrow">'+esc(r.def.title)+'<small>'+esc(r.def.sub)+'</small></div>';}).join('')+'</details>';
     html+='</div>';
-    html+='<p class="st-foot-note">Hasil SOBAT TARU bersifat indikatif, memakai seluruh dataset yang tersedia meskipun layer disembunyikan, dan bukan produk hukum.'+(polygon?' Luas irisan dihitung dari geometri (UTM 50S), bukan ukuran kadastral.':'')+' Konfirmasikan kepada instansi berwenang.</p>';
+    html+='<p class="st-foot-note">Hasil SOBAT TARU bersifat indikatif dan bukan produk hukum. Konfirmasikan kepada instansi berwenang.</p>';
     return html;
   }
   var analysisToken=0;
