@@ -209,7 +209,7 @@
         var m = e && e.message;
         if (m === 'batal') { self._status('Berkas belum dipilih. Ketuk di sini untuk memilih bidang.pmtiles.', 'retry'); return; }
         if (m === 'akses') { self._status('Akun ini tidak punya akses ke berkas bidang. Minta admin membagikan folder SOBAT TARU, lalu ketuk di sini.', 'retry'); return; }
-        if (m === 'closed' || m === 'blocked' || m === 'denied' || m === 'gagal') { self._status(window.sobatDrive.loginMessage(e) + ' Ketuk di sini untuk mencoba lagi.', 'retry'); return; }
+        if (m === 'closed' || m === 'blocked' || m === 'denied' || m === 'nodrive' || m === 'gis' || m === 'gagal') { self._status(window.sobatDrive.loginMessage(e) + ' Ketuk di sini untuk mencoba lagi.', 'retry'); return; }
         self._status((m || 'Layer bidang gagal dimuat.') + ' Ketuk di sini untuk mencoba lagi.', 'retry');
       });
     },

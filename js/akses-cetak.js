@@ -22,8 +22,11 @@
   var CONFIG={
     SCRIPT_URL:'https://script.google.com/macros/s/AKfycbzuFGzO19l7My8zOXW-dJ7Y-3t60qflZhUpJjP_Ep-YxsG-s5dkgDoZI7Z28jNUPcoy/exec',
     CLIENT_ID:'215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com',
-    SCOPE:'openid email profile'
+    // drive.file: login tombol Masuk sekaligus dipakai untuk Ambil SHP dan layer Bidang Tanah
+    // (js/drive-shp.js, js/bidang-tanah.js), jadi cukup satu kali masuk dengan akun yang sama.
+    SCOPE:'openid email profile https://www.googleapis.com/auth/drive.file'
   };
+  var DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
   var GIS_URL='https://accounts.google.com/gsi/client';
   var KEY='sobatAksesCetak',SEGAR_MS=10*60*1000;
   var IZIN={ringkas:'ringkas',lengkap:'lengkap',eksplor:'lengkap',analisis:'analisis',telaah:'telaah'};
@@ -61,10 +64,10 @@
     return gisPromise;
   }
   // Harus dipanggil langsung dari klik agar jendela masuk Google tidak diblokir.
-  function mintaToken(pilihAkun){
+  function mintaToken(pilihAkun,hint){
     return new Promise(function(res,rej){
       var client=google.accounts.oauth2.initTokenClient({
-        client_id:CONFIG.CLIENT_ID,scope:CONFIG.SCOPE,
+        client_id:CONFIG.CLIENT_ID,scope:CONFIG.SCOPE,login_hint:hint||undefined,
         callback:function(r){if(!r||r.error){rej(new Error(r&&r.error==='access_denied'?'denied':'gagal'));return;}res(r);},
         error_callback:function(e){rej(new Error(e&&e.type==='popup_closed'?'closed':e&&e.type==='popup_failed_to_open'?'blocked':'gagal'));}
       });
@@ -76,6 +79,7 @@
     if(m==='closed')return 'Jendela masuk Google ditutup sebelum selesai.';
     if(m==='blocked')return 'Jendela masuk Google diblokir peramban. Izinkan pop-up untuk situs ini.';
     if(m==='denied')return 'Izin masuk ditolak.';
+    if(m==='nodrive')return 'Izin Google Drive belum dicentang. Masuk lagi dan centang akses Google Drive.';
     if(m==='gis')return 'Layanan masuk Google tidak dapat dimuat. Periksa koneksi internet.';
     return (err&&err.pesan)||'Gagal masuk dengan Google. Coba lagi.';
   }
@@ -95,13 +99,46 @@
       var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];n.t=Date.now();simpan(n);return n;
     });
   }
+  function adaDrive(r){
+    try{if(google.accounts.oauth2.hasGrantedAllScopes)return google.accounts.oauth2.hasGrantedAllScopes(r,DRIVE_SCOPE);}catch(_e){}
+    return String(r&&r.scope||'').split(' ').indexOf(DRIVE_SCOPE)>=0;
+  }
   function masukLalu(pilihAkun){
     return muatGis().then(function(){return mintaToken(pilihAkun);}).then(function(r){
-      var s={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};simpan(s);
+      var s={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000,drive:adaDrive(r)};simpan(s);
       return fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+s.token}}).then(function(x){return x.ok?x.json():{};}).catch(function(){return {};})
         .then(function(u){var n=sesi();n.nama=u.name||'';n.email=u.email||'';simpan(n);return muatProfil(true);});
     });
   }
+  /* ---------- Token Google Drive (dipakai bersama js/drive-shp.js) ---------- */
+  function driveToken(){
+    var s=sesi();
+    return tokenBerlaku(s)&&s.drive?{token:s.token,exp:s.exp,email:s.email||''}:null;
+  }
+  // Dipanggil langsung dari klik. Bila sudah masuk, akun yang sama dipakai lagi tanpa memilih akun;
+  // Google hanya meminta persetujuan Drive sekali bila login lama belum menyertakannya.
+  var drivePromise=null;
+  function masukDrive(){
+    var ada=driveToken();if(ada)return Promise.resolve(ada);
+    if(drivePromise)return drivePromise;
+    var lama=sesi()||null,email=lama&&lama.email||'';
+    drivePromise=muatGis().then(function(){return mintaToken(!email,email);}).then(function(r){
+      if(!adaDrive(r)){var e=new Error('nodrive');throw e;}
+      var exp=Date.now()+(Number(r.expires_in)||3600)*1000;
+      return fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+r.access_token}}).then(function(x){return x.ok?x.json():{};}).catch(function(){return {};})
+        .then(function(u){
+          var baru=u.email||'',sama=lama&&lama.email&&baru&&lama.email===baru;
+          var n=sama?lama:{nama:u.name||'',email:baru};
+          n.token=r.access_token;n.exp=exp;n.drive=true;if(!sama)n.t=0;simpan(n);
+          if(!sama&&aktif())muatProfil(true).catch(function(){});
+          return {token:n.token,exp:n.exp,email:n.email||''};
+        });
+    }).finally(function(){drivePromise=null;});
+    return drivePromise;
+  }
+  // Token ditolak Drive (401): paksa minta token baru pada klik berikutnya, profil tetap disimpan.
+  function lupakanToken(){var s=sesi();if(s&&s.token){s.exp=0;simpan(s);}}
+
   var latar=null;
   function segarkanLatar(){
     if(latar||!aktif())return;
@@ -377,7 +414,8 @@
   if(document.body&&!/verifikasi\.html/.test(location.pathname))pasangUi();
   else if(!/verifikasi\.html/.test(location.pathname))document.addEventListener('DOMContentLoaded',pasangUi);
 
-  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,_config:CONFIG};
+  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,
+    driveToken:driveToken,masukDrive:masukDrive,lupakanToken:lupakanToken,pesanMasuk:pesanMasuk,_config:CONFIG};
 
   /* ---------- Pasang ke fitur cetak yang sudah ada ---------- */
   // Peta Analisis & Peta Telaah memanggil window.sobatKunci.minta(nama, lanjut).

@@ -76,7 +76,18 @@
   function preload(){if(preloaded)return;preloaded=true;loadGis().catch(function(){});loadPicker().catch(function(){});}
 
   /* ---------- Masuk dengan Google ---------- */
+  // Login tombol Masuk (js/akses-cetak.js) sudah membawa izin Drive: pakai token itu agar cukup sekali
+  // masuk dan akunnya sama. Alur masuk sendiri di bawah hanya cadangan bila akses-cetak.js tidak ada.
+  function akses(){var a=window.sobatAkses;return a&&typeof a.driveToken==='function'&&typeof a.masukDrive==='function'?a:null;}
+  function pakai(t){token=t.token;tokenExpiry=t.exp;userEmail=t.email||userEmail;renderAccount();return token;}
   function getToken(){
+    var a=akses();
+    if(a){
+      var t=a.driveToken();
+      if(t)return Promise.resolve(pakai(t));
+      token=null;tokenExpiry=0;
+      return a.masukDrive().then(pakai);
+    }
     if(token&&Date.now()<tokenExpiry-60000)return Promise.resolve(token);
     return loadGis().then(function(){
       return new Promise(function(resolve,reject){
@@ -101,8 +112,9 @@
       .catch(function(){});
   }
   function signOut(){
-    var t=token;token=null;tokenExpiry=0;userEmail='';catalogs={};renderAccount();
+    var t=token,a=akses();token=null;tokenExpiry=0;userEmail='';catalogs={};renderAccount();
     idbClear();
+    if(a&&typeof a.keluar==='function'){a.keluar();t=null;}
     if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,function(){});
     toast('Sudah keluar dari akun Google.');
   }
@@ -111,6 +123,8 @@
     if(m==='closed')return 'Jendela masuk Google ditutup sebelum selesai.';
     if(m==='blocked')return 'Jendela masuk Google diblokir peramban. Izinkan pop-up untuk situs ini lalu coba lagi.';
     if(m==='denied')return 'Akses ditolak. Pastikan akun Google Anda sudah didaftarkan admin SOBAT TARU.';
+    if(m==='nodrive')return 'Izin Google Drive belum dicentang. Klik lagi lalu centang akses Google Drive.';
+    if(m==='gis')return 'Layanan masuk Google tidak dapat dimuat. Periksa koneksi internet.';
     return 'Gagal masuk dengan Google. Periksa koneksi internet lalu coba lagi.';
   }
 
@@ -478,7 +492,7 @@
     }).catch(function(err){
       if(btn)btn.disabled=false;
       var m=err&&err.message;
-      if(m==='closed'||m==='blocked'||m==='denied'||m==='gagal'){fail(loginMessage(err));return;}
+      if(m==='closed'||m==='blocked'||m==='denied'||m==='nodrive'||m==='gagal'||m==='gis'){fail(loginMessage(err));return;}
       fail(m||'Gagal memuat dari Google Drive.');
     });
   }
@@ -515,8 +529,8 @@
   window.sobatDrive={config:CONFIG,start:start,signOut:signOut,
     // Dipakai layer Bidang Tanah (js/bidang-tanah.js): token Google yang sama, tanpa masuk dua kali.
     getToken:function(){var had=!!token;return getToken().then(function(t){if(!had||!userEmail)fetchEmail();return t;});},
-    hasToken:function(){return !!(token&&Date.now()<tokenExpiry-60000);},
-    dropToken:function(){token=null;tokenExpiry=0;},
+    hasToken:function(){var a=akses();if(a)return !!a.driveToken();return !!(token&&Date.now()<tokenExpiry-60000);},
+    dropToken:function(){token=null;tokenExpiry=0;var a=akses();if(a&&a.lupakanToken)a.lupakanToken();},
     pickOne:function(title){return getToken().then(function(){return pickOne(title);});},
     preload:preload,
     loginMessage:loginMessage,
