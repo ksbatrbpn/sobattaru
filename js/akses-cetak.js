@@ -20,7 +20,7 @@
   'use strict';
 
   var CONFIG={
-    SCRIPT_URL:'',
+    SCRIPT_URL:'https://script.google.com/macros/s/AKfycbzuFGzO19l7My8zOXW-dJ7Y-3t60qflZhUpJjP_Ep-YxsG-s5dkgDoZI7Z28jNUPcoy/exec',
     CLIENT_ID:'215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com',
     SCOPE:'openid email profile'
   };
