@@ -100,7 +100,7 @@
       '<div class="map-loc">'+(nib?'<span>NIB '+esc(nib)+'</span>':'')+(village?'<span class="sub">'+esc(village)+(district?', Kec. '+esc(district):'')+'</span>':'')+'</div>'+
       '<div class="map-legend"><i class="sw-poly"></i>Bidang terpilih</div></div>';
     var results='<h2 class="sec">Hasil Analisis LSD dan LP2B</h2><div class="panels">'+panels.map(function(p){return p.html;}).join('')+'</div>';
-    var foot='<div class="box-note"><b>Catatan:</b> Hasil ini merupakan informasi awal berbasis data geospasial yang tersedia, bukan keputusan atau dokumen hukum. Luas irisan dihitung dari geometri (UTM 50S), bukan ukuran kadastral. Konfirmasikan kepada instansi berwenang.</div>';
+    var foot='<div class="box-note"><b>Catatan:</b> Hasil SOBAT TARU bersifat indikatif dan bukan produk hukum. Konfirmasikan kepada instansi berwenang.</div>';
     var payload=JSON.stringify({feature:{type:'Feature',properties:{},geometry:feature.geometry},filename:filename,layers:panels.map(function(p){return {id:p.id,data:{type:'FeatureCollection',features:p.data}};})}).replace(/</g,'\\u003c');
     var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+CSS+'</style></head><body>'+
       '<div class="screen-bar"><span>Pratinjau lembar cetak. Pada dialog cetak, pilih <b>Simpan sebagai PDF</b>.</span><button type="button">Cetak / Simpan PDF</button></div>'+
