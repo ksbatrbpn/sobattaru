@@ -31,7 +31,8 @@ self.addEventListener('fetch', function (event) {
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).then(function (res) {
       var type = res.headers.get('content-type') || '';
-      if (res.ok && type.indexOf('text/html') >= 0) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put('index.html', copy); }); }
+      var shell = /\/(?:index\.html)?$/.test(url.pathname);   // halaman lain (privasi.html dll.) jangan menimpa cadangan index.html
+      if (shell && res.ok && type.indexOf('text/html') >= 0) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put('index.html', copy); }); }
       return res;
     }).catch(function () { return caches.match('index.html').then(function (r) { return r || caches.match('./'); }); }));
     return;
