@@ -110,8 +110,9 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 - Sheet **Rekap Umum** (Cetak Ringkas, cetak lengkap, Cetak 1 Halaman), **Rekap Peta Analisis**, dan **Rekap Telaah Spasial**: terisi otomatis setiap kali mencetak (no. register, waktu,
   email, profil, jenis cetak, desa, kecamatan, koordinat, luas, keterangan,
   kode verifikasi).
-- Setiap cetakan memuat nomor register dan QR ke `verifikasi.html` untuk cek
-  keaslian. Cetakan yang gagal dicatat diberi tanda air "DRAF – TIDAK TERDAFTAR".
+- Cetak Ringkas, cetak lengkap, dan Cetak 1 Halaman memuat nomor register dan QR
+  ke `verifikasi.html` untuk cek keaslian. Peta Analisis dan Peta Telaah Spasial
+  mengikuti format juknis tanpa QR, tetapi tetap dicatat di sheet rekap. Cetakan yang gagal dicatat diberi tanda air "DRAF – TIDAK TERDAFTAR".
 
 Pemasangan: ikuti petunjuk di kepala `apps-script/akses-cetak.gs`, lalu isi
 `SCRIPT_URL` di `js/akses-cetak.js` dengan URL aplikasi web (berakhiran `/exec`).
