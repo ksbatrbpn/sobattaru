@@ -139,8 +139,6 @@
   window.addEventListener('appinstalled',function(){installPrompt=null;promptSeen=false;store('sobatTaruInstalled','1');refreshInstallItem();showToast('SOBAT TARU terpasang di perangkat Anda.');});
   refreshInstallItem();
   function registerWorker(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){});}
-  // Bila service worker baru mengambil alih (setelah update), muat ulang sekali agar halaman & skrip satu versi.
-  if('serviceWorker' in navigator&&navigator.serviceWorker.controller){var swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(swReloaded)return;swReloaded=true;location.reload();});}
   if('serviceWorker' in navigator&&location.protocol!=='file:'){if(document.readyState==='complete')registerWorker();else window.addEventListener('load',registerWorker);}
 
   /* ---------- Panel layer: pindahkan kontrol layer lama ---------- */
