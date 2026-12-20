@@ -157,6 +157,11 @@ Di kotak **Unggah SHP/KML** ada tombol **Ambil SHP dari Google Drive kantor** (`
 Petugas masuk dengan akun Google, memilih ZIP dari folder SOBAT TARU lewat Google Picker, lalu
 ZIP diunduh langsung ke peramban dan diproses seperti unggah biasa. ZIP boleh berisi SHP langsung
 atau berisi ZIP per kecamatan; bila ada lebih dari satu Shapefile, petugas memilih kecamatan yang dimuat.
+Di Picker, beberapa ZIP kecamatan bisa dipilih sekaligus (Ctrl/Shift + klik); semuanya langsung dimuat.
+
+ZIP yang sudah diunduh disimpan di peramban (IndexedDB, maks. 300 MB). Saat dipilih lagi, aplikasi hanya
+mengecek versi berkas di Drive; ZIP diunduh ulang hanya bila berkas di Drive sudah diganti. Tombol
+**Keluar** di bawah tombol Google Drive menghapus seluruh salinan tersimpan dari perangkat.
 
 - Proyek Google Cloud: `sobat-taru`. Nilai `CLIENT_ID`, `API_KEY`, `APP_ID` dan ID folder ada di bagian
   `CONFIG` pada `js/drive-shp.js`. Client secret tidak dipakai dan jangan ditaruh di kode.

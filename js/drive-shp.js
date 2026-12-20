@@ -34,7 +34,7 @@
   var SHP_PARTS=['shp','shx','dbf','prj','cpg'];
 
   var token=null,tokenExpiry=0,tokenClient=null,userEmail='';
-  var cache=null; // {fileId,name,datasets}
+  var catalogs={}; // id+versi → daftar Shapefile (cache di memori untuk sesi ini)
   var scriptPromises={};
 
   function $(id){return document.getElementById(id);}
@@ -101,7 +101,8 @@
       .catch(function(){});
   }
   function signOut(){
-    var t=token;token=null;tokenExpiry=0;userEmail='';cache=null;renderAccount();
+    var t=token;token=null;tokenExpiry=0;userEmail='';catalogs={};renderAccount();
+    idbClear();
     if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,function(){});
     toast('Sudah keluar dari akun Google.');
   }
@@ -128,11 +129,12 @@
           .setDeveloperKey(CONFIG.API_KEY)
           .setLocale('id')
           .setTitle('Pilih ZIP Shapefile dari Google Drive')
+          .enableFeature(P.Feature.MULTISELECT_ENABLED)
           .addView(folder)
           .addView(shared)
           .setCallback(function(data){
             var action=data[P.Response.ACTION];
-            if(action===P.Action.PICKED){var doc=data[P.Response.DOCUMENTS][0];resolve({id:doc[P.Document.ID],name:doc[P.Document.NAME],size:Number(doc.sizeBytes)||0});}
+            if(action===P.Action.PICKED){resolve((data[P.Response.DOCUMENTS]||[]).map(function(doc){return {id:doc[P.Document.ID],name:doc[P.Document.NAME],size:Number(doc.sizeBytes)||0};}));}
             else if(action===P.Action.CANCEL)resolve(null);
           });
         try{builder.setOrigin(window.location.protocol+'//'+window.location.host);}catch(_e){}
@@ -141,8 +143,80 @@
     });
   }
 
+  /* ---------- Cache ZIP di peramban (IndexedDB) ----------
+   * ZIP yang sudah diunduh disimpan di perangkat. Sebelum memakai cache, versi berkas di Drive
+   * diperiksa (permintaan kecil berisi metadata saja); bila berbeda, ZIP diunduh ulang.
+   * Tombol "Keluar" menghapus seluruh cache. */
+  var IDB_NAME='sobatDriveCache',IDB_STORE='zip',CACHE_MAX_BYTES=300*1048576;
+  var idbPromise=null;
+  function idb(){
+    if(idbPromise)return idbPromise;
+    idbPromise=new Promise(function(resolve){
+      if(!window.indexedDB){resolve(null);return;}
+      var req;try{req=indexedDB.open(IDB_NAME,1);}catch(_e){resolve(null);return;}
+      req.onupgradeneeded=function(){req.result.createObjectStore(IDB_STORE,{keyPath:'id'});};
+      req.onsuccess=function(){resolve(req.result);};
+      req.onerror=function(){resolve(null);};
+      req.onblocked=function(){resolve(null);};
+    });
+    return idbPromise;
+  }
+  function idbTx(mode,fn){
+    return idb().then(function(db){
+      if(!db)return null;
+      return new Promise(function(resolve){
+        try{
+          var tx=db.transaction(IDB_STORE,mode),store=tx.objectStore(IDB_STORE),result=null;
+          var r=fn(store);if(r)r.onsuccess=function(){result=r.result;};
+          tx.oncomplete=function(){resolve(result);};tx.onerror=tx.onabort=function(){resolve(null);};
+        }catch(_e){resolve(null);}
+      });
+    });
+  }
+  function idbGet(id){return idbTx('readonly',function(st){return st.get(id);});}
+  function idbAll(){return idbTx('readonly',function(st){return st.getAll();}).then(function(r){return r||[];});}
+  function idbClear(){return idbTx('readwrite',function(st){return st.clear();});}
+  function idbPut(rec){
+    return idbAll().then(function(all){
+      var total=rec.buffer.byteLength,drop=[];
+      all.filter(function(x){return x.id!==rec.id;}).sort(function(a,b){return b.usedAt-a.usedAt;}).forEach(function(x){
+        if(total+x.buffer.byteLength>CACHE_MAX_BYTES)drop.push(x.id);else total+=x.buffer.byteLength;
+      });
+      return idbTx('readwrite',function(st){drop.forEach(function(id){st.delete(id);});return st.put(rec);});
+    });
+  }
+  function driveMeta(file){
+    var url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?fields=id,name,size,version,modifiedTime,md5Checksum&supportsAllDrives=true';
+    return fetch(url,{headers:{Authorization:'Bearer '+token}}).then(function(resp){
+      if(resp.status===401){token=null;throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
+      if(resp.status===403||resp.status===404)throw new Error('Akun ini tidak punya akses ke '+file.name+'. Minta admin membagikan folder SOBAT TARU ke akun Anda.');
+      if(!resp.ok)throw new Error('Gagal membaca info berkas dari Google Drive (kode '+resp.status+').');
+      return resp.json();
+    });
+  }
+  function versionKey(meta){return String(meta.md5Checksum||'')+'|'+String(meta.version||'')+'|'+String(meta.modifiedTime||'');}
+  // Ambil ZIP: dari cache bila versinya sama, selain itu unduh dari Drive lalu simpan ke cache.
+  function getZip(file,step){
+    return driveMeta(file).then(function(meta){
+      var ver=versionKey(meta);
+      file.size=Number(meta.size)||file.size;file.ver=ver;
+      return idbGet(file.id).then(function(rec){
+        if(rec&&rec.ver===ver&&rec.buffer){
+          progress(step.from,'Memakai salinan tersimpan: '+file.name+' (tidak berubah di Drive)…','busy');
+          rec.usedAt=Date.now();idbTx('readwrite',function(st){return st.put(rec);});
+          return {buffer:rec.buffer,fromCache:true};
+        }
+        return download(file,step).then(function(buf){
+          idbPut({id:file.id,ver:ver,name:file.name,buffer:buf,savedAt:Date.now(),usedAt:Date.now()});
+          return {buffer:buf,fromCache:false};
+        });
+      });
+    });
+  }
+
   /* ---------- Unduh dari Drive ---------- */
-  function download(file){
+  function download(file,step){
+    step=step||{from:10,to:30,label:''};
     var url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media&supportsAllDrives=true';
     return fetch(url,{headers:{Authorization:'Bearer '+token}}).then(function(resp){
       if(resp.status===401){token=null;throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
@@ -156,7 +230,7 @@
           if(r.done){var out=new Uint8Array(got),pos=0;chunks.forEach(function(c){out.set(c,pos);pos+=c.length;});return out.buffer;}
           chunks.push(r.value);got+=r.value.length;
           var pct=total?Math.min(1,got/total):0;
-          progress(10+Math.round(pct*20),'Mengunduh dari Google Drive: '+mb(got)+(total?' dari '+mb(total):'')+'…','busy');
+          progress(step.from+Math.round(pct*(step.to-step.from)),'Mengunduh '+step.label+file.name+': '+mb(got)+(total?' dari '+mb(total):'')+'…','busy');
           return pump();
         });
       }
@@ -297,27 +371,71 @@
   }
 
   /* ---------- Alur lengkap ---------- */
-  function loadFromBuffer(buffer,name,fileId){
-    progress(32,'Membaca isi ZIP '+name+'…','busy');
+  function usableOf(list){return list.filter(function(d){return !d.missing.length;});}
+  function catalogFor(file,buffer){
+    var key=file.id+'@'+(file.ver||'');
+    if(catalogs[key])return Promise.resolve(catalogs[key]);
     return catalog(buffer).then(function(list){
-      if(!list.length)throw new Error('Tidak ada Shapefile (.shp) di dalam '+name+'.');
-      cache={fileId:fileId,name:name,datasets:list};
-      return pick(list,name);
+      var zipLabel=stripExt(file.name);
+      // ZIP kecamatan yang isinya satu Shapefile: pakai nama ZIP (mis. "TALIWANG") sebagai label.
+      if(list.length===1)list[0].label=zipLabel;
+      list.forEach(function(d){d.file=zipLabel;});
+      catalogs[key]=list;
+      return list;
     });
   }
-  function pick(list,name){
-    var usable=list.filter(function(d){return !d.missing.length;});
+  // files: [{id,name,size}] hasil Picker. Bila beberapa ZIP dipilih, semua Shapefile-nya langsung dimuat.
+  function loadFiles(files){
+    var lists=[],cached=0,n=files.length;
+    return loadJsZip().then(function(){
+      return files.reduce(function(p,file,i){
+        return p.then(function(){
+          var from=8+Math.round(i*24/n),to=8+Math.round((i+1)*24/n);
+          return getZip(file,{from:from,to:to,label:n>1?'('+(i+1)+'/'+n+') ':''}).then(function(got){
+            if(got.fromCache)cached++;
+            progress(to,'Membaca isi '+file.name+'…','busy');
+            return catalogFor(file,got.buffer).then(function(list){
+              if(!list.length)throw new Error('Tidak ada Shapefile (.shp) di dalam '+file.name+'.');
+              lists.push({file:file,list:list});
+            });
+          });
+        });
+      },Promise.resolve());
+    }).then(function(){
+      if(n===1)return pick(lists[0].list,lists[0].file.name,cached);
+      var all=[],bad=[];
+      lists.forEach(function(x){
+        var ok=usableOf(x.list);if(!ok.length)bad.push(x.file.name);
+        ok.forEach(function(d){if(x.list.length>1)d.label=d.file+' › '+d.label;all.push(d);});
+      });
+      if(!all.length)throw new Error('Shapefile di ZIP terpilih tidak lengkap (SHP, SHX dan DBF wajib ada).');
+      if(bad.length)toast('Dilewati karena tidak lengkap: '+bad.join(', '));
+      return loadDatasets(all,cached);
+    });
+  }
+  function loadFromBuffer(buffer,name,fileId){
+    progress(32,'Membaca isi ZIP '+name+'…','busy');
+    return catalogFor({id:fileId,name:name},buffer).then(function(list){
+      if(!list.length)throw new Error('Tidak ada Shapefile (.shp) di dalam '+name+'.');
+      return pick(list,name,0);
+    });
+  }
+  function pick(list,name,cached){
+    var usable=usableOf(list);
     if(!usable.length)throw new Error('Shapefile di '+name+' tidak lengkap (SHP, SHX dan DBF wajib ada).');
     var chosen=usable.length===1?Promise.resolve(usable):(busy(false),progress(34,'Pilih kecamatan yang ingin dimuat…','busy'),choose(list,name));
     return chosen.then(function(sel){
       if(!sel||!sel.length){progress(0,'Pemuatan dari Google Drive dibatalkan.','error');return;}
-      busy(true);
-      progress(36,'Menyiapkan '+sel.length+' Shapefile…','busy');
-      return buildZip(sel).then(function(bytes){
-        var label=sel.length===1?sel[0].label:(sel.length+' kecamatan');
-        var fileName=('Drive - '+label).replace(/[\\\/:*?"<>|›]+/g,'-').replace(/\s+/g,' ').slice(0,120)+'.zip';
-        handOver(bytes,fileName);
-      });
+      return loadDatasets(sel,cached);
+    });
+  }
+  function loadDatasets(sel,cached){
+    busy(true);
+    progress(36,'Menyiapkan '+sel.length+' Shapefile'+(cached?' ('+cached+' dari salinan tersimpan)':'')+'…','busy');
+    return buildZip(sel).then(function(bytes){
+      var label=sel.length===1?sel[0].label:(sel.length+' kecamatan');
+      var fileName=('Drive - '+label).replace(/[\\\/:*?"<>|›]+/g,'-').replace(/\s+/g,' ').slice(0,120)+'.zip';
+      handOver(bytes,fileName);
     });
   }
   function start(){
@@ -327,15 +445,14 @@
     getToken().then(function(){
       if(!hadToken||!userEmail)fetchEmail();
       return openPicker();
-    }).then(function(file){
+    }).then(function(files){
       if(btn)btn.disabled=false;
-      if(!file)return;
-      if(!/\.zip$/i.test(file.name||'')){fail('Berkas "'+file.name+'" bukan ZIP. Pilih ZIP Shapefile.');return;}
+      if(!files||!files.length)return;
+      var notZip=files.filter(function(f){return !/\.zip$/i.test(f.name||'');});
+      if(notZip.length){fail('Bukan ZIP: '+notZip.map(function(f){return f.name;}).join(', ')+'. Pilih ZIP Shapefile.');return;}
       var box=$('uploadBox');if(box)box.classList.add('open','is-processing','upload-result-visible');
-      window.sobatSpatialSource={type:'zip',fileName:file.name,label:'Google Drive • '+file.name};
-      if(cache&&cache.fileId===file.id)return pick(cache.datasets,cache.name);
-      progress(8,'Mengunduh '+file.name+' dari Google Drive…','busy');
-      return loadJsZip().then(function(){return download(file);}).then(function(buf){return loadFromBuffer(buf,file.name,file.id);});
+      progress(6,'Memeriksa '+files.length+' berkas di Google Drive…','busy');
+      return loadFiles(files);
     }).catch(function(err){
       if(btn)btn.disabled=false;
       var m=err&&err.message;
@@ -375,6 +492,9 @@
 
   window.sobatDrive={config:CONFIG,start:start,signOut:signOut,
     // Untuk pengujian lokal tanpa Google: muat ArrayBuffer ZIP seolah-olah dari Drive.
+    _loadFiles:function(files){var box=$('uploadBox');if(box)box.classList.add('open','is-processing','upload-result-visible');return loadFiles(files).catch(function(err){fail(err&&err.message||'Gagal');});},
+    _setToken:function(t){token=t;tokenExpiry=Date.now()+3600000;},
+    _clearCache:idbClear,
     _loadBuffer:function(buffer,name){var box=$('uploadBox');if(box)box.classList.add('open','is-processing','upload-result-visible');return loadJsZip().then(function(){return loadFromBuffer(buffer,name||'uji.zip','__lokal__');}).catch(function(err){fail(err&&err.message||'Gagal');});}
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
