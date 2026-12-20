@@ -59,10 +59,18 @@
     if(!reportWindow){toast('Tab baru diblokir browser. Izinkan pop-up untuk mencetak.',5200);return;}
     try{reportWindow.document.write('<!doctype html><title>Menyiapkan cetak…</title><body style="font:14px Arial;padding:24px;color:#0b4a40">Menyiapkan lembar cetak…</body>');}catch(_e){}
     var ready=c.villagesReady&&c.villagesReady.then?c.villagesReady:Promise.resolve();
-    Promise.race([ready,new Promise(function(r){setTimeout(r,2500);})]).then(function(){write(reportWindow,e,feature,analysisFor(feature)||c);}).catch(function(){write(reportWindow,e,feature,c);});
+    // Nomor register dari Google Sheet (js/akses-cetak.js); null bila fitur akses belum aktif.
+    var reg=window.sobatAkses?window.sobatAkses.daftar('eksplor',regData(e,feature,c)):Promise.resolve(null);
+    Promise.all([reg,Promise.race([ready,new Promise(function(r){setTimeout(r,2500);})])]).then(function(r){write(reportWindow,e,feature,analysisFor(feature)||c,r[0]);}).catch(function(){write(reportWindow,e,feature,c,null);});
+  }
+  function regData(e,feature,c){
+    var v=function(k){var x=e.value?e.value(feature,k):'';return String(x==null?'':x).trim();},m=c.model||{};
+    return {desa:v('village')||((c.villages||[])[0]||{}).name||'',kecamatan:v('district')||((c.villages||[])[0]||{}).kecamatan||m.kecamatan||'',
+      koordinat:m.latlng?m.latlng.lat.toFixed(6)+', '+m.latlng.lng.toFixed(6):'',luas:Math.round((m.total||0)*100)/100,ket:v('nib')?'NIB '+v('nib'):'Bidang Eksplorasi'};
   }
 
-  function write(reportWindow,e,feature,c){
+  function write(reportWindow,e,feature,c,reg){
+    var st=window.sobatAkses?window.sobatAkses.stempel(reg):{css:'',blok:'',meta:'',tanda:''};
     var model=c.model,v=function(k){var x=e.value?e.value(feature,k):'';x=String(x==null?'':x).trim();return x;};
     var village=v('village')||((c.villages||[])[0]||{}).name||'',district=v('district')||((c.villages||[])[0]||{}).kecamatan||model.kecamatan||'';
     var nib=v('nib'),right=v('right'),cad=e.cadastral?Number(e.cadastral(feature)):0;
@@ -89,7 +97,7 @@
     });
 
     var areaText=cad>0?c.fmtArea(cad)+' (kadastral)':c.fmtArea(geomArea)+' (geometri)';
-    var head='<header class="head"><div class="brand-wrap"><img class="logo" src="'+u('assets/sobat-taru-logo.svg')+'" alt=""><div class="brand">SOBAT TARU<small>Sumbawa Barat dalam Tata Ruang</small></div></div><div class="meta">Lembar Analisis Bidang<br>Eksplorasi Bidang • dicetak '+esc(stamp)+'</div></header>';
+    var head='<header class="head"><div class="brand-wrap"><img class="logo" src="'+u('assets/sobat-taru-logo.svg')+'" alt=""><div class="brand">SOBAT TARU<small>Sumbawa Barat dalam Tata Ruang</small></div></div><div class="meta">Lembar Analisis Bidang<br>Eksplorasi Bidang • dicetak '+esc(stamp)+(st.meta?'<br><b>'+esc(st.meta)+'</b>':'')+'</div></header>';
     var ident='<div class="ident">'+
       '<div><small>NIB</small><b>'+esc(nib||'Tidak tersedia')+'</b><em>'+esc(right||'Tipe hak tidak tersedia')+'</em></div>'+
       '<div><small>Desa/Kelurahan</small><b>'+esc(village||'—')+'</b><em>Kec. '+esc(district||'—')+'</em></div>'+
@@ -102,9 +110,9 @@
     var results='<h2 class="sec">Hasil Analisis LSD dan LP2B</h2><div class="panels">'+panels.map(function(p){return p.html;}).join('')+'</div>';
     var foot='<div class="box-note"><b>Catatan:</b> Hasil SOBAT TARU bersifat indikatif dan bukan produk hukum. Konfirmasikan kepada instansi berwenang.</div>';
     var payload=JSON.stringify({feature:{type:'Feature',properties:{},geometry:feature.geometry},filename:filename,layers:panels.map(function(p){return {id:p.id,data:{type:'FeatureCollection',features:p.data}};})}).replace(/</g,'\\u003c');
-    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+CSS+'</style></head><body>'+
+    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+CSS+st.css+'</style></head><body>'+st.tanda+
       '<div class="screen-bar"><span>Pratinjau lembar cetak. Pada dialog cetak, pilih <b>Simpan sebagai PDF</b>.</span><button type="button">Cetak / Simpan PDF</button></div>'+
-      '<section class="sheet">'+head+ident+main+results+foot+'</section>'+
+      '<section class="sheet">'+head+ident+main+results+foot+st.blok+'</section>'+
       '<script src="'+u('js/leaflet.js')+'"><\/script><script>('+sheetMain.toString()+')('+payload+');<\/script></body></html>';
     try{reportWindow.location.replace(URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})));}
     catch(_blobError){reportWindow.document.open();reportWindow.document.write(doc);reportWindow.document.close();}
@@ -176,7 +184,8 @@
 
   document.addEventListener('click',function(event){
     var button=event.target.closest&&event.target.closest('[data-cetak-eksplor]');if(!button)return;
-    event.preventDefault();build();
+    event.preventDefault();
+    if(window.sobatAkses)window.sobatAkses.minta('eksplor',function(){build();},{popup:true});else build();
   });
   window.sobatCetakEksplor=build;
 })();

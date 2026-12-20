@@ -920,14 +920,20 @@
     Object.keys(ids).forEach(function(k){p[k]=$(ids[k]).value;});savePrefs(p);
     if(!$('ptPemohon').value.trim())toast('Nama pemohon belum diisi; judul peta dicetak tanpa nama pemohon.',4500);
     var R=collectPayload(),u=function(x){return new URL(x,location.href).href;},n=R.pages.length;
-    var body=R.pages.map(function(page,i){return '<section class="sheet"><div class="mapbox"><div class="map"></div></div>'+(R.theme==='2'?sideTheme2(R,page,i+1,n):sideTheme1(R,page))+'</section>';}).join('');
+    // Nomor register dari Google Sheet (js/akses-cetak.js); null bila fitur akses belum aktif.
+    var sc=subjectCenter(),regP=window.sobatAkses?window.sobatAkses.daftar('telaah',{desa:$('ptDesa').value.trim(),kecamatan:$('ptKec').value.trim(),koordinat:sc.lat.toFixed(6)+', '+sc.lng.toFixed(6),luas:Math.round(totalArea()*100)/100,
+      ket:[R.title.pemohon?'Pemohon '+R.title.pemohon:'',R.info.nib?'NIB '+R.info.nib:R.info.excel?'Koordinat Excel':R.info.digit?'Poligon digitasi':'',R.paper].filter(Boolean).join('; ')}):Promise.resolve(null);
+    regP.then(function(reg){
+    var st2=window.sobatAkses?window.sobatAkses.stempel(reg):{css:'',mini:'',tanda:''};
+    var body=R.pages.map(function(page,i){return '<section class="sheet"><div class="mapbox"><div class="map"></div>'+st2.mini+'</div>'+(R.theme==='2'?sideTheme2(R,page,i+1,n):sideTheme1(R,page))+'</section>';}).join('');
     var paper=PAPERS[R.paper]||PAPERS.A3;
-    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(R.filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+sheetCss(R)+'</style></head><body>'+
+    var doc='<!doctype html><html lang="id"><head><meta charset="utf-8"><title>'+esc(R.filename)+'</title><link rel="stylesheet" href="'+u('css/leaflet.css')+'"><style>'+sheetCss(R)+st2.css+'.mapbox .sa-mini{left:2mm;bottom:2mm}</style></head><body>'+st2.tanda+
       '<div class="screen-bar"><span>Pratinjau Peta Telaah Spasial ('+n+' halaman). Pada dialog cetak pilih kertas <b>'+esc(paper.label)+'</b>, orientasi <b>Lanskap</b>, margin <b>Tidak ada</b>, dan skala <b>100%</b> agar skala peta tepat, lalu <b>Simpan sebagai PDF</b>.</span><button type="button">Cetak / Simpan PDF</button></div>'+
       body+'<script src="'+u('js/leaflet.js')+'"><\/script><script>('+sheetMain.toString()+')('+JSON.stringify(R).replace(/</g,'\\u003c')+');<\/script></body></html>';
     try{win.location.replace(URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})));}
     catch(_blob){win.document.open();win.document.write(doc);win.document.close();}
     toast('Peta Telaah dibuka di tab baru ('+n+' halaman '+R.paper+').',5000);
+    });
   }
   $('ptPrint').addEventListener('click',printNow);
 
