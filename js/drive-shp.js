@@ -238,6 +238,7 @@
     '.sd-or{display:flex;align-items:center;gap:8px;color:#7a8a85;font-size:11px}.sd-or:before,.sd-or:after{content:"";flex:1;height:1px;background:#dbe6e2}'+
     '.sd-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:42px;padding:8px 12px;border:1px solid #c9d6d2;border-radius:10px;background:#fff;color:#1f2d2a;font:700 13px/1.2 Arial,sans-serif;cursor:pointer;transition:background .15s,border-color .15s}'+
     '.sd-btn:hover{background:#f2f8f6;border-color:#0f7a63}.sd-btn:disabled{opacity:.55;cursor:wait}.sd-btn svg{width:18px;height:18px;flex:none}'+
+    '.sd-note{margin:0;color:#6b7b76;font-size:11.5px;line-height:1.4;text-align:center}'+
     '.sd-acct{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#55665f;font-size:11px;line-height:1.35}.sd-acct[hidden]{display:none}'+
     '.sd-acct b{color:#0d6655;word-break:break-all}.sd-link{border:0;background:none;color:#0f7a63;font:700 11px Arial,sans-serif;text-decoration:underline;cursor:pointer;padding:2px 0;white-space:nowrap}'+
     '.sd-shell{position:fixed;inset:0;z-index:31000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,30,26,.6)}.sd-shell.open{display:flex}'+
@@ -362,12 +363,11 @@
     wrap.className='sd-drive';
     wrap.innerHTML='<div class="sd-or">atau</div>'+
       '<button id="sdDriveBtn" class="sd-btn" type="button" title="Masuk dengan akun Google yang terdaftar, lalu pilih ZIP Shapefile dari folder SOBAT TARU">'+G_ICON+'<span>Ambil SHP dari Google Drive kantor</span></button>'+
+      '<p class="sd-note">Khusus akun Gmail yang terdaftar.</p>'+
       '<div id="sdAcct" class="sd-acct" hidden><span id="sdWho"></span><button id="sdLogout" class="sd-link" type="button">Keluar</button></div>';
     drop.parentNode.insertBefore(wrap,drop.nextSibling);
     $('sdDriveBtn').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(box.classList.contains('is-processing'))return;start();});
     $('sdLogout').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();signOut();});
-    var help=box.querySelector('.upload-analysis-help');
-    if(help)help.insertAdjacentHTML('beforeend','<li>Google Drive kantor: khusus akun Google yang sudah didaftarkan admin. ZIP berisi ZIP per kecamatan bisa dipilih kecamatannya.</li>');
     wrap.addEventListener('mouseenter',preload);wrap.addEventListener('touchstart',preload,{passive:true});
     new MutationObserver(function(){if(box.classList.contains('open'))preload();}).observe(box,{attributes:true,attributeFilter:['class']});
     if(box.classList.contains('open'))preload();

@@ -404,11 +404,6 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 <span class="st-dropzone-sub">KML, atau ZIP Shapefile</span>
 <input type="file" id="uploadFile" accept=".kml,.zip">
 </label>
-<ul class="upload-analysis-help">
-<li>ZIP Shapefile wajib berisi berkas <b>.shp</b>, <b>.shx</b>, dan <b>.dbf</b>. Sertakan <b>.prj</b> agar sistem koordinat terbaca benar.</li>
-<li>Satu berkas boleh berisi banyak bidang; lebih dari satu bidang akan dibuka di mode Eksplorasi Bidang.</li>
-<li>Berkas diproses di perangkat Anda dan tidak dikirim ke server.</li>
-</ul>
 <div id="uploadProgress" class="upload-progress" role="status" aria-live="polite"><div class="upload-progress-head"><span id="uploadProgressText">Menyiapkan berkas…</span><span id="uploadProgressValue" class="upload-progress-value">0%</span></div><div id="uploadProgressTrack" class="upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="uploadProgressBar" class="upload-progress-bar"></div></div></div>
 
 </div>
@@ -3917,7 +3912,7 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="js/geotag.js?v=1"></script>
 <script src="js/luas-acuan.js?v=1"></script>
 <script src="js/sobat-ux.js?v=20"></script>
-<script src="js/drive-shp.js?v=1"></script>
+<script src="js/drive-shp.js?v=2"></script>
 <script src="js/print-report.js?v=6"></script>
 <script src="js/sobat-bidang.js?v=5"></script>
 <script src="js/kunci-fitur.js?v=1"></script>
