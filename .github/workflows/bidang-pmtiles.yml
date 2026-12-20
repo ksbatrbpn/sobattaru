@@ -1,0 +1,56 @@
+name: Bangun bidang-pmtiles.exe
+
+# Alat Windows untuk mengubah ZIP SHP bidang tanah menjadi bidang.pmtiles (layer Bidang Tanah).
+# Hasilnya dilampirkan ke rilis "alat-bidang-pmtiles" agar tautan unduhnya tetap:
+# https://github.com/ksbatrbpn/sobattaru/releases/download/alat-bidang-pmtiles/bidang-pmtiles.exe
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths:
+      - "tools/bidang-pmtiles/**"
+      - ".github/workflows/bidang-pmtiles.yml"
+  pull_request:
+    paths:
+      - "tools/bidang-pmtiles/**"
+      - ".github/workflows/bidang-pmtiles.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: tools/bidang-pmtiles
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Uji
+        run: cargo test --release
+
+      - name: Bangun exe
+        run: cargo build --release
+
+      - name: Simpan exe sebagai artefak
+        uses: actions/upload-artifact@v4
+        with:
+          name: bidang-pmtiles-windows
+          path: tools/bidang-pmtiles/target/release/bidang-pmtiles.exe
+
+      - name: Terbitkan ke rilis alat-bidang-pmtiles
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=alat-bidang-pmtiles
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --title "Alat bidang-pmtiles (Windows)" \
+              --notes "Seret ZIP SHP bidang tanah ke bidang-pmtiles.exe. Hasilnya bidang.pmtiles di folder yang sama, siap diunggah ke folder Drive SOBAT TARU." \
+              --target "${GITHUB_SHA}" --prerelease
+          fi
+          # Build dari main = rilis resmi; build dari cabang kerja tetap berlabel pra-rilis.
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then gh release edit "$tag" --prerelease=false; fi
+          gh release upload "$tag" target/release/bidang-pmtiles.exe --clobber
