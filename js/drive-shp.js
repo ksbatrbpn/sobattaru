@@ -143,6 +143,28 @@
     });
   }
 
+  // Pemilih satu berkas apa saja di folder SOBAT TARU (dipakai layer Bidang Tanah untuk berkas .pmtiles).
+  function pickOne(title){
+    return loadPicker().then(function(){
+      return new Promise(function(resolve){
+        var P=google.picker;
+        var folder=new P.DocsView(P.ViewId.DOCS).setParent(CONFIG.FOLDER_ID).setIncludeFolders(true).setMode(P.DocsViewMode.LIST);
+        if(folder.setLabel)folder.setLabel(CONFIG.FOLDER_LABEL);
+        var shared=new P.DocsView(P.ViewId.DOCS).setOwnedByMe(false).setIncludeFolders(true).setMode(P.DocsViewMode.LIST);
+        if(shared.setLabel)shared.setLabel('Dibagikan dengan saya');
+        var builder=new P.PickerBuilder().setAppId(CONFIG.APP_ID).setOAuthToken(token).setDeveloperKey(CONFIG.API_KEY)
+          .setLocale('id').setTitle(title||'Pilih berkas dari Google Drive').addView(folder).addView(shared)
+          .setCallback(function(data){
+            var action=data[P.Response.ACTION];
+            if(action===P.Action.PICKED){var d=(data[P.Response.DOCUMENTS]||[])[0];resolve(d?{id:d[P.Document.ID],name:d[P.Document.NAME],size:Number(d.sizeBytes)||0}:null);}
+            else if(action===P.Action.CANCEL)resolve(null);
+          });
+        try{builder.setOrigin(window.location.protocol+'//'+window.location.host);}catch(_e){}
+        builder.build().setVisible(true);
+      });
+    });
+  }
+
   /* ---------- Cache ZIP di peramban (IndexedDB) ----------
    * ZIP yang sudah diunduh disimpan di perangkat. Sebelum memakai cache, versi berkas di Drive
    * diperiksa (permintaan kecil berisi metadata saja); bila berbeda, ZIP diunduh ulang.
@@ -491,6 +513,13 @@
   }
 
   window.sobatDrive={config:CONFIG,start:start,signOut:signOut,
+    // Dipakai layer Bidang Tanah (js/bidang-tanah.js): token Google yang sama, tanpa masuk dua kali.
+    getToken:function(){var had=!!token;return getToken().then(function(t){if(!had||!userEmail)fetchEmail();return t;});},
+    hasToken:function(){return !!(token&&Date.now()<tokenExpiry-60000);},
+    dropToken:function(){token=null;tokenExpiry=0;},
+    pickOne:function(title){return getToken().then(function(){return pickOne(title);});},
+    preload:preload,
+    loginMessage:loginMessage,
     // Untuk pengujian lokal tanpa Google: muat ArrayBuffer ZIP seolah-olah dari Drive.
     _loadFiles:function(files){var box=$('uploadBox');if(box)box.classList.add('open','is-processing','upload-result-visible');return loadFiles(files).catch(function(err){fail(err&&err.message||'Gagal');});},
     _setToken:function(t){token=t;tokenExpiry=Date.now()+3600000;},
