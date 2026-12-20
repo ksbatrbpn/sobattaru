@@ -1,9 +1,15 @@
 {
-  "versi": "6.8",
-  "pembaruan": 53,
-  "tanggal": "2026-12-20T13:17:43+08:00",
-  "commit": "7c72486",
+  "versi": "6.9",
+  "pembaruan": 54,
+  "tanggal": "2026-12-20T13:32:26+08:00",
+  "commit": "140ad25",
   "riwayat": [
+    {
+      "versi": "6.9",
+      "pembaruan": 54,
+      "tanggal": "2026-12-20T13:32:26+08:00",
+      "judul": "Cetak langsung terbuka tanpa dialog 'Memeriksa profil akses'"
+    },
     {
       "versi": "6.8",
       "pembaruan": 53,
@@ -117,12 +123,6 @@
       "pembaruan": 35,
       "tanggal": "2026-12-08T16:19:31+08:00",
       "judul": "Sumber layer: ganti Bale Ruang NTB dengan regulasi dari SHP"
-    },
-    {
-      "versi": "4.9",
-      "pembaruan": 34,
-      "tanggal": "2026-12-07T17:52:41+08:00",
-      "judul": "Tambah layer KP2B dari Bale Ruang NTB beserta kategorinya"
     }
   ]
 }
