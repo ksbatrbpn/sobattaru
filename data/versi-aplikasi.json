@@ -1,9 +1,15 @@
 {
-  "versi": "7.6",
-  "pembaruan": 61,
-  "tanggal": "2026-12-21T16:34:10+08:00",
-  "commit": "b9b5200",
+  "versi": "7.7",
+  "pembaruan": 62,
+  "tanggal": "2026-12-21T16:38:34+08:00",
+  "commit": "b506723",
   "riwayat": [
+    {
+      "versi": "7.7",
+      "pembaruan": 62,
+      "tanggal": "2026-12-21T16:38:34+08:00",
+      "judul": "Rekap bidang bermasalah di file Google Sheet terpisah dari Akses"
+    },
     {
       "versi": "7.6",
       "pembaruan": 61,
@@ -117,12 +123,6 @@
       "pembaruan": 43,
       "tanggal": "2026-12-20T10:29:21+08:00",
       "judul": "Kotak unggah: cukup satu keterangan akun Gmail terdaftar"
-    },
-    {
-      "versi": "5.7",
-      "pembaruan": 42,
-      "tanggal": "2026-12-20T10:07:42+08:00",
-      "judul": "Ambil SHP dari Google Drive kantor dengan login Google"
     }
   ]
 }
