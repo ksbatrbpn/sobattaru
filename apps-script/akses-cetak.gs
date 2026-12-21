@@ -6,8 +6,8 @@
  *  2. Ekstensi → Apps Script. Hapus isi Code.gs, tempel seluruh isi berkas ini, Simpan.
  *  3. Pilih fungsi `siapkan` di toolbar lalu klik Jalankan. Izinkan akses yang diminta.
  *     Fungsi ini membuat sheet "Akses" (dengan dropdown profil) serta "Rekap Umum",
- *     "Rekap Peta Analisis", "Rekap Telaah Spasial", "Buku Tamu" (akun yang masuk + status Izinkan/Blokir),
- *     dan "Bidang Bermasalah" (NIB sengketa/perkara/blokir), serta kunci rahasia untuk kode verifikasi.
+ *     "Rekap Peta Analisis", "Rekap Telaah Spasial", dan "Buku Tamu" (akun yang masuk + status Izinkan/Blokir),
+ *     serta kunci rahasia untuk kode verifikasi.
  *  4. Terapkan → Deployment baru → jenis "Aplikasi web":
  *       - Jalankan sebagai: Saya
  *       - Yang memiliki akses: Siapa saja
@@ -18,8 +18,15 @@
  * Mengatur akses: isi sheet "Akses" (Email, Nama, Profil, Aktif). Email yang tidak ada di sana
  * otomatis berprofil "Umum" (hanya Cetak Ringkas). Tidak perlu mengubah kode.
  *
- * Bidang bermasalah: isi sheet "Bidang Bermasalah" (NIB, Kecamatan, Desa/Kelurahan, Status, Keterangan,
- * Selesai). Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
+ * Bidang bermasalah disimpan di FILE Google Sheet TERPISAH, agar petugas pengisi data sengketa tidak
+ * dapat membuka atau mengubah sheet Akses. Cara pasang (sekali saja):
+ *   a. Di editor Apps Script ini, pilih fungsi `buatFileBidangBermasalah` lalu Jalankan. Fungsi membuat file
+ *      "SOBAT TARU – Bidang Bermasalah" di Drive Anda dan mencatat ID-nya di Properti skrip (BM_SHEET_ID).
+ *      URL file tampil di Log eksekusi. (Bila sudah punya file sendiri: jalankan `pasangFileBidangBermasalah`
+ *      setelah mengisi ID-nya di fungsi itu.)
+ *   b. Bagikan file itu (Editor) hanya kepada petugas pengisi data sengketa. Jangan bagikan file Akses ini.
+ *   c. Perbarui deployment (Kelola deployment → Edit → Versi baru).
+ * Kolom: NIB, Kecamatan, Desa/Kelurahan, Status, Keterangan, Selesai. Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
  * NIB di SHP itu dan Apps Script hanya mengembalikan NIB yang tercatat. Akun Umum dan akun yang
  * belum masuk tidak menerima data ini. Centang kolom Selesai bila masalahnya sudah selesai.
  */
@@ -83,7 +90,6 @@ function siapkan() {
 
   REKAP_SHEETS.forEach(function (nama) { sheetRekap(nama); });
   sheetTamu();
-  sheetBermasalah();
 
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('RAHASIA')) props.setProperty('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
@@ -121,9 +127,40 @@ function sheetTamu() {
   return sh;
 }
 
-// Sheet Bidang Bermasalah. Kolom NIB berformat teks agar NIB 14 digit tidak berubah menjadi notasi ilmiah.
+// Sheet Bidang Bermasalah ada di file terpisah (ID di Properti skrip BM_SHEET_ID), bukan di file Akses ini.
+function fileBermasalah() {
+  var id = PropertiesService.getScriptProperties().getProperty('BM_SHEET_ID');
+  if (!id) throw new Error('File Bidang Bermasalah belum dipasang. Jalankan buatFileBidangBermasalah() di Apps Script.');
+  return SpreadsheetApp.openById(id);
+}
+
+// Jalankan sekali dari editor: membuat file terpisah, menyiapkan sheet, dan mencatat ID-nya.
+function buatFileBidangBermasalah() {
+  var props = PropertiesService.getScriptProperties(), lama = props.getProperty('BM_SHEET_ID');
+  if (lama) { Logger.log('File Bidang Bermasalah sudah terpasang: https://docs.google.com/spreadsheets/d/' + lama); return; }
+  var ss = SpreadsheetApp.create('SOBAT TARU – Bidang Bermasalah');
+  var pertama = ss.getSheets()[0];
+  siapkanSheetBermasalah(ss);
+  if (pertama.getName() !== SHEET_BM) ss.deleteSheet(pertama);
+  props.setProperty('BM_SHEET_ID', ss.getId());
+  Logger.log('File Bidang Bermasalah dibuat: ' + ss.getUrl() + ' — bagikan (Editor) hanya kepada petugas pengisi data sengketa.');
+}
+
+// Bila sudah punya file sendiri: isi ID file (bagian URL di antara /d/ dan /edit), lalu jalankan sekali.
+function pasangFileBidangBermasalah() {
+  var id = 'ISI_ID_FILE_DI_SINI';
+  var ss = SpreadsheetApp.openById(id);
+  siapkanSheetBermasalah(ss);
+  PropertiesService.getScriptProperties().setProperty('BM_SHEET_ID', id);
+  Logger.log('File Bidang Bermasalah terpasang: ' + ss.getUrl());
+}
+
 function sheetBermasalah() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  return siapkanSheetBermasalah(fileBermasalah());
+}
+
+// Kolom NIB berformat teks agar NIB 14 digit tidak berubah menjadi notasi ilmiah.
+function siapkanSheetBermasalah(ss) {
   var sh = ss.getSheetByName(SHEET_BM);
   if (sh) return sh;
   sh = ss.insertSheet(SHEET_BM);

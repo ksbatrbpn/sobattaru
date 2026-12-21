@@ -119,9 +119,16 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 
 ## Bidang bermasalah (sengketa, perkara, blokir)
 
-Sheet **Bidang Bermasalah** di Google Sheet akses cetak berisi kolom NIB, Kecamatan,
-Desa/Kelurahan, Status (dropdown: Sengketa, Konflik, Perkara, Blokir, Sita, Lainnya),
-Keterangan, dan Selesai. Sheet dibuat otomatis oleh `siapkan()` atau saat pertama dipakai.
+Rekap disimpan di **file Google Sheet terpisah** ("SOBAT TARU – Bidang Bermasalah"), bukan di file
+Akses, agar petugas pengisi data sengketa tidak dapat mengubah profil akses. Sheet **Bidang Bermasalah**
+berisi kolom NIB, Kecamatan, Desa/Kelurahan, Status (dropdown: Sengketa, Konflik, Perkara, Blokir, Sita,
+Lainnya), Keterangan, dan Selesai.
+
+Pemasangan (sekali): di editor Apps Script akses cetak jalankan `buatFileBidangBermasalah` (izinkan akses
+Google Sheets yang diminta). File baru dibuat di Drive pemilik skrip, ID-nya dicatat di Properti skrip
+`BM_SHEET_ID`, dan URL-nya tampil di Log eksekusi. Bagikan file itu (Editor) hanya kepada petugas
+pengisi data sengketa, lalu perbarui deployment (Versi baru). Apps Script tetap berjalan sebagai pemilik,
+jadi file Akses tidak perlu dibagikan kepada mereka.
 
 - Saat SHP bidang sedesa/sekecamatan diunggah (Eksplorasi Bidang), SOBAT TARU mengirim daftar
   NIB di SHP itu ke Apps Script. Yang dikembalikan hanya NIB yang tercatat dan belum dicentang
