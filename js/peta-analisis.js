@@ -140,6 +140,7 @@
         '</div>'+
         '<div class="pt-form">'+
           '<div id="paLuasAcuan"></div>'+
+          '<div id="paBm" hidden style="margin:0 0 10px;padding:8px 10px;border-left:5px solid #d0021b;border-radius:8px;background:#fff1f2;color:#7a0c18;font-size:12px;line-height:1.45"></div>'+
           '<section class="pt-sec"><h3><i class="fas fa-th-large" aria-hidden="true"></i>Pecah bidang</h3>'+
             '<div class="pa-step pa-cut-only"><i class="fas fa-cut" aria-hidden="true"></i><div><b>Langkah 1: potong bidang menjadi kavling.</b> Ketuk titik-titik di pratinjau untuk menggambar garis potong, lalu tekan <b>Potong</b>. Dengan <b>Luas target</b>, gambar garis kira-kira sesuai sketsa dan isi luas yang diinginkan: sistem menggeser (atau memutar) garis sampai luasnya pas. Dengan <b>Jalan di area Kavling</b>, gambar as jalan atau sungai yang memotong bidang dan isi lebarnya. Jalan/sungai di luar bidang digambar dengan tombol pensil di bawah +/− pada pratinjau. Tekan <b>Selesai</b> untuk lanjut ke analisis dan cetak.</div></div>'+
             '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pa-src="sel">Bidang terpilih</button><button type="button" data-pa-src="file">Unggah rencana kavling</button></div>'+
@@ -226,6 +227,30 @@
     st.scale=L2&&st.luas?L2.factor(st.luas.info,st.luas.geom,st.acuan):1;
     renderAcuan();
   }
+  // Tanda bidang bermasalah (js/bidang-bermasalah.js): hanya terisi untuk pegawai yang sudah masuk.
+  function bm(){var B=window.sobatBermasalah;return B&&B.aktif()?B:null;}
+  function bmCek(){
+    var B=bm(),out={diri:null,lain:[]};if(!B||!st.origin)return out;
+    out.diri=st.bmF?B.info(st.bmF):null;
+    var nib=out.diri?out.diri.nib:'';
+    out.lain=B.hits({type:'FeatureCollection',features:st.origin.list}).filter(function(x){return x.nib!==nib;});
+    return out;
+  }
+  function bmLines(){
+    var c=bmCek(),out=[];
+    if(c.diri)out.push('Bidang tanah dimohon (NIB '+c.diri.nib+') tercatat dalam register bidang bermasalah Kantor Pertanahan dengan status '+c.diri.status+(c.diri.ket?' ('+c.diri.ket+')':''));
+    if(c.lain.length)out.push('Bidang tanah dimohon bertampalan dengan '+c.lain.length+' bidang yang tercatat bermasalah: '+c.lain.slice(0,6).map(function(x){return 'NIB '+x.nib+' ('+x.status+', ± '+num(x.area)+' m2)';}).join(', ')+(c.lain.length>6?' dan '+(c.lain.length-6)+' bidang lain':''));
+    return out;
+  }
+  function bmBanner(){
+    var box=$('paBm');if(!box)return;
+    var c=bmCek();
+    if(!c.diri&&!c.lain.length){box.hidden=true;box.innerHTML='';return;}
+    box.hidden=false;
+    box.innerHTML='<b style="color:#b00020"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> '+(c.diri?'Bidang tercatat bermasalah: '+esc(c.diri.status)+'</b>'+(c.diri.ket?'<br>'+esc(c.diri.ket):''):'Bertampalan dengan '+c.lain.length+' bidang bermasalah</b>')+
+      (c.lain.length?'<br>'+esc(c.lain.slice(0,4).map(function(x){return 'NIB '+x.nib+' ('+x.status+')';}).join(', '))+(c.lain.length>4?' …':''):'')+
+      '<br><span style="font-size:11px;color:#7a4a50">Sumber: register bidang bermasalah Kantah (internal). Butir ini juga ditambahkan ke pertimbangan dan bisa disunting.</span>';
+  }
   function setOrigin(list,label,nib){
     var L2=luasTool();
     st.luas=L2?{info:L2.attr(list),geom:list.reduce(function(sum,f){return sum+rawArea(f);},0)}:null;
@@ -234,9 +259,11 @@
     st.nib=nib||'';
     st.kav=kavFrom(list);st.center=null;st.hist=[];st.cutPts=[];if(st.step!=='cut'&&st.open){st.step='cut';shell.classList.add('pa-cutting');$('paPrint').disabled=true;}
     if(nib)$('paHak').value=nib;
+    if(!nib)st.bmF=null;
+    bmBanner();
     analyse();
   }
-  function clearOrigin(msg){st.luas=null;st.acuan='peta';st.scale=1;renderAcuan();st.origin=null;st.kav=[];st.model=null;st.token++;renderKav();regenAll(true);renderPreview();$('paStatus').textContent=msg||'';}
+  function clearOrigin(msg){st.bmF=null;var bb=$('paBm');if(bb){bb.hidden=true;bb.innerHTML='';}st.luas=null;st.acuan='peta';st.scale=1;renderAcuan();st.origin=null;st.kav=[];st.model=null;st.token++;renderKav();regenAll(true);renderPreview();$('paStatus').textContent=msg||'';}
   // Bidang yang sedang dianalisis di panel: poligon terpilih dari SHP sedesa, atau bidang digitasi/unggah.
   function selectedSource(){
     var g=st.selGeo,e=explorer(),list=exFeatures();
@@ -264,7 +291,7 @@
     var nib=exValue(f,'nib');$('paNibPick').value=nib;
     var desa=exValue(f,'village'),kec=exValue(f,'district').replace(/^Kec(amatan)?\.?\s*/i,'');
     if(desa)$('paDesa').value=titleCase(desa);if(kec)$('paKec').value=titleCase(kec);
-    setOrigin(polysOf(f),'NIB '+(nib||'—'),nib);
+    st.bmF=f;setOrigin(polysOf(f),'NIB '+(nib||'—'),nib);
   }
   function readUpload(file){
     var name=file.name.toLowerCase();
@@ -593,6 +620,7 @@
     if(factorOn('rdtr-jalan')){var rj=factorArea('rdtr-jalan')||0;if(rj>=1)out.push('Sebagian bidang tanah dimohon berada pada rencana Badan Jalan (RDTR) seluas ± '+num(rj)+' m2');}
     if(factorOn('lp2b')){var l=result('lp2b');if(l&&l.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan LP2B hasil verifikasi usulan 2026 (belum penetapan) seluas ± '+num(l.area)+' m2');}
     if(factorOn('kp2b')){var kp=result('kp2b');if(kp&&kp.inside)out.push('Lokasi bidang tanah dimohon beririsan dengan KP2B RTRW Provinsi NTB'+(kp.categories&&kp.categories.length?' kategori '+kp.categories.map(function(c){return c.name;}).join(', '):'')+' seluas ± '+num(kp.area)+' m2');}
+    out=out.concat(bmLines());
     out=out.concat(FIXED_PERT);
     kavlings().forEach(function(k){var s=kavStatus(k);if(s==='ok')return;out.push('Kavling nomor '+k.no+(s==='no'?' seluruhnya':' seluas ± '+num(k.hitArea)+' m2')+' beririsan dengan '+(k.factors.length?joinDan(k.factors):'faktor pembatas')+' sehingga tidak tersedia untuk tapak kavling');});
     return out;

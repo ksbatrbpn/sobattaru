@@ -6,8 +6,8 @@
  *  2. Ekstensi → Apps Script. Hapus isi Code.gs, tempel seluruh isi berkas ini, Simpan.
  *  3. Pilih fungsi `siapkan` di toolbar lalu klik Jalankan. Izinkan akses yang diminta.
  *     Fungsi ini membuat sheet "Akses" (dengan dropdown profil) serta "Rekap Umum",
- *     "Rekap Peta Analisis", "Rekap Telaah Spasial", dan "Buku Tamu" (akun yang masuk + status Izinkan/Blokir),
- *     serta kunci rahasia untuk kode verifikasi.
+ *     "Rekap Peta Analisis", "Rekap Telaah Spasial", "Buku Tamu" (akun yang masuk + status Izinkan/Blokir),
+ *     dan "Bidang Bermasalah" (NIB sengketa/perkara/blokir), serta kunci rahasia untuk kode verifikasi.
  *  4. Terapkan → Deployment baru → jenis "Aplikasi web":
  *       - Jalankan sebagai: Saya
  *       - Yang memiliki akses: Siapa saja
@@ -17,6 +17,11 @@
  *
  * Mengatur akses: isi sheet "Akses" (Email, Nama, Profil, Aktif). Email yang tidak ada di sana
  * otomatis berprofil "Umum" (hanya Cetak Ringkas). Tidak perlu mengubah kode.
+ *
+ * Bidang bermasalah: isi sheet "Bidang Bermasalah" (NIB, Kecamatan, Desa/Kelurahan, Status, Keterangan,
+ * Selesai). Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
+ * NIB di SHP itu dan Apps Script hanya mengembalikan NIB yang tercatat. Akun Umum dan akun yang
+ * belum masuk tidak menerima data ini. Centang kolom Selesai bila masalahnya sudah selesai.
  */
 
 var CLIENT_ID = '215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com';
@@ -30,14 +35,20 @@ var SHEET_TAMU = 'Buku Tamu';
 var TAMU_KOLOM = ['Email', 'Nama', 'Profil', 'Pertama Masuk', 'Terakhir Masuk', 'Jumlah Masuk', 'Status', 'Catatan'];
 var STATUS_PILIHAN = ['Izinkan', 'Blokir'];
 var PREFIX = 'ST';
+// Bidang bermasalah (sengketa, konflik, perkara, blokir, sita). Hanya dibaca oleh profil yang punya izin 'bermasalah'.
+var SHEET_BM = 'Bidang Bermasalah';
+var BM_KOLOM = ['NIB', 'Kecamatan', 'Desa/Kelurahan', 'Status', 'Keterangan', 'Selesai', 'Dicatat oleh', 'Tanggal Dicatat'];
+var BM_STATUS = ['Sengketa', 'Konflik', 'Perkara', 'Blokir', 'Sita', 'Lainnya'];
+var BM_MAKS_NIB = 150000;
 
 // Izin tiap profil. "Umum" berlaku untuk semua akun yang tidak terdaftar di sheet Akses.
 var PROFIL = {
+// 'bermasalah' = melihat tanda bidang bermasalah (sheet "Bidang Bermasalah") di peta; bukan izin cetak.
   'Umum':           ['ringkas'],
-  'Pegawai Kantah': ['ringkas', 'lengkap'],
-  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis'],
-  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah'],
-  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah'],
+  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah'],
+  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah'],
+  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah'],
+  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah'],
   'Diblokir':       []
 };
 var PROFIL_PILIHAN = ['Pegawai Kantah', 'Peta Analisis', 'Telaah Spasial', 'Semua'];
@@ -72,6 +83,7 @@ function siapkan() {
 
   REKAP_SHEETS.forEach(function (nama) { sheetRekap(nama); });
   sheetTamu();
+  sheetBermasalah();
 
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('RAHASIA')) props.setProperty('RAHASIA', Utilities.getUuid() + Utilities.getUuid());
@@ -107,6 +119,32 @@ function sheetTamu() {
     .setHelpText('Blokir: akun tidak dapat mencetak apa pun. Izinkan: akses sesuai profil.').build());
   sh.setColumnWidth(1, 240); sh.setColumnWidth(2, 180); sh.setColumnWidth(8, 220);
   return sh;
+}
+
+// Sheet Bidang Bermasalah. Kolom NIB berformat teks agar NIB 14 digit tidak berubah menjadi notasi ilmiah.
+function sheetBermasalah() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_BM);
+  if (sh) return sh;
+  sh = ss.insertSheet(SHEET_BM);
+  sh.appendRow(BM_KOLOM);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, BM_KOLOM.length).setFontWeight('bold').setBackground('#9b1c1c').setFontColor('#ffffff');
+  sh.getRange('A2:A10000').setNumberFormat('@');
+  sh.getRange('D2:D10000').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(BM_STATUS, true).setAllowInvalid(true)
+    .setHelpText('Jenis masalah bidang. Boleh diisi teks lain bila tidak ada di daftar.').build());
+  sh.getRange('F2:F10000').insertCheckboxes();
+  sh.getRange('H2:H10000').setNumberFormat('dd/MM/yyyy');
+  sh.setColumnWidth(1, 170); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 170); sh.setColumnWidth(4, 110); sh.setColumnWidth(5, 340); sh.setColumnWidth(7, 160);
+  sh.getRange('A1').setNote('Tulis NIB lengkap (14 digit). Titik/spasi boleh; yang dicocokkan hanya angkanya.');
+  sh.getRange('F1').setNote('Centang bila masalah sudah selesai: bidang tidak lagi ditandai merah. Baris tanpa centang tetap ditandai.');
+  return sh;
+}
+
+// NIB → hanya angka. Angka dari sel bernilai number ditulis tanpa notasi ilmiah.
+function nibAngka(v) {
+  if (typeof v === 'number') return isFinite(v) ? v.toFixed(0) : '';
+  return String(v == null ? '' : v).replace(/\D/g, '');
 }
 
 // Daftar email yang diblokir disimpan di cache (5 menit) agar pemeriksaan tidak membaca sheet setiap kali.
@@ -159,6 +197,7 @@ function doPost(e) {
   try {
     if (body.aksi === 'profil') return json(aksiProfil(body));
     if (body.aksi === 'catat') return json(aksiCatat(body));
+    if (body.aksi === 'bermasalah') return json(aksiBermasalah(body));
     return json({ok: false, pesan: 'Aksi tidak dikenal.'});
   } catch (err) {
     return json({ok: false, pesan: String(err && err.message || err)});
@@ -253,6 +292,30 @@ function aksiCatat(b) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------------- Bidang bermasalah ---------------- */
+// Masukan: daftar NIB pada SHP yang sedang dibuka. Keluaran: hanya NIB yang tercatat dan belum selesai.
+function aksiBermasalah(b) {
+  var a = akun(b.token);
+  var p = profilDari(a.email, teks(b.nama, 80));
+  if (p.izin.indexOf('bermasalah') < 0) return {ok: false, ditolak: true, profil: p.profil, pesan: 'Profil ' + p.profil + ' tidak dapat melihat bidang bermasalah.'};
+  var minta = Array.isArray(b.nib) ? b.nib : [];
+  if (minta.length > BM_MAKS_NIB) throw new Error('Terlalu banyak NIB dalam satu permintaan.');
+  var dicari = {};
+  minta.forEach(function (n) { var d = nibAngka(n); if (d.length >= 5 && d.length <= 20) dicari[d] = true; });
+  var sh = sheetBermasalah(), daftar = [], ada = {};
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
+      var d = nibAngka(r[0]);
+      if (!d || !dicari[d] || ada[d]) return;
+      var selesai = r[5] === true || /^(true|ya|selesai)$/i.test(String(r[5]).trim());
+      if (selesai) return;
+      ada[d] = true;
+      daftar.push({nib: d, kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40) || 'Bermasalah', ket: teks(r[4], 300)});
+    });
+  }
+  return {ok: true, profil: p.profil, daftar: daftar, waktu: new Date().toISOString()};
 }
 
 /* ---------------- Cek keaslian (halaman verifikasi QR) ---------------- */
