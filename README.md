@@ -130,8 +130,8 @@ Google Sheets yang diminta). File baru dibuat di Drive pemilik skrip, ID-nya dic
 pengisi data sengketa, lalu perbarui deployment (Versi baru). Apps Script tetap berjalan sebagai pemilik,
 jadi file Akses tidak perlu dibagikan kepada mereka.
 
-- Saat SHP bidang sedesa/sekecamatan diunggah (Eksplorasi Bidang), SOBAT TARU mengirim daftar
-  NIB di SHP itu ke Apps Script. Yang dikembalikan hanya NIB yang tercatat dan belum dicentang
+- Saat SHP bidang sedesa/sekecamatan diunggah (Eksplorasi Bidang), SOBAT TARU mengirim kunci tiap
+  bidang di SHP itu ke Apps Script. Yang dikembalikan hanya NIB yang tercatat dan belum dicentang
   **Selesai**; isi sheet selebihnya tidak pernah dikirim ke peramban.
 - Bidang yang cocok diwarnai merah tebal, diberi label status di daftar bidang, dan muncul kotak
   peringatan (klik untuk menuju bidang). Memilih bidang tersebut memunculkan kartu peringatan di
@@ -142,7 +142,10 @@ jadi file Akses tidak perlu dibagikan kepada mereka.
 - Hanya untuk akun yang sudah masuk dengan profil **Pegawai Kantah, Peta Analisis, Telaah Spasial,
   atau Semua** (izin `bermasalah`), termasuk Pegawai Kantah yang tidak dapat mencetak peta. Akun Umum
   dan pengguna yang belum masuk tidak menerima data ini; tanda dihapus saat keluar atau sesi berakhir.
-- NIB dicocokkan dari angkanya saja (titik/spasi diabaikan). Kolom NIB SHP dibaca dari Pemetaan atribut.
+- Pencocokan memakai kunci **5 digit terakhir NIB + Desa/Kelurahan + Kecamatan**, sehingga di sheet cukup
+  ditulis 5 digit terakhir NIB (NIB lengkap juga boleh). Nama wilayah tidak peka huruf besar/kecil, spasi,
+  tanda baca, dan awalan "Desa"/"Kel."/"Kec.". Bila sheet berisi NIB lengkap, NIB yang sama persis juga
+  dianggap cocok walaupun nama wilayahnya berbeda. Kolom NIB, desa, dan kecamatan SHP dibaca dari Pemetaan atribut.
 
 Pemasangan: ikuti petunjuk di kepala `apps-script/akses-cetak.gs`, lalu isi
 `SCRIPT_URL` di `js/akses-cetak.js` dengan URL aplikasi web (berakhiran `/exec`).

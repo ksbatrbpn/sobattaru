@@ -26,7 +26,7 @@
  *      setelah mengisi ID-nya di fungsi itu.)
  *   b. Bagikan file itu (Editor) hanya kepada petugas pengisi data sengketa. Jangan bagikan file Akses ini.
  *   c. Perbarui deployment (Kelola deployment → Edit → Versi baru).
- * Kolom: NIB, Kecamatan, Desa/Kelurahan, Status, Keterangan, Selesai. Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
+ * Kolom: NIB (cukup 5 digit terakhir), Kecamatan, Desa/Kelurahan, Status, Keterangan, Selesai. Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
  * NIB di SHP itu dan Apps Script hanya mengembalikan NIB yang tercatat. Akun Umum dan akun yang
  * belum masuk tidak menerima data ini. Centang kolom Selesai bila masalahnya sudah selesai.
  */
@@ -173,7 +173,7 @@ function siapkanSheetBermasalah(ss) {
   sh.getRange('F2:F10000').insertCheckboxes();
   sh.getRange('H2:H10000').setNumberFormat('dd/MM/yyyy');
   sh.setColumnWidth(1, 170); sh.setColumnWidth(2, 140); sh.setColumnWidth(3, 170); sh.setColumnWidth(4, 110); sh.setColumnWidth(5, 340); sh.setColumnWidth(7, 160);
-  sh.getRange('A1').setNote('Tulis NIB lengkap (14 digit). Titik/spasi boleh; yang dicocokkan hanya angkanya.');
+  sh.getRange('A1').setNote('Cukup 5 digit terakhir NIB (NIB lengkap juga boleh). Bidang dicocokkan dari 5 digit terakhir NIB + Desa/Kelurahan + Kecamatan, jadi kedua kolom wilayah wajib diisi sesuai nama di SHP.');
   sh.getRange('F1').setNote('Centang bila masalah sudah selesai: bidang tidak lagi ditandai merah. Baris tanpa centang tetap ditandai.');
   return sh;
 }
@@ -332,24 +332,41 @@ function aksiCatat(b) {
 }
 
 /* ---------------- Bidang bermasalah ---------------- */
-// Masukan: daftar NIB pada SHP yang sedang dibuka. Keluaran: hanya NIB yang tercatat dan belum selesai.
+// Kunci pencocokan: 5 digit terakhir NIB + desa/kelurahan + kecamatan (nama dinormalkan).
+// Contoh: "00012|KUANG|TALIWANG". NIB lengkap (≥ 10 digit) yang sama persis juga dianggap cocok.
+function namaWilayah(v) {
+  return String(v == null ? '' : v).toUpperCase()
+    .replace(/^\s*(KECAMATAN|KEC|DESA|DS|KELURAHAN|KEL)(\.|\s)+/, '')
+    .replace(/[^A-Z0-9]/g, '');
+}
+function nib5(d) { d = String(d || ''); return d ? ('00000' + d).slice(-5) : ''; }
+function kunciBidang(nibDigit, desa, kec) {
+  var n = nib5(nibDigit), ds = namaWilayah(desa), kc = namaWilayah(kec);
+  return n && ds && kc ? n + '|' + ds + '|' + kc : '';
+}
+
+// Masukan: kunci (5 digit NIB|desa|kecamatan) dan NIB lengkap bidang pada SHP yang sedang dibuka.
+// Keluaran: hanya bidang yang tercatat dan belum selesai.
 function aksiBermasalah(b) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
   if (p.izin.indexOf('bermasalah') < 0) return {ok: false, ditolak: true, profil: p.profil, pesan: 'Profil ' + p.profil + ' tidak dapat melihat bidang bermasalah.'};
-  var minta = Array.isArray(b.nib) ? b.nib : [];
-  if (minta.length > BM_MAKS_NIB) throw new Error('Terlalu banyak NIB dalam satu permintaan.');
-  var dicari = {};
-  minta.forEach(function (n) { var d = nibAngka(n); if (d.length >= 5 && d.length <= 20) dicari[d] = true; });
-  var sh = sheetBermasalah(), daftar = [], ada = {};
+  var kunci = Array.isArray(b.kunci) ? b.kunci : [], nibs = Array.isArray(b.nib) ? b.nib : [];
+  if (kunci.length > BM_MAKS_NIB || nibs.length > BM_MAKS_NIB) throw new Error('Terlalu banyak bidang dalam satu permintaan.');
+  var cariKunci = {}, cariNib = {};
+  kunci.forEach(function (k) { k = String(k || ''); if (k.length <= 200) cariKunci[k] = true; });
+  nibs.forEach(function (n) { var d = nibAngka(n); if (d.length >= 10 && d.length <= 20) cariNib[d] = true; });
+  var sh = sheetBermasalah(), daftar = [];
   if (sh && sh.getLastRow() > 1) {
     sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) {
       var d = nibAngka(r[0]);
-      if (!d || !dicari[d] || ada[d]) return;
+      if (!d) return;
       var selesai = r[5] === true || /^(true|ya|selesai)$/i.test(String(r[5]).trim());
       if (selesai) return;
-      ada[d] = true;
-      daftar.push({nib: d, kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40) || 'Bermasalah', ket: teks(r[4], 300)});
+      var k = kunciBidang(d, r[2], r[1]);
+      var cocokKunci = k && cariKunci[k], cocokNib = d.length >= 10 && cariNib[d];
+      if (!cocokKunci && !cocokNib) return;
+      daftar.push({kunci: cocokKunci ? k : '', nib: cocokNib ? d : '', nib5: nib5(d), kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40) || 'Bermasalah', ket: teks(r[4], 300)});
     });
   }
   return {ok: true, profil: p.profil, daftar: daftar, waktu: new Date().toISOString()};

@@ -1,9 +1,10 @@
 /*
  * SOBAT TARU — tanda bidang bermasalah (sengketa, konflik, perkara, blokir, sita).
  *
- * Daftar bidang bermasalah disimpan di sheet "Bidang Bermasalah" pada Google Sheet akses cetak
+ * Daftar bidang bermasalah disimpan di sheet "Bidang Bermasalah" pada file Google Sheet terpisah
  * (apps-script/akses-cetak.gs). Saat SHP bidang sedesa/sekecamatan diunggah (Eksplorasi Bidang),
- * modul ini mengirim daftar NIB di SHP itu ke Apps Script; yang kembali hanya NIB yang tercatat.
+ * modul ini mengirim kunci tiap bidang (5 digit terakhir NIB + desa + kecamatan) dan NIB lengkapnya ke
+ * Apps Script; yang kembali hanya bidang yang tercatat.
  * Bidang yang cocok diwarnai merah, diberi label status, dan muncul peringatan di panel.
  *
  * Hanya untuk akun yang sudah masuk dengan profil Pegawai Kantah ke atas (izin "bermasalah").
@@ -29,6 +30,13 @@
     return String(v==null?'':v).replace(/\D/g,'');
   }
   function nibOf(f){var e=explorer();return e?digit(e.value(f,'nib')):'';}
+  // Kunci = 5 digit terakhir NIB + desa/kelurahan + kecamatan (sama dengan namaWilayah/kunciBidang di Apps Script).
+  function wilayah(v){return String(v==null?'':v).toUpperCase().replace(/^\s*(KECAMATAN|KEC|DESA|DS|KELURAHAN|KEL)(\.|\s)+/,'').replace(/[^A-Z0-9]/g,'');}
+  function kunciOf(f){
+    var e=explorer(),d=nibOf(f);if(!e||!d)return '';
+    var ds=wilayah(e.value(f,'village')),kc=wilayah(e.value(f,'district'));
+    return ds&&kc?('00000'+d).slice(-5)+'|'+ds+'|'+kc:'';
+  }
   function boleh(){var A=akses();return !!(A&&A.aktif()&&A.izin&&A.izin('bermasalah'));}
   function jam(d){try{return d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});}catch(_e){return '';}}
 
@@ -78,7 +86,7 @@
     if(!A||!A.aktif()){tulis('');return;}
     if(!A.sudahMasuk()){tulis('info','<i class="fas fa-user-lock" aria-hidden="true"></i> Pegawai Kantah: <button type="button" class="bm-link" data-bm-aksi="masuk">masuk</button> untuk menampilkan tanda bidang bermasalah (sengketa/perkara/blokir).');return;}
     if(!boleh()){tulis('');return;}
-    if(st.status==='tanpa-nib'){tulis('info','Kolom NIB tidak ditemukan di SHP ini, sehingga bidang bermasalah tidak dapat diperiksa. Atur kolom NIB di <b>Pemetaan atribut</b>.');return;}
+    if(st.status==='tanpa-nib'){tulis('info','Kolom NIB, desa, atau kecamatan tidak ditemukan di SHP ini, sehingga bidang bermasalah tidak dapat diperiksa. Atur kolomnya di <b>Pemetaan atribut</b>.');return;}
     if(st.status==='memeriksa'){tulis('info','<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Memeriksa daftar bidang bermasalah…');return;}
     if(st.status==='gagal'){tulis('info','<i class="fas fa-exclamation-triangle" aria-hidden="true"></i> '+esc(st.pesan||'Daftar bidang bermasalah belum dapat diperiksa.')+' <button type="button" class="bm-link" data-bm-aksi="ulang">Coba lagi</button>');return;}
     if(st.status!=='selesai'){tulis('');return;}
@@ -107,9 +115,18 @@
   }
   function bersihkanKartu(){document.querySelectorAll('.bm-card').forEach(function(c){c.remove();});}
   function terapkan(daftar){
-    var peta=new Map();(daftar||[]).forEach(function(r){var d=digit(r&&r.nib);if(d)peta.set(d,{nib:d,status:String(r.status||'Bermasalah'),ket:String(r.ket||''),desa:String(r.desa||''),kecamatan:String(r.kecamatan||'')});});
-    st.peta=peta;var n=0;
-    fitur().forEach(function(f){var d=nibOf(f),info=d&&peta.get(d);if(info){f.__bermasalah=info;n++;}else delete f.__bermasalah;});
+    var peta=new Map(),perKunci=new Map(),perNib=new Map();
+    (daftar||[]).forEach(function(r){
+      if(!r)return;var info={nib:'',status:String(r.status||'Bermasalah'),ket:String(r.ket||''),desa:String(r.desa||''),kecamatan:String(r.kecamatan||'')};
+      if(r.kunci)perKunci.set(String(r.kunci),info);
+      var d=digit(r.nib);if(d)perNib.set(d,info);
+    });
+    var n=0;
+    fitur().forEach(function(f){
+      var d=nibOf(f),k=kunciOf(f),src=(k&&perKunci.get(k))||(d&&perNib.get(d));
+      if(src){var info=Object.assign({},src,{nib:d});f.__bermasalah=info;peta.set(d||k,info);n++;}else delete f.__bermasalah;
+    });
+    st.peta=peta;
     var e=explorer();if(e&&e.restyle)e.restyle();
     return n;
   }
@@ -117,12 +134,12 @@
     var token=++st.token,list=fitur(),A=akses();
     if(!list.length||!A||!A.aktif()){st.status='';bersihkan();render();return;}
     if(!boleh()){st.status='';bersihkan();render();return;}
-    var nibs={},ada=0;
-    list.forEach(function(f){var d=nibOf(f);if(d.length>=5){nibs[d]=1;ada++;}});
-    var daftar=Object.keys(nibs);
-    if(!daftar.length){st.status='tanpa-nib';bersihkan();render();return;}
+    var nibs={},kunci={};
+    list.forEach(function(f){var d=nibOf(f),k=kunciOf(f);if(d.length>=10)nibs[d]=1;if(k)kunci[k]=1;});
+    var daftarNib=Object.keys(nibs),daftarKunci=Object.keys(kunci);
+    if(!daftarNib.length&&!daftarKunci.length){st.status='tanpa-nib';bersihkan();render();return;}
     st.status='memeriksa';render();
-    A.kirim({aksi:'bermasalah',nib:daftar}).then(function(j){
+    A.kirim({aksi:'bermasalah',kunci:daftarKunci,nib:daftarNib}).then(function(j){
       if(token!==st.token)return;
       if(!j||!j.ok){
         st.status='gagal';
