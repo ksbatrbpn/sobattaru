@@ -203,7 +203,7 @@
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="lanjut"><i class="fas fa-print" aria-hidden="true"></i>Lanjut cetak</button></div>');
   }
 
-  var HAK=[['ringkas','Cetak Ringkas'],['lengkap','Cetak hasil analisis lengkap & Cetak 1 Halaman'],['analisis','Peta Analisis'],['telaah','Peta Telaah Spasial']];
+  var HAK=[['ringkas','Cetak Ringkas'],['lengkap','Cetak hasil analisis lengkap & Cetak 1 Halaman'],['analisis','Peta Analisis'],['telaah','Peta Telaah Spasial'],['bermasalah','Tanda bidang bermasalah (sengketa/perkara/blokir)']];
   function layarAkun(){
     var s=sesi();
     buka('<div class="sa-ico"><i class="fas fa-user-check" aria-hidden="true"></i></div><h2 id="saTitle">'+esc(s&&(s.nama||s.email)||'Akun cetak')+'</h2>'+
@@ -338,7 +338,7 @@
     '.sobat-header .st-nav .sa-akun-btn{order:11;margin-left:8px}.sa-akun-hp{display:none}'+
     '@media (max-width:1180px){.st-nav .sa-akun-btn .sa-pf{display:none}.st-nav .sa-akun-btn{max-width:150px}}'+
     '@media (max-width:760px){.sa-akun-hp{display:inline-flex;position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);height:36px;max-width:46vw;z-index:5}.sa-akun-hp .sa-pf{display:none}}';
-  var tombolAkun=[];
+  var tombolAkun=[],jejakAkses='';
   function avatar(s){var t=String(s&&(s.nama||s.email)||'?').trim();return esc(t.charAt(0).toUpperCase()||'?');}
   function perbaruiUi(){
     var b=document.body;if(!b)return;
@@ -350,6 +350,9 @@
       btn.innerHTML=masuk?'<span class="sa-av">'+avatar(s)+'</span><span class="sa-nm">'+esc(String(s.nama||s.email).split(' ')[0])+'</span><span class="sa-pf">'+esc(s.profil)+'</span>':G_SVG+'<span class="sa-nm">Masuk</span>';
       btn.title=masuk?'Akun cetak: '+s.email+' ('+s.profil+')':'Masuk dengan Google untuk mencetak';
     });
+    // Modul lain (mis. js/bidang-bermasalah.js) diberi tahu saat akun masuk/keluar atau profil berubah.
+    var jejak=on?(masuk?s.email+'|'+s.profil+'|'+(s.izin||[]).join(','):'anon'):'off';
+    if(jejak!==jejakAkses){jejakAkses=jejak;setTimeout(function(){try{document.dispatchEvent(new CustomEvent('sobat:akses',{detail:{masuk:masuk,profil:masuk?s.profil:''}}));}catch(_e){}},0);}
   }
   function pasangUi(){
     var st=document.createElement('style');st.textContent=uiCss;document.head.appendChild(st);
@@ -377,7 +380,15 @@
   if(document.body&&!/verifikasi\.html/.test(location.pathname))pasangUi();
   else if(!/verifikasi\.html/.test(location.pathname))document.addEventListener('DOMContentLoaded',pasangUi);
 
-  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,_config:CONFIG};
+  // izin(k): akun sudah masuk, sesi Google berlaku, dan profilnya memuat izin k.
+  function izin(k){var s=sesi();return aktif()&&tokenBerlaku(s)&&!!(s&&s.profil)&&punya(s,k);}
+  function sudahMasuk(){var s=sesi();return aktif()&&tokenBerlaku(s)&&!!(s&&s.profil);}
+  // kirim(body): panggilan Apps Script atas nama akun yang sedang masuk (token ditambahkan otomatis).
+  function kirim(body){
+    var s=sesi();if(!aktif()||!tokenBerlaku(s))return Promise.reject(new Error('belum-masuk'));
+    return panggil(Object.assign({},body,{token:s.token,nama:s.nama||''}));
+  }
+  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,izin:izin,sudahMasuk:sudahMasuk,kirim:kirim,_config:CONFIG};
 
   /* ---------- Pasang ke fitur cetak yang sudah ada ---------- */
   // Peta Analisis & Peta Telaah memanggil window.sobatKunci.minta(nama, lanjut).

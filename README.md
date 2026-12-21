@@ -95,13 +95,13 @@ lalu salin nilai SALT dan HASH ke `js/kunci-fitur.js`.
 Semua jenis cetak wajib masuk dengan akun Google (hanya nama dan email). Profil
 akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 
-| Profil | Cetak Ringkas | Cetak hasil analisis lengkap & Cetak 1 Halaman | Peta Analisis | Peta Telaah Spasial |
-|---|---|---|---|---|
-| Umum (otomatis, tidak terdaftar) | ✓ | | | |
-| Pegawai Kantah | ✓ | ✓ | | |
-| Peta Analisis | ✓ | ✓ | ✓ | |
-| Telaah Spasial | ✓ | ✓ | | ✓ |
-| Semua | ✓ | ✓ | ✓ | ✓ |
+| Profil | Cetak Ringkas | Cetak hasil analisis lengkap & Cetak 1 Halaman | Peta Analisis | Peta Telaah Spasial | Tanda bidang bermasalah |
+|---|---|---|---|---|---|
+| Umum (otomatis, tidak terdaftar) | ✓ | | | | |
+| Pegawai Kantah | ✓ | ✓ | | | ✓ |
+| Peta Analisis | ✓ | ✓ | ✓ | | ✓ |
+| Telaah Spasial | ✓ | ✓ | | ✓ | ✓ |
+| Semua | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 - **Cetak Ringkas** berisi rekap hasil analisis seperti di panel dan peta lokasi
   bidang/titik di atas Google Satellite, tanpa overlay layer.
@@ -116,6 +116,26 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 - Cetak Ringkas, cetak lengkap, dan Cetak 1 Halaman memuat nomor register dan QR
   ke `verifikasi.html` untuk cek keaslian. Peta Analisis dan Peta Telaah Spasial
   mengikuti format juknis tanpa QR, tetapi tetap dicatat di sheet rekap. Cetakan yang gagal dicatat diberi tanda air "DRAF – TIDAK TERDAFTAR".
+
+## Bidang bermasalah (sengketa, perkara, blokir)
+
+Sheet **Bidang Bermasalah** di Google Sheet akses cetak berisi kolom NIB, Kecamatan,
+Desa/Kelurahan, Status (dropdown: Sengketa, Konflik, Perkara, Blokir, Sita, Lainnya),
+Keterangan, dan Selesai. Sheet dibuat otomatis oleh `siapkan()` atau saat pertama dipakai.
+
+- Saat SHP bidang sedesa/sekecamatan diunggah (Eksplorasi Bidang), SOBAT TARU mengirim daftar
+  NIB di SHP itu ke Apps Script. Yang dikembalikan hanya NIB yang tercatat dan belum dicentang
+  **Selesai**; isi sheet selebihnya tidak pernah dikirim ke peramban.
+- Bidang yang cocok diwarnai merah tebal, diberi label status di daftar bidang, dan muncul kotak
+  peringatan (klik untuk menuju bidang). Memilih bidang tersebut memunculkan kartu peringatan di
+  panel hasil analisis; bidang digitasi/unggahan yang bertampalan dengan bidang bermasalah juga diberi peringatan.
+- Peta Telaah Spasial: bidang sandingan bermasalah bergaris merah (pratinjau dan cetakan, dengan
+  legenda), dan butir Hasil Analisis ditambah otomatis (bisa disunting/dihapus).
+- Peta Analisis: kotak peringatan di dialog dan butir pertimbangan otomatis (bisa disunting/dihapus).
+- Hanya untuk akun yang sudah masuk dengan profil **Pegawai Kantah, Peta Analisis, Telaah Spasial,
+  atau Semua** (izin `bermasalah`), termasuk Pegawai Kantah yang tidak dapat mencetak peta. Akun Umum
+  dan pengguna yang belum masuk tidak menerima data ini; tanda dihapus saat keluar atau sesi berakhir.
+- NIB dicocokkan dari angkanya saja (titik/spasi diabaikan). Kolom NIB SHP dibaca dari Pemetaan atribut.
 
 Pemasangan: ikuti petunjuk di kepala `apps-script/akses-cetak.gs`, lalu isi
 `SCRIPT_URL` di `js/akses-cetak.js` dengan URL aplikasi web (berakhiran `/exec`).

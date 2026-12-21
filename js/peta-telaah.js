@@ -71,7 +71,7 @@
   ];
   // Nama bawaan sesuai dokumen contoh peta telaah Kantor Pertanahan Kab. Sumbawa Barat; bisa diubah di dialog.
   var DEF={penelaah1:'Ronanda Ispremadana',penelaah2:'Muhammad Sofyan Satari, S.T.',pejabat:'Yudi Wahyu Miharman, S.ST.',nip:'19870609 200804 1 001'};
-  var MM=96/25.4,SUBJECT='#e6007e',NEIGHBOR='#f5a300';
+  var MM=96/25.4,SUBJECT='#e6007e',NEIGHBOR='#f5a300',BM='#d0021b';
 
   // Tata letak halaman (mm). Panel keterangan dan huruf diskalakan terhadap A3.
   function layoutFor(paperId,theme){
@@ -223,6 +223,16 @@
     if(mode==='full')return nib;
     var digits=nib.replace(/\D/g,'');return digits.length>5?digits.slice(-5):nib;
   }
+  // Tanda bidang bermasalah (js/bidang-bermasalah.js): hanya terisi untuk pegawai yang sudah masuk.
+  function bm(){var B=window.sobatBermasalah;return B&&B.aktif()?B:null;}
+  function bmInfo(f){var B=bm();return B&&f&&!isOwn(f)?B.info(f):null;}
+  function bmLines(){
+    var B=bm(),f=st.feature,out=[];if(!B||!f)return out;
+    var diri=bmInfo(f),lain=B.hits(f);
+    if(diri)out.push('Bidang dimohon (NIB '+diri.nib+') tercatat dalam register bidang bermasalah Kantor Pertanahan dengan status '+diri.status+(diri.ket?' ('+diri.ket+')':'')+'.');
+    if(lain.length)out.push('Bidang dimohon bertampalan dengan '+lain.length+' bidang yang tercatat bermasalah: '+lain.slice(0,6).map(function(x){return 'NIB '+x.nib+' ('+x.status+', '+num(x.area)+' m²)';}).join(', ')+(lain.length>6?' dan '+(lain.length-6)+' bidang lain':'')+'.');
+    return out;
+  }
   function attr(f,name){if(!f||isOwn(f))return '';var e=explorer();var v=e?e.value(f,name):'';return String(v==null?'':v).trim();}
   function labelPoint(f){
     if(f.__ptLabel)return f.__ptLabel;
@@ -301,6 +311,7 @@
     lines.push(pippib&&pippib.inside?'Bidang beririsan dengan kawasan PIPPIB'+(cats(pippib).length===1?' ('+cats(pippib)[0].name+')':'')+withCats(pippib,total)+remainder(pippib,total,'di luar PIPPIB')+'.':'Kawasan PIPPIB clear and clean.');
     var ov=overlaps();
     lines.push(ov.length?'Areal terindikasi tumpang tindih dengan '+ov.length+' persil terdaftar: '+ov.slice(0,6).map(function(o){return 'NIB '+o.nib+' ('+num(o.area)+' m², '+pct(o.area,total)+')';}).join(', ')+(ov.length>6?' dan '+(ov.length-6)+' bidang lain':'')+'.':'Areal tidak terindikasi tumpang tindih dengan Persil Terdaftar KKP.');
+    lines=lines.concat(bmLines());
     if(kkp.hgu)lines.push(KKP[2].text);
     var src=polaSource(),pr=result(src.id);
     if(pr&&pr.inside){
@@ -406,10 +417,10 @@
     var over=page.kind==='citra'?null:layerFeatures(page.id,viewBbox(0));
     if(over)L.geoJSON(over,{interactive:false,style:function(f){return {color:f.properties.color,weight:opaque?.6:1.2,opacity:1,fillColor:f.properties.color,fillOpacity:opaque?.9:.5};}}).addTo(g.overlay);
     var list=showNeighbors()?neighborsIn(viewBbox(0.1),2500):[];
-    L.geoJSON(list,{style:{color:NEIGHBOR,weight:2,opacity:1,fill:true,fillOpacity:0},onEachFeature:function(f,layer){layer.on('click',function(){chooseFeature(f);});layer.bindTooltip('NIB '+(nibOf(f)||'—'),{sticky:true});}}).addTo(g.neighbors);
+    L.geoJSON(list,{style:function(f){return bmInfo(f)?{color:BM,weight:3,opacity:1,fill:true,fillColor:BM,fillOpacity:.22}:{color:NEIGHBOR,weight:2,opacity:1,fill:true,fillOpacity:0};},onEachFeature:function(f,layer){layer.on('click',function(){chooseFeature(f);});var b=bmInfo(f);layer.bindTooltip('NIB '+(nibOf(f)||'—')+(b?' • '+b.status:''),{sticky:true});}}).addTo(g.neighbors);
     L.geoJSON(st.feature,{interactive:false,style:{color:SUBJECT,weight:3,opacity:1,fillColor:SUBJECT,fillOpacity:.28}}).addTo(g.subject);
     if(st.map.getZoom()>=16)[st.feature].concat(list).slice(0,600).forEach(function(f){var t=labelFor(f);if(!t)return;var p=labelPoint(f);L.marker([p[1],p[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'pt-label',html:'<span>'+esc(t)+'</span>',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(g.labels);});
-    var items=(showNeighbors()?[{kind:'neighbor',label:'Bidang Sandingan'}]:[]).concat([{kind:'subject',label:'Bidang Tanah yang Dimohon'}]).concat(over?legendOf(over).map(function(i){return {kind:'cls',label:i.label,color:i.color};}):[]);
+    var items=(showNeighbors()?[{kind:'neighbor',label:'Bidang Sandingan'}]:[]).concat(list.some(bmInfo)?[{kind:'cls',label:'Bidang Bermasalah (register Kantah)',color:BM}]:[]).concat([{kind:'subject',label:'Bidang Tanah yang Dimohon'}]).concat(over?legendOf(over).map(function(i){return {kind:'cls',label:i.label,color:i.color};}):[]);
     $('ptLegend').innerHTML=items.map(function(i){return '<span><i style="'+(i.kind==='subject'?'border:2px solid '+SUBJECT+';background:repeating-linear-gradient(45deg,'+SUBJECT+' 0 1.5px,transparent 1.5px 4px)':i.kind==='neighbor'?'border:2px solid '+NEIGHBOR:'background:'+esc(i.color)+';border:1px solid rgba(0,0,0,.2)')+'"></i>'+esc(i.label)+'</span>';}).join('');
   }
   var previewTimer=null;
@@ -432,6 +443,14 @@
 
   /* ---------- Isian ---------- */
   function subjectInfo(){
+    subjectInfoDasar();
+    var B=bm(),f=st.feature,box=$('ptSubject');if(!B||!f||!box)return;
+    var diri=bmInfo(f),lain=B.hits(f);if(!diri&&!lain.length)return;
+    box.insertAdjacentHTML('beforeend','<div style="margin-top:6px;padding:6px 8px;border-left:4px solid #d0021b;border-radius:6px;background:#fff1f2;color:#7a0c18;font-size:12px;line-height:1.4"><b style="color:#b00020"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> '+
+      (diri?'Bidang tercatat bermasalah: '+esc(B.teks(diri)):'Bertampalan dengan '+lain.length+' bidang bermasalah')+'</b>'+
+      (lain.length&&diri?'<br>Juga bertampalan dengan '+lain.length+' bidang bermasalah lain.':lain.length?'<br>'+esc(lain.slice(0,4).map(function(x){return 'NIB '+x.nib+' ('+x.status+')';}).join(', ')):'')+'</div>');
+  }
+  function subjectInfoDasar(){
     var f=st.feature;if(!f){$('ptSubject').innerHTML='Belum ada bidang yang dipilih.';return;}
     var e=explorer(),total=totalArea();
     if(isDigit(f)){$('ptSubject').innerHTML='<b>Bidang hasil digitasi</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m² • '+Math.max(0,((f.geometry.coordinates[0]||[]).length||1)-1)+' titik batas<br>'+(features().length?features().length.toLocaleString('id-ID')+' bidang SHP '+(showNeighbors()?'tampil':'disembunyikan')+' sebagai sandingan':'Belum ada SHP bidang yang diunggah sebagai sandingan');return;}
@@ -726,7 +745,7 @@
     // Luas bingkai cetak di permukaan bumi, dipakai untuk memilih bidang sandingan dan kelas layer.
     var mpp=scale*0.0002645833333,halfW=l.mapW*MM*mpp/2,halfH=l.mapH*MM*mpp/2,kx=111320*Math.cos(c.lat*Math.PI/180),ky=110574;
     var frame=[c.lng-halfW/kx,c.lat-halfH/ky,c.lng+halfW/kx,c.lat+halfH/ky],dx=(frame[2]-frame[0])*.05,dy=(frame[3]-frame[1])*.05,wide=[frame[0]-dx,frame[1]-dy,frame[2]+dx,frame[3]+dy];
-    var nb=(showNeighbors()?neighborsIn(wide,4000):[]).map(function(x){return {g:x.geometry,t:labelFor(x),p:labelPoint(x)};});
+    var nb=(showNeighbors()?neighborsIn(wide,4000):[]).map(function(x){return {g:x.geometry,t:labelFor(x),p:labelPoint(x),bm:!!bmInfo(x)};});
     var on=st.pages.filter(function(p){return p.on;}),src=polaSource(),base=BASES[Number($('ptBase').value)]||BASES[0];
     var pages=on.map(function(p){
       if(p.kind==='citra')return {kind:'citra',title:'Latar Citra Satelit',source:base.credit};
@@ -818,6 +837,9 @@
         var nbGeo=R.neighbors.map(function(n){return {type:'Feature',properties:{},geometry:n.g};});
         if(t2)L.geoJSON(nbGeo,{interactive:false,smoothFactor:0,style:{color:'#1b1b1b',weight:3.2,opacity:.55,fill:false}}).addTo(map);
         L.geoJSON(nbGeo,{interactive:false,smoothFactor:0,style:{color:t2?'#ffc21a':'#f5a300',weight:t2?1.6:1.8,opacity:1,fill:false}}).addTo(map);
+        // Bidang sandingan yang tercatat bermasalah: garis merah tebal.
+        var bmGeo=R.neighbors.filter(function(n){return n.bm;}).map(function(n){return {type:'Feature',properties:{},geometry:n.g};});
+        if(bmGeo.length)L.geoJSON(bmGeo,{interactive:false,smoothFactor:0,style:{color:'#d0021b',weight:2.6,opacity:1,fill:true,fillColor:'#d0021b',fillOpacity:.18}}).addTo(map);
         if(t2)L.geoJSON({type:'Feature',properties:{},geometry:R.subject.g},{interactive:false,smoothFactor:0,style:{color:'#ffffff',weight:5.5,opacity:.9,fill:false}}).addTo(map);
         var subj=L.geoJSON({type:'Feature',properties:{},geometry:R.subject.g},{interactive:false,smoothFactor:0,style:{color:'#e6007e',weight:2.8,opacity:1,fill:true,fillColor:'#e6007e',fillOpacity:1}}).addTo(map);
         // Arsir diagonal untuk area permohonan.
@@ -873,7 +895,8 @@
     var nb='<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><rect x="1" y="1" width="14" height="6" fill="none" stroke="'+(R.theme==='2'?'#e0a400':'#f5a300')+'" stroke-width="1.6"/></svg>Bidang Sandingan</div>';
     var sb='<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><defs><pattern id="lh" patternUnits="userSpaceOnUse" width="2.4" height="2.4" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" stroke="#e6007e" stroke-width=".7"/></pattern></defs><rect x=".8" y=".8" width="14.4" height="6.4" fill="url(#lh)" stroke="#e6007e" stroke-width="1.4"/></svg>Area Permohonan Bidang Tanah</div>';
     var cls=(page.legend||[]).slice(0,14).map(function(i){return '<div class="li cls"><i class="sw" style="background:'+esc(i.color)+';'+(page.kind==='limit'?'opacity:.75;':'')+'border:.2mm solid rgba(0,0,0,.3)"></i>'+esc(i.label)+'</div>';}).join('');
-    return (R.showNb===false?'':nb)+sb+cls;
+    var bmLi=R.showNb!==false&&(R.neighbors||[]).some(function(n){return n.bm;})?'<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><rect x="1" y="1" width="14" height="6" fill="rgba(208,2,27,.18)" stroke="#d0021b" stroke-width="1.8"/></svg>Bidang Bermasalah</div>':'';
+    return (R.showNb===false?'':nb)+bmLi+sb+cls;
   }
   function barSvg(bar){
     var w=bar.widthMm,segs='',labels='';
