@@ -141,7 +141,7 @@
     if(m==='closed')return 'Jendela masuk Google ditutup sebelum selesai.';
     if(m==='blocked')return 'Jendela masuk Google diblokir peramban. Izinkan pop-up untuk situs ini lalu coba lagi.';
     if(m==='denied')return 'Izin Google Drive tidak diberikan, jadi SHP kantor tidak bisa dibuka.';
-    if(m==='izin-drive')return 'Anda sudah masuk, tetapi izin Google Drive belum dicentang. Tekan tombol Google Drive sekali lagi lalu izinkan.';
+    if(m==='izin-drive')return 'Sudah masuk sebagai '+(userEmail||'akun Anda')+'. Tekan tombol Google Drive sekali lagi untuk memberi izin membuka SHP kantor.';
     if(m==='akses')return 'Akun '+(userEmail||'ini')+' tidak punya akses ke SHP di Google Drive kantor. Unggah SHP dari perangkat tetap bisa.';
     if(m==='profil')return (err&&err.pesan)||'Profil akun tidak dapat dibaca. Coba lagi.';
     return 'Gagal masuk dengan Google. Periksa koneksi internet lalu coba lagi.';
@@ -519,6 +519,7 @@
       var m=err&&err.message;
       // Tanpa akses: pesannya sudah tampil di kotak status di bawah tombol, tidak perlu diulang di bilah proses.
       if(m==='akses'&&bersama()){renderAccount();sorot();return;}
+      if(m==='izin-drive'&&bersama()){var a=window.sobatAkses.akunDrive();if(a)userEmail=a.email;renderAccount();busy(false);toast(loginMessage(err));sorot();return;}
       if(m==='akses'||m==='izin-drive'||m==='profil'){renderAccount();fail(loginMessage(err));return;}
       if(m==='closed'||m==='blocked'||m==='denied'||m==='gagal'||m==='gis'){fail(window.sobatAkses&&window.sobatAkses.pesanMasuk&&m==='gis'?window.sobatAkses.pesanMasuk(err):loginMessage(err));return;}
       fail(m||'Gagal memuat dari Google Drive.');
