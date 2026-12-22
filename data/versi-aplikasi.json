@@ -1,9 +1,15 @@
 {
-  "versi": "8.1",
-  "pembaruan": 66,
-  "tanggal": "2026-12-22T11:31:44+08:00",
-  "commit": "a3f2c90",
+  "versi": "8.2",
+  "pembaruan": 67,
+  "tanggal": "2026-12-22T11:41:10+08:00",
+  "commit": "76627de",
   "riwayat": [
+    {
+      "versi": "8.2",
+      "pembaruan": 67,
+      "tanggal": "2026-12-22T11:41:10+08:00",
+      "judul": "Pulihkan login biasa: izin Drive diminta saat tombol Drive ditekan"
+    },
     {
       "versi": "8.1",
       "pembaruan": 66,
@@ -117,12 +123,6 @@
       "pembaruan": 48,
       "tanggal": "2026-12-20T11:23:36+08:00",
       "judul": "Elevasi: cadangan SRTM saat DEMNAS BIG tidak merespons"
-    },
-    {
-      "versi": "6.2",
-      "pembaruan": 47,
-      "tanggal": "2026-12-20T11:16:03+08:00",
-      "judul": "Penanda update baru: label \"Baru\" di splash dan jendela Apa yang baru"
     }
   ]
 }
