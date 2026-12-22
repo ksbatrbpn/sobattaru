@@ -563,6 +563,18 @@ function emailSah(v) {
   if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(e) || e.length > 120) throw new Error('Alamat email tidak valid.');
   return e;
 }
+// Baris pertama setelah data terakhir. getLastRow() tidak dipakai karena kotak centang kosong
+// (mis. kolom Aktif/Selesai yang dipasang sampai baris 1000/10000) ikut dihitung sebagai isi.
+function barisSetelahData(sh, kolom) {
+  var last = sh.getLastRow();
+  if (last < 2) return 2;
+  var v = sh.getRange(2, 1, last - 1, kolom).getValues();
+  for (var i = v.length - 1; i >= 0; i--) {
+    for (var j = 0; j < kolom; j++) if (String(v[i][j]).trim() !== '') return i + 3;
+  }
+  return 2;
+}
+
 function catatAdmin(email, aksi, rincian) {
   try { CacheService.getScriptCache().remove('dash_stat'); } catch (err) {}
   try {
@@ -638,7 +650,7 @@ var DASHBOARD_AKSI = {
       var rows = sh.getDataRange().getValues(), at = 0;
       for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim().toLowerCase() === email) { at = i + 1; break; }
       var baru = !at;
-      if (baru) at = sh.getLastRow() + 1;
+      if (baru) at = barisSetelahData(sh, 3);
       sh.getRange(at, 1, 1, 3).setNumberFormat('@');
       sh.getRange(at, 5).setNumberFormat('@');
       sh.getRange(at, 1, 1, 3).setValues([[email, sel(b.nama, 80), profil]]);
@@ -706,7 +718,7 @@ var DASHBOARD_AKSI = {
         if (at < 2 || at > sh.getLastRow()) throw new Error('Baris tidak ditemukan. Muat ulang data.');
         if (nibAngka(sh.getRange(at, 1).getValue()) !== nibAngka(b.nibLama)) throw new Error('Data di sheet sudah berubah. Muat ulang lalu coba lagi.');
       } else {
-        at = sh.getLastRow() + 1;
+        at = barisSetelahData(sh, 5);
       }
       sh.getRange(at, 1).setNumberFormat('@');
       sh.getRange(at, 1, 1, 5).setValues([row.slice(0, 5)]);
