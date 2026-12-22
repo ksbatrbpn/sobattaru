@@ -26,9 +26,11 @@
  *      setelah mengisi ID-nya di fungsi itu.)
  *   b. Bagikan file itu (Editor) hanya kepada petugas pengisi data sengketa. Jangan bagikan file Akses ini.
  *   c. Perbarui deployment (Kelola deployment → Edit → Versi baru).
- * Kolom: NIB (cukup 5 digit terakhir), Kecamatan, Desa/Kelurahan, Status, Keterangan, Selesai. Saat pegawai (profil Pegawai Kantah ke atas) mengunggah SHP bidang, SOBAT TARU mengirim daftar
- * NIB di SHP itu dan Apps Script hanya mengembalikan NIB yang tercatat. Akun Umum dan akun yang
- * belum masuk tidak menerima data ini. Centang kolom Selesai bila masalahnya sudah selesai.
+ * Kolom: NIB (cukup 5 digit terakhir), Kecamatan, Desa/Kelurahan, Status, Keterangan, Selesai.
+ * Saat pengguna yang sudah masuk (semua profil kecuali Diblokir) mengunggah SHP berisi lebih dari satu bidang,
+ * SOBAT TARU mengirim kunci bidang di SHP itu dan Apps Script hanya mengembalikan bidang yang tercatat.
+ * Profil Umum hanya menerima status; Keterangan hanya untuk profil pegawai. Pengguna yang belum masuk
+ * tidak menerima data ini. Centang kolom Selesai bila masalahnya sudah selesai.
  */
 
 var CLIENT_ID = '215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com';
@@ -46,12 +48,17 @@ var PREFIX = 'ST';
 var SHEET_BM = 'Bidang Bermasalah';
 var BM_KOLOM = ['NIB', 'Kecamatan', 'Desa/Kelurahan', 'Status', 'Keterangan', 'Selesai', 'Dicatat oleh', 'Tanggal Dicatat'];
 var BM_STATUS = ['Sengketa', 'Konflik', 'Perkara', 'Blokir', 'Sita', 'Lainnya'];
-var BM_MAKS_NIB = 150000;
+// Batas pengaman agar register tidak dapat disedot lewat API: satu permintaan paling banyak sekitar
+// satu kecamatan, dan tiap akun paling banyak BM_BATAS_JAM pemeriksaan per jam.
+var BM_MAKS_NIB = 30000;
+var BM_BATAS_JAM = 30;
+// Jumlah bidang yang boleh diperiksa per akun dalam 6 jam (± beberapa kecamatan).
+var BM_BATAS_6JAM = 100000;
 
 // Izin tiap profil. "Umum" berlaku untuk semua akun yang tidak terdaftar di sheet Akses.
 var PROFIL = {
 // 'bermasalah' = melihat tanda bidang bermasalah (sheet "Bidang Bermasalah") di peta; bukan izin cetak.
-  'Umum':           ['ringkas'],
+  'Umum':           ['ringkas', 'bermasalah'],
   'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah'],
   'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah'],
   'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah'],
@@ -352,7 +359,15 @@ function aksiBermasalah(b) {
   var p = profilDari(a.email, teks(b.nama, 80));
   if (p.izin.indexOf('bermasalah') < 0) return {ok: false, ditolak: true, profil: p.profil, pesan: 'Profil ' + p.profil + ' tidak dapat melihat bidang bermasalah.'};
   var kunci = Array.isArray(b.kunci) ? b.kunci : [], nibs = Array.isArray(b.nib) ? b.nib : [];
-  if (kunci.length > BM_MAKS_NIB || nibs.length > BM_MAKS_NIB) throw new Error('Terlalu banyak bidang dalam satu permintaan.');
+  if (kunci.length > BM_MAKS_NIB || nibs.length > BM_MAKS_NIB) throw new Error('SHP terlalu besar untuk diperiksa sekaligus. Unggah per kecamatan atau per desa.');
+  var cache = CacheService.getScriptCache(), ck = 'bmj_' + a.email, n = Number(cache.get(ck) || 0);
+  if (n >= BM_BATAS_JAM) return {ok: false, pesan: 'Pemeriksaan bidang bermasalah sudah ' + n + ' kali dalam satu jam terakhir. Coba lagi nanti.'};
+  var dk = 'bmd_' + a.email, total = Number(cache.get(dk) || 0), jumlah = Math.max(kunci.length, nibs.length);
+  if (total + jumlah > BM_BATAS_6JAM) return {ok: false, pesan: 'Batas pemeriksaan bidang bermasalah untuk akun ini sudah tercapai. Coba lagi beberapa jam lagi.'};
+  cache.put(ck, String(n + 1), 3600);
+  cache.put(dk, String(total + jumlah), 21600);
+  // Keterangan (isi perkara/nama pihak) hanya untuk pegawai; profil Umum hanya melihat status.
+  var pegawai = p.izin.indexOf('lengkap') >= 0;
   var cariKunci = {}, cariNib = {};
   kunci.forEach(function (k) { k = String(k || ''); if (k.length <= 200) cariKunci[k] = true; });
   nibs.forEach(function (n) { var d = nibAngka(n); if (d.length >= 10 && d.length <= 20) cariNib[d] = true; });
@@ -366,7 +381,7 @@ function aksiBermasalah(b) {
       var k = kunciBidang(d, r[2], r[1]);
       var cocokKunci = k && cariKunci[k], cocokNib = d.length >= 10 && cariNib[d];
       if (!cocokKunci && !cocokNib) return;
-      daftar.push({kunci: cocokKunci ? k : '', nib: cocokNib ? d : '', nib5: nib5(d), kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40) || 'Bermasalah', ket: teks(r[4], 300)});
+      daftar.push({kunci: cocokKunci ? k : '', nib: cocokNib ? d : '', nib5: nib5(d), kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40) || 'Bermasalah', ket: pegawai ? teks(r[4], 300) : ''});
     });
   }
   return {ok: true, profil: p.profil, daftar: daftar, waktu: new Date().toISOString()};

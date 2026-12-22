@@ -7,8 +7,8 @@
  * Apps Script; yang kembali hanya bidang yang tercatat.
  * Bidang yang cocok diwarnai merah, diberi label status, dan muncul peringatan di panel.
  *
- * Hanya untuk akun yang sudah masuk dengan profil Pegawai Kantah ke atas (izin "bermasalah").
- * Akun Umum dan pengguna yang belum masuk tidak menerima data ini. Saat keluar, semua tanda dihapus.
+ * Untuk semua akun yang sudah masuk dengan Google (izin "bermasalah"; profil Umum hanya menerima status,
+ * keterangan hanya untuk pegawai). Pengguna yang belum masuk tidak menerima data ini. Saat keluar, semua tanda dihapus.
  *
  * API untuk modul lain (Peta Telaah, Peta Analisis):
  *   sobatBermasalah.info(feature)  → {nib,status,ket,desa,kecamatan} atau null
@@ -84,7 +84,7 @@
     if(!list.length){tulis('');return;}
     var A=akses();
     if(!A||!A.aktif()){tulis('');return;}
-    if(!A.sudahMasuk()){tulis('info','<i class="fas fa-user-lock" aria-hidden="true"></i> Pegawai Kantah: <button type="button" class="bm-link" data-bm-aksi="masuk">masuk</button> untuk menampilkan tanda bidang bermasalah (sengketa/perkara/blokir).');return;}
+    if(!A.sudahMasuk()){tulis('info','<i class="fas fa-user-lock" aria-hidden="true"></i> <button type="button" class="bm-link" data-bm-aksi="masuk">Masuk dengan Google</button> untuk menampilkan tanda bidang bermasalah (sengketa/perkara/blokir).');return;}
     if(!boleh()){tulis('');return;}
     if(st.status==='tanpa-nib'){tulis('info','Kolom NIB, desa, atau kecamatan tidak ditemukan di SHP ini, sehingga bidang bermasalah tidak dapat diperiksa. Atur kolomnya di <b>Pemetaan atribut</b>.');return;}
     if(st.status==='memeriksa'){tulis('info','<i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Memeriksa daftar bidang bermasalah…');return;}
@@ -97,7 +97,7 @@
       '<div class="bm-list">'+hit.slice(0,100).map(function(x){var b=x.f.__bermasalah,desa=e?String(e.value(x.f,'village')||'').trim():'';
         return '<button type="button" class="bm-item" data-bm-index="'+x.i+'"><b>'+esc(b.status||'Bermasalah')+'</b> • NIB '+esc(b.nib)+(desa||b.desa?' • '+esc(desa||b.desa):'')+(b.ket?'<small>'+esc(b.ket)+'</small>':'')+'</button>';}).join('')+'</div>'+
       (hit.length>100?'<p style="margin:5px 0 0">Menampilkan 100 bidang pertama.</p>':'')+
-      '<p style="margin:6px 0 0;font-size:11px">Bidang ditandai merah di peta. Data bersifat internal Kantor Pertanahan.</p>');
+      '<p style="margin:6px 0 0;font-size:11px">Bidang ditandai merah di peta. Sumber: register bidang bermasalah Kantor Pertanahan; konfirmasi ke Kantah untuk keterangan lengkap.</p>');
   }
   function pilih(i){
     var e=explorer(),f=fitur()[i];if(!e||!f)return;
@@ -201,7 +201,7 @@
     }
     if(!html)return;
     var card=document.createElement('div');card.className='st-card bm-card';card.setAttribute('role','alert');
-    card.innerHTML=html+'<p class="bm-note">Sumber: register bidang bermasalah Kantor Pertanahan (internal). Periksa berkas sebelum memproses permohonan.</p>';
+    card.innerHTML=html+'<p class="bm-note">Sumber: register bidang bermasalah Kantor Pertanahan. Konfirmasi ke Kantor Pertanahan sebelum melakukan transaksi atau memproses permohonan.</p>';
     body.insertBefore(card,body.firstChild);
   }
   function segarkanKartu(){if(terakhir&&document.body.contains(terakhir.body))kartu(terakhir);}
