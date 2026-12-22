@@ -3,7 +3,7 @@
  *
  * Login memakai akun yang sama dengan fitur cetak (js/akses-cetak.js). Semua data dibaca dan diubah
  * lewat Apps Script (apps-script/akses-cetak.gs, aksi dash_*), yang memeriksa ulang hak akun:
- *   - Profil pegawai (Pegawai Kantah, Peta Analisis, Telaah Spasial, Semua): tab Bidang Bermasalah.
+ *   - Profil Semua: tab Bidang Bermasalah.
  *   - Profil Admin (dan pemilik Apps Script): juga Ringkasan infografis, Pengguna & Akses, Buku Tamu.
  */
 (function(){
@@ -54,7 +54,7 @@
   function layarMasuk(pesan){
     D=null;$('dbTabs').hidden=true;headerAkun();
     setMain('<section class="card center"><div class="ico"><i class="fas fa-user-shield" aria-hidden="true"></i></div><h1>Dashboard SOBAT TARU</h1>'+
-      '<p>Khusus pegawai Kantor Pertanahan yang terdaftar di sheet Akses. Masuk dengan akun Google yang sama dengan akun cetak.</p>'+
+      '<p>Khusus akun berprofil Semua atau Admin di sheet Akses. Masuk dengan akun Google yang sama dengan akun cetak.</p>'+
       '<p class="merr" id="dbMsg">'+esc(pesan||'')+'</p>'+
       '<button type="button" class="btn primary gbtn" id="dbMasuk"><span style="display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff">'+G_SVG+'</span>Masuk dengan Google</button></section>');
     A.muatGis().catch(function(){});
@@ -66,7 +66,7 @@
   function layarTolak(pesan){
     D=null;$('dbTabs').hidden=true;headerAkun();
     setMain('<section class="card center"><div class="ico warn"><i class="fas fa-lock" aria-hidden="true"></i></div><h1>Belum punya akses dashboard</h1>'+
-      '<p>'+esc(pesan)+'</p><p>Minta admin SOBAT TARU menambahkan email Anda dengan profil pegawai.</p>'+
+      '<p>'+esc(pesan)+'</p><p>Dashboard hanya untuk profil Semua dan Admin. Minta admin SOBAT TARU mengubah profil Anda bila perlu.</p>'+
       '<div class="mact" style="justify-content:center"><button type="button" class="btn" id="dbGanti">Ganti akun</button><a class="btn primary" href="./">Kembali ke peta</a></div></section>');
     $('dbGanti').addEventListener('click',function(){A.keluar();A.masukGoogle(true).then(muat).catch(function(e){toast(A.pesanMasuk(e),true);});});
   }
@@ -89,7 +89,7 @@
       headerAkun();render();
     }).catch(function(e){
       sibuk=false;tombol.disabled=false;
-      if(/khusus akun pegawai|khusus admin/i.test(e.message)){layarTolak(e.message);return;}
+      if(/hanya untuk akun berprofil|khusus admin/i.test(e.message)){layarTolak(e.message);return;}
       if(!A.akunDrive())return;
       if(D)toast(e.message,true);else layarGagal(e.message);
     });

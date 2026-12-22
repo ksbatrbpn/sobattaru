@@ -69,9 +69,9 @@ var PROFIL = {
 // 'bermasalah' = melihat tanda bidang bermasalah (sheet "Bidang Bermasalah") di peta; bukan izin cetak.
 // 'bm_edit' = membuka dashboard dan mengubah sheet Bidang Bermasalah. 'admin' = dashboard admin penuh.
   'Umum':           ['ringkas', 'bermasalah'],
-  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah', 'bm_edit'],
-  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah', 'bm_edit'],
-  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah', 'bm_edit'],
+  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah'],
+  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah'],
+  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah'],
   'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit'],
   'Admin':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit', 'admin'],
   'Diblokir':       []
@@ -483,7 +483,7 @@ function teks(v, max) {
 /* ================================================================
  * Dashboard SOBAT TARU (dashboard.html)
  *
- *  - Semua profil pegawai (izin 'bm_edit'): melihat & mengubah sheet Bidang Bermasalah.
+ *  - Profil Semua dan Admin (izin 'bm_edit'): melihat & mengubah sheet Bidang Bermasalah.
  *  - Profil Admin (izin 'admin', serta pemilik skrip): mengelola sheet Akses dan status Buku Tamu,
  *    menutup sementara akses Umum, dan melihat infografis kunjungan, Telaah Spasial, Peta Analisis.
  * Setiap perubahan dari dashboard dicatat di sheet "Log Admin".
@@ -616,7 +616,7 @@ function penggunaDashboard(b, perlu) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
   if (p.izin.indexOf(perlu) < 0) {
-    var e = new Error(perlu === 'admin' ? 'Fitur ini khusus admin SOBAT TARU.' : 'Dashboard hanya untuk akun pegawai yang terdaftar di sheet Akses.');
+    var e = new Error(perlu === 'admin' ? 'Fitur ini khusus admin SOBAT TARU.' : 'Dashboard hanya untuk akun berprofil Semua atau Admin di sheet Akses.');
     throw e;
   }
   pastikanDashboard();
