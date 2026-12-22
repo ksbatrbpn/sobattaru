@@ -1,7 +1,8 @@
 /*
  * SOBAT TARU — Peta Telaah Spasial, dari menu Eksplorasi Bidang.
  * Alur: unggah SHP bidang (Eksplorasi Bidang) → pilih NIB yang dimohon, atau muat bidang dari
- * Excel koordinat (bidang yang belum diukur/belum ber-NIB), atau pakai bidang hasil digitasi
+ * Excel koordinat (bidang yang belum diukur/belum ber-NIB), bidang dari gambar ukur DWG/DXF (js/dwg-bidang.js),
+ * atau pakai bidang hasil digitasi
  * (poligon sekitar dari SHP tetap tampil sebagai sandingan, bisa disembunyikan) → isi formulir (pemohon, luas,
  * penelaah, pejabat) → draf "Hasil Analisis" disusun otomatis dari irisan kawasan hutan, PIPPIB,
  * LSD, LP2B, sempadan, pola ruang, dan tumpang tindih dengan bidang lain di SHP → cetak.
@@ -71,7 +72,7 @@
   ];
   // Nama bawaan sesuai dokumen contoh peta telaah Kantor Pertanahan Kab. Sumbawa Barat; bisa diubah di dialog.
   var DEF={penelaah1:'Ronanda Ispremadana',penelaah2:'Muhammad Sofyan Satari, S.T.',pejabat:'Yudi Wahyu Miharman, S.ST.',nip:'19870609 200804 1 001'};
-  var MM=96/25.4,SUBJECT='#e6007e',NEIGHBOR='#f5a300',BM='#d0021b';
+  var MM=96/25.4,SUBJECT='#e6007e',NEIGHBOR='#f5a300',BM='#d0021b',DWGC='#0a84ff';
 
   // Tata letak halaman (mm). Panel keterangan dan huruf diskalakan terhadap A3.
   function layoutFor(paperId,theme){
@@ -137,7 +138,7 @@
   shell.className='pt-shell';shell.id='petaTelaahModal';shell.setAttribute('aria-hidden','true');
   shell.innerHTML=
     '<section class="pt-dialog" role="dialog" aria-modal="true" aria-labelledby="ptTitle">'+
-      '<header class="pt-head"><div><h2 id="ptTitle">Peta Telaah Spasial</h2><p>Pilih bidang yang dimohon (NIB dari SHP, koordinat dari Excel, atau hasil digitasi), lengkapi isian, lalu cetak. Geser pratinjau untuk mengatur posisi; tombol +/− atau pilihan skala mengatur skala cetak.</p></div><button class="pt-close" type="button" data-pt-close aria-label="Tutup">×</button></header>'+
+      '<header class="pt-head"><div><h2 id="ptTitle">Peta Telaah Spasial</h2><p>Pilih bidang yang dimohon (NIB dari SHP, gambar ukur DWG, koordinat Excel, atau hasil digitasi), lengkapi isian, lalu cetak. Geser pratinjau untuk mengatur posisi; tombol +/− atau pilihan skala mengatur skala cetak.</p></div><button class="pt-close" type="button" data-pt-close aria-label="Tutup">×</button></header>'+
       '<div class="pt-body">'+
         '<div class="pt-preview">'+
           '<div class="pt-tabs" id="ptTabs" role="tablist"></div>'+
@@ -147,8 +148,14 @@
         '</div>'+
         '<div class="pt-form" id="ptForm">'+
           '<section class="pt-sec"><h3><i class="fas fa-vector-square" aria-hidden="true"></i>Bidang yang dimohon</h3>'+
-            '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pt-mode="shp">Dari SHP (NIB)</button><button type="button" data-pt-mode="excel">Dari Excel koordinat</button><button type="button" data-pt-mode="digit" hidden>Dari digitasi</button></div>'+
+            '<div class="pt-seg" role="tablist"><button type="button" class="on" data-pt-mode="shp">SHP (NIB)</button><button type="button" data-pt-mode="dwg">Gambar DWG</button><button type="button" data-pt-mode="excel">Excel</button><button type="button" data-pt-mode="digit" hidden>Digitasi</button></div>'+
             '<div id="ptModeShp"><label>NIB<input id="ptNib" list="ptNibList" autocomplete="off" placeholder="Ketik atau pilih NIB…"></label><datalist id="ptNibList"></datalist></div>'+
+            '<div id="ptModeDwg" hidden>'+
+              '<p class="pt-note" style="margin:0 0 7px">Untuk bidang baru yang baru ada di gambar ukur CAD (belum ada di KKP/belum ber-NIB). Pilih bidangnya dari daftar atau klik bidang biru di pratinjau.</p>'+
+              '<div id="ptDwgInfo"></div>'+
+              '<div id="ptDwgPick"><label>Bidang DWG yang ditelaah<input id="ptDwgFind" list="ptDwgList" autocomplete="off" placeholder="Ketik nomor, nama, atau NIB di gambar…"></label><datalist id="ptDwgList"></datalist>'+
+              '<label>Label bidang di peta<input id="ptDwgLabel" value="Dimohon" maxlength="24"></label></div>'+
+            '</div>'+
             '<div id="ptModeExcel" hidden>'+
               '<p class="pt-note" style="margin:0 0 7px">Untuk bidang yang belum diukur atau belum ber-NIB. Bidang SHP yang sudah diunggah tetap tampil sebagai bidang sandingan.</p>'+
               '<div class="pt-actions"><button type="button" class="pt-mini primary" id="ptExcelPick"><i class="fas fa-file-excel" aria-hidden="true"></i>Unggah Excel/CSV koordinat</button><button type="button" class="pt-mini" id="ptExcelTemplate"><i class="fas fa-download" aria-hidden="true"></i>Unduh template</button></div>'+
@@ -156,7 +163,8 @@
               '<div id="ptExcelInfo"></div>'+
             '</div>'+
             '<div id="ptModeDigit" hidden><p class="pt-note" style="margin:0 0 7px">Bidang yang didigit di peta (Ukur Luas &amp; Analisis atau Input Koordinat Manual) dipakai sebagai bidang yang dimohon. Poligon sekitar dari SHP yang diunggah (satu desa, kecamatan, atau kabupaten) menjadi informasi bidang di sekitarnya.</p><label>Label bidang di peta<input id="ptDigitLabel" value="Dimohon" maxlength="24"></label></div>'+
-            '<label class="pt-check"><input type="checkbox" id="ptShowNb" checked>Tampilkan poligon sekitar (SHP) sebagai bidang sandingan</label>'+
+            '<label>Bidang sekitar (sandingan)<select id="ptNbSrc"><option value="shp">SHP sedesa (bidang terdaftar KKP)</option><option value="dwg">Bidang lain di gambar DWG</option><option value="both">SHP + bidang lain di DWG</option><option value="none">Tidak ditampilkan</option></select></label>'+
+            '<label class="pt-check" id="ptDwgLabelsRow" hidden><input type="checkbox" id="ptDwgLabels">Tampilkan label teks bidang DWG sekitar</label>'+
             '<div class="pt-subject" id="ptSubject"></div><div id="ptLuasAcuan" style="margin-top:8px"></div></section>'+
           '<section class="pt-sec"><h3><i class="fas fa-heading" aria-hidden="true"></i>Judul peta</h3>'+
             '<label>Jenis permohonan<input id="ptJenis" list="ptJenisList"></label><datalist id="ptJenisList">'+JENIS.map(function(j){return '<option value="'+esc(j)+'">';}).join('')+'</datalist>'+
@@ -191,7 +199,7 @@
   $('ptScale').innerHTML='<option value="auto">Otomatis</option>'+SCALES.map(function(s){return '<option value="'+s+'">1 : '+s.toLocaleString('id-ID')+'</option>';}).join('');
   var excelInput=document.createElement('input');excelInput.type='file';excelInput.accept='.xlsx,.xls,.csv';excelInput.hidden=true;document.body.appendChild(excelInput);
 
-  var st={open:false,mode:'shp',feature:null,excel:null,excelLayer:null,digitFeature:null,model:null,villages:null,map:null,base:null,groups:null,view:'citra',center:null,edited:false,token:0,pages:[],luas:null,acuan:'peta',scale:1};
+  var st={open:false,mode:'shp',feature:null,excel:null,dwgFile:'',excelLayer:null,digitFeature:null,model:null,villages:null,map:null,base:null,groups:null,view:'citra',center:null,edited:false,token:0,pages:[],luas:null,acuan:'peta',scale:1};
   function luasTool(){return window.sobatLuas||null;}
   function scaledModel(res){var L2=luasTool();if(!res||!L2||st.scale===1)return res;return Object.assign({},res,{model:L2.scaleModel(res.model,st.scale)});}
   function renderAcuan(){var box=$('ptLuasAcuan'),L2=luasTool();if(!box)return;box.innerHTML=st.luas&&L2?L2.choiceHtml('ptAcuan',st.luas.info,st.luas.geom,st.acuan):'';}
@@ -213,12 +221,33 @@
   // Bidang hasil digitasi di SOBAT TARU (Ukur Luas & Analisis / koordinat manual): belum ber-NIB, SHP jadi sandingan.
   function digitized(){var g=window.sobatDigitizedGeojson,list=g&&(g.type==='FeatureCollection'?g.features:[g]);return (list||[]).filter(function(f){return f&&f.geometry&&/Polygon/.test(f.geometry.type);})[0]||null;}
   function isDigit(f){return !!f&&f===st.digitFeature;}
-  function isOwn(f){return isExcel(f)||isDigit(f);}
-  function showNeighbors(){var c=$('ptShowNb');return !c||c.checked;}
+  function dwg(){var D=window.sobatDwg;return D&&D.loaded()?D:null;}
+  function isDwg(f){return !!(f&&f.properties&&f.properties.__SOBAT_DWG);}
+  function isOwn(f){return isExcel(f)||isDigit(f)||isDwg(f);}
+  function nbSrc(){var c=$('ptNbSrc');return c?c.value:'shp';}
+  function showNeighbors(){return nbSrc()!=='none';}
+  // Bidang sandingan: SHP sedesa (Eksplorasi Bidang), bidang lain di gambar DWG, atau keduanya.
+  function nbPool(){var s=nbSrc(),D=dwg(),out=[];if(s==='shp'||s==='both')out=out.concat(features());if((s==='dwg'||s==='both')&&D)out=out.concat(s==='both'?D.features().filter(function(f){return !dupOfShp(f);}):D.features());return out;}
+  // Pada pilihan SHP + DWG, bidang DWG yang sama dengan bidang SHP (sudah terdaftar) tidak digambar dua kali.
+  function dupOfShp(f){
+    var list=features(),key=list.length+':'+(list[0]&&boxOf(list[0]).join(','));
+    if(f.__ptDupKey===key)return f.__ptDup;
+    var b=boxOf(f),a=rawArea(f),dup=false;
+    if(a>0)list.some(function(o){if(!boxesOverlap(boxOf(o),b))return false;try{var hit=turf.intersect(f,o);if(!hit)return false;var h=rawArea(hit);dup=h>=a*.9&&h>=rawArea(o)*.9;}catch(_e){}return dup;});
+    f.__ptDupKey=key;f.__ptDup=dup;return dup;
+  }
+  function defaultNbSrc(){var shp=features().length>0,d=!!dwg();if(shp)return 'shp';return d?'dwg':'none';}
+  function syncNbOptions(){
+    var sel=$('ptNbSrc');if(!sel)return;var shp=features().length>0,d=!!dwg();
+    [['shp',shp],['dwg',d],['both',shp&&d]].forEach(function(o){var op=sel.querySelector('option[value="'+o[0]+'"]');op.disabled=!o[1];op.hidden=!o[1];});
+    if(sel.selectedOptions[0]&&sel.selectedOptions[0].disabled)sel.value=defaultNbSrc();
+    $('ptDwgLabelsRow').hidden=!(d&&(sel.value==='dwg'||sel.value==='both'));
+  }
   function nibOf(f){if(!f||isOwn(f))return '';var e=explorer();var v=e?e.value(f,'nib'):'';return String(v==null?'':v).trim();}
   function labelFor(f){
     if(isExcel(f))return String(f.properties.__SOBAT_LABEL||'').trim();
     if(isDigit(f))return String($('ptDigitLabel').value||'').trim();
+    if(isDwg(f)){if(f===st.feature)return String($('ptDwgLabel').value||'').trim();return $('ptDwgLabels').checked?String(f.properties.__DWG_LABEL||''):'';}
     var mode=$('ptLabelMode').value,nib=nibOf(f);if(mode==='none'||!nib)return '';
     if(mode==='full')return nib;
     var digits=nib.replace(/\D/g,'');return digits.length>5?digits.slice(-5):nib;
@@ -285,6 +314,15 @@
     });
     return rows.sort(function(a,b){return b.area-a.area;});
   }
+  // Bidang DWG lain yang bertampalan dengan bidang dimohon (gambar ukur yang saling menindih).
+  function dwgOverlaps(){
+    var D=dwg(),f=st.feature,rows=[];if(!D||!f)return rows;var b=boxOf(f);
+    D.features().forEach(function(o){
+      if(o===f||!boxesOverlap(boxOf(o),b))return;
+      try{var hit=turf.intersect(f,o);if(!hit)return;var a=areaOf(hit);if(a>=1)rows.push({label:o.properties.__DWG_LABEL,area:a});}catch(_e){}
+    });
+    return rows.sort(function(a,b){return b.area-a.area;});
+  }
   // Luas dibandingkan setelah dibulatkan ke m², sama seperti angka yang tercetak; selisih sekecil apa pun disebutkan.
   function luasLine(total,luas){
     if(!(luas>0))return '';
@@ -300,6 +338,7 @@
     if(kkp.nib&&!excel)lines.push(KKP[0].text);
     if(kkp.luas&&!excel)lines.push(KKP[1].text);
     if(isDigit(st.feature))lines.push('Bidang dimohon belum terdaftar/belum ber-NIB; batas bidang berasal dari hasil digitasi pada SOBAT TARU.');
+    else if(isDwg(st.feature))lines.push('Bidang dimohon belum terdaftar/belum ber-NIB; batas bidang berasal dari gambar ukur DWG'+(st.dwgFile?' ('+st.dwgFile+(dwg()?', '+dwg().crsLabel():'')+')':'')+'.');
     else if(excel)lines.push('Bidang dimohon belum terdaftar/belum ber-NIB; batas bidang berasal dari koordinat '+(st.excel?st.excel.crsLabel:'Excel')+(st.excel?' ('+st.excel.points.length+' titik)':'')+'.');
     var ll=luasLine(total,luas);if(ll)lines.push(ll);
     if(!m){lines.push('(Menunggu hasil analisis kawasan…)');return lines;}
@@ -310,7 +349,9 @@
     var pippib=result('pippib');
     lines.push(pippib&&pippib.inside?'Bidang beririsan dengan kawasan PIPPIB'+(cats(pippib).length===1?' ('+cats(pippib)[0].name+')':'')+withCats(pippib,total)+remainder(pippib,total,'di luar PIPPIB')+'.':'Kawasan PIPPIB clear and clean.');
     var ov=overlaps();
-    lines.push(ov.length?'Areal terindikasi tumpang tindih dengan '+ov.length+' persil terdaftar: '+ov.slice(0,6).map(function(o){return 'NIB '+o.nib+' ('+num(o.area)+' m², '+pct(o.area,total)+')';}).join(', ')+(ov.length>6?' dan '+(ov.length-6)+' bidang lain':'')+'.':'Areal tidak terindikasi tumpang tindih dengan Persil Terdaftar KKP.');
+    if(!features().length&&isOwn(st.feature))lines.push('Tumpang tindih dengan persil terdaftar KKP belum dapat diperiksa karena SHP bidang sedesa belum diunggah.');
+    else lines.push(ov.length?'Areal terindikasi tumpang tindih dengan '+ov.length+' persil terdaftar: '+ov.slice(0,6).map(function(o){return 'NIB '+o.nib+' ('+num(o.area)+' m², '+pct(o.area,total)+')';}).join(', ')+(ov.length>6?' dan '+(ov.length-6)+' bidang lain':'')+'.':'Areal tidak terindikasi tumpang tindih dengan Persil Terdaftar KKP.');
+    var dov=dwgOverlaps();if(dov.length)lines.push('Bidang dimohon bertampalan dengan '+dov.length+' bidang lain pada gambar ukur DWG: '+dov.slice(0,6).map(function(o){return o.label+' ('+num(o.area)+' m²)';}).join(', ')+(dov.length>6?' dan '+(dov.length-6)+' bidang lain':'')+'.');
     lines=lines.concat(bmLines());
     if(kkp.hgu)lines.push(KKP[2].text);
     var src=polaSource(),pr=result(src.id);
@@ -405,23 +446,24 @@
     return [b.getWest()-dx,b.getSouth()-dy,b.getEast()+dx,b.getNorth()+dy];
   }
   function neighborsIn(bbox,limit){
-    var out=[];features().some(function(f){if(f!==st.feature&&boxesOverlap(boxOf(f),bbox))out.push(f);return out.length>=(limit||3000);});return out;
+    var out=[];nbPool().some(function(f){if(f!==st.feature&&boxesOverlap(boxOf(f),bbox))out.push(f);return out.length>=(limit||3000);});return out;
   }
   function renderPreview(){
     if(!st.map)return;
     var g=st.groups;g.overlay.clearLayers();g.neighbors.clearLayers();g.labels.clearLayers();g.subject.clearLayers();
-    if(!st.feature){$('ptLegend').innerHTML='';return;}
+    if(!st.feature){if(st.mode==='dwg'&&dwg())showDwgOverview(false);else $('ptLegend').innerHTML='';return;}
     var page=pageById(st.view)||{kind:'citra'},opaque=page.kind==='pola';
     if(opaque){if(st.base&&st.map.hasLayer(st.base))st.map.removeLayer(st.base);}
     else if(st.base&&!st.map.hasLayer(st.base))st.base.addTo(st.map);
     var over=page.kind==='citra'?null:layerFeatures(page.id,viewBbox(0));
     if(over)L.geoJSON(over,{interactive:false,style:function(f){return {color:f.properties.color,weight:opaque?.6:1.2,opacity:1,fillColor:f.properties.color,fillOpacity:opaque?.9:.5};}}).addTo(g.overlay);
     var list=showNeighbors()?neighborsIn(viewBbox(0.1),2500):[];
-    L.geoJSON(list,{style:function(f){return bmInfo(f)?{color:BM,weight:3,opacity:1,fill:true,fillColor:BM,fillOpacity:.22}:{color:NEIGHBOR,weight:2,opacity:1,fill:true,fillOpacity:0};},onEachFeature:function(f,layer){layer.on('click',function(){chooseFeature(f);});var b=bmInfo(f);layer.bindTooltip('NIB '+(nibOf(f)||'—')+(b?' • '+b.status:''),{sticky:true});}}).addTo(g.neighbors);
+    L.geoJSON(list,{style:function(f){return bmInfo(f)?{color:BM,weight:3,opacity:1,fill:true,fillColor:BM,fillOpacity:.22}:isDwg(f)?{color:DWGC,weight:2,opacity:1,dashArray:'5 3',fill:true,fillOpacity:0}:{color:NEIGHBOR,weight:2,opacity:1,fill:true,fillOpacity:0};},onEachFeature:function(f,layer){layer.on('click',function(){chooseFeature(f);});var b=bmInfo(f);layer.bindTooltip(isDwg(f)?'Bidang DWG '+f.properties.__DWG_LABEL:'NIB '+(nibOf(f)||'—')+(b?' • '+b.status:''),{sticky:true});}}).addTo(g.neighbors);
     L.geoJSON(st.feature,{interactive:false,style:{color:SUBJECT,weight:3,opacity:1,fillColor:SUBJECT,fillOpacity:.28}}).addTo(g.subject);
     if(st.map.getZoom()>=16)[st.feature].concat(list).slice(0,600).forEach(function(f){var t=labelFor(f);if(!t)return;var p=labelPoint(f);L.marker([p[1],p[0]],{interactive:false,keyboard:false,icon:L.divIcon({className:'pt-label',html:'<span>'+esc(t)+'</span>',iconSize:[0,0],iconAnchor:[0,0]})}).addTo(g.labels);});
-    var items=(showNeighbors()?[{kind:'neighbor',label:'Bidang Sandingan'}]:[]).concat(list.some(bmInfo)?[{kind:'cls',label:'Bidang Bermasalah (register Kantah)',color:BM}]:[]).concat([{kind:'subject',label:'Bidang Tanah yang Dimohon'}]).concat(over?legendOf(over).map(function(i){return {kind:'cls',label:i.label,color:i.color};}):[]);
-    $('ptLegend').innerHTML=items.map(function(i){return '<span><i style="'+(i.kind==='subject'?'border:2px solid '+SUBJECT+';background:repeating-linear-gradient(45deg,'+SUBJECT+' 0 1.5px,transparent 1.5px 4px)':i.kind==='neighbor'?'border:2px solid '+NEIGHBOR:'background:'+esc(i.color)+';border:1px solid rgba(0,0,0,.2)')+'"></i>'+esc(i.label)+'</span>';}).join('');
+    var hasShpNb=list.some(function(f){return !isDwg(f);}),hasDwgNb=list.some(isDwg);
+    var items=(hasShpNb||(showNeighbors()&&!hasDwgNb)?[{kind:'neighbor',label:'Bidang Sandingan'}]:[]).concat(hasDwgNb?[{kind:'dwg',label:'Bidang Sandingan (gambar DWG)'}]:[]).concat(list.some(bmInfo)?[{kind:'cls',label:'Bidang Bermasalah (register Kantah)',color:BM}]:[]).concat([{kind:'subject',label:'Bidang Tanah yang Dimohon'}]).concat(over?legendOf(over).map(function(i){return {kind:'cls',label:i.label,color:i.color};}):[]);
+    $('ptLegend').innerHTML=items.map(function(i){return '<span><i style="'+(i.kind==='subject'?'border:2px solid '+SUBJECT+';background:repeating-linear-gradient(45deg,'+SUBJECT+' 0 1.5px,transparent 1.5px 4px)':i.kind==='neighbor'?'border:2px solid '+NEIGHBOR:i.kind==='dwg'?'border:2px dashed '+DWGC:'background:'+esc(i.color)+';border:1px solid rgba(0,0,0,.2)')+'"></i>'+esc(i.label)+'</span>';}).join('');
   }
   var previewTimer=null;
   function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(renderPreview,120);}
@@ -454,6 +496,7 @@
     var f=st.feature;if(!f){$('ptSubject').innerHTML='Belum ada bidang yang dipilih.';return;}
     var e=explorer(),total=totalArea();
     if(isDigit(f)){$('ptSubject').innerHTML='<b>Bidang hasil digitasi</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m² • '+Math.max(0,((f.geometry.coordinates[0]||[]).length||1)-1)+' titik batas<br>'+(features().length?features().length.toLocaleString('id-ID')+' bidang SHP '+(showNeighbors()?'tampil':'disembunyikan')+' sebagai sandingan':'Belum ada SHP bidang yang diunggah sebagai sandingan');return;}
+    if(isDwg(f)){var p=f.properties,nbn=nbPool().length-(nbPool().indexOf(f)>=0?1:0);$('ptSubject').innerHTML='<b>Bidang gambar ukur DWG: '+esc(p.__DWG_LABEL)+'</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m²'+(p.__DWG_AREA?' • luas gambar '+num(p.__DWG_AREA)+' m²':'')+(p.__DWG_TEXTS.length>1?'<br>'+esc(p.__DWG_TEXTS.slice(0,5).join(' • ')):'')+'<br>'+esc(st.dwgFile)+'<br>'+(showNeighbors()?num(nbn)+' bidang sandingan ('+esc($('ptNbSrc').selectedOptions[0].textContent)+')':'Bidang sandingan tidak ditampilkan');return;}
     if(isExcel(f)){$('ptSubject').innerHTML='<b>Bidang dari Excel koordinat</b> (belum ber-NIB)<br>Luas spasial '+num(total)+' m² • '+st.excel.points.length+' titik • '+esc(st.excel.crsLabel)+'<br>'+esc(st.excel.fileName);return;}
     var cad=e?e.cadastral(f):0,la=st.luas&&st.luas.info||{},lt=la.tertulis||la.peta?(la.tertulis?' • luas tertulis '+num(la.tertulis)+' m²':'')+(la.peta?' • LUASPETA '+num(la.peta)+' m²':''):(cad?' • luas atribut '+num(cad)+' m²':'');
     $('ptSubject').innerHTML='<b>NIB '+esc(nibOf(f)||'tidak tersedia')+'</b><br>Luas '+(st.acuan==='tertulis'?'acuan (tertulis) ':'spasial ')+num(total)+' m²'+lt+(attr(f,'right')?' • '+esc(attr(f,'right')):'')+'<br>'+esc([attr(f,'village'),attr(f,'district')].filter(Boolean).join(', ')||'Wilayah dari atribut SHP tidak tersedia');
@@ -485,16 +528,19 @@
     });
   }
   function chooseFeature(f){
+    if(isDwg(f)){if(st.mode!=='dwg')setMode('dwg',true);useDwgFeature(f);return;}
     var e=explorer();if(!e)return;var i=features().indexOf(f);if(i<0)return;
     setMode('shp',true);e.select(i);setFeature(f,false);
   }
   function setMode(mode,silent){
     st.mode=mode;
     shell.querySelectorAll('[data-pt-mode]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-pt-mode')===mode);});
-    $('ptModeShp').hidden=mode!=='shp';$('ptModeExcel').hidden=mode!=='excel';$('ptModeDigit').hidden=mode!=='digit';
-    $('ptPreviewHint').textContent=mode==='excel'?'Bidang dari Excel tampil magenta; bidang SHP tampil sebagai sandingan.':mode==='digit'?'Bidang hasil digitasi tampil magenta; poligon sekitar dari SHP tampil sebagai sandingan (dapat disembunyikan).':'Klik bidang sandingan di pratinjau untuk menjadikannya bidang yang dimohon.';
+    $('ptModeShp').hidden=mode!=='shp';$('ptModeExcel').hidden=mode!=='excel';$('ptModeDigit').hidden=mode!=='digit';$('ptModeDwg').hidden=mode!=='dwg';
+    syncNbOptions();
+    $('ptPreviewHint').textContent=mode==='dwg'?'Bidang DWG terpilih tampil magenta. Klik bidang sandingan (SHP oranye, DWG biru putus-putus) untuk menggantinya.':mode==='excel'?'Bidang dari Excel tampil magenta; bidang SHP tampil sebagai sandingan.':mode==='digit'?'Bidang hasil digitasi tampil magenta; poligon sekitar dari SHP tampil sebagai sandingan (dapat disembunyikan).':'Klik bidang sandingan di pratinjau untuk menjadikannya bidang yang dimohon.';
     if(silent)return;
     if(mode==='digit'){useDigitFeature();return;}
+    if(mode==='dwg'){renderDwgInfo();var D=dwg(),sf=D&&D.selected();if(sf)useDwgFeature(sf);else{st.feature=null;st.token++;st.model=null;subjectInfo();buildPages();regen(true);renderPreview();$('ptStatus').textContent=D?'Pilih bidang DWG yang ditelaah.':'Unggah gambar ukur DWG/DXF.';}if(D&&!sf)showDwgOverview();return;}
     if(mode==='excel'){
       renderExcelInfo();
       if(st.excel)useExcelFeature();
@@ -509,9 +555,10 @@
   }
   function openNow(mode){
     var e=explorer(),list=features(),i=e?e.selectedIndex():-1,f=list[i],dg=digitized();
+    if(mode!=='dwg'&&mode!=='digit'&&mode!=='excel'&&(!e||!list.length)&&dwg())mode='dwg';
     if(mode==='digit'&&!dg){toast('Belum ada bidang hasil digitasi. Gunakan Alat → Ukur Luas & Analisis atau Input Koordinat Manual.',5000);return;}
-    if(mode!=='digit'&&(!e||!list.length)){toast('Unggah SHP bidang (lebih dari satu poligon) melalui Unggah SHP/KML terlebih dahulu.',5000);return;}
-    if(mode!=='excel'&&mode!=='digit'&&!f){toast('Pilih bidang (NIB) yang dimohon pada daftar Eksplorasi Bidang, atau gunakan Telaah dari Excel.',5000);return;}
+    if(mode!=='digit'&&mode!=='dwg'&&(!e||!list.length)){toast('Unggah SHP bidang sedesa (Unggah SHP/KML) atau gambar ukur DWG/DXF terlebih dahulu.',5000);return;}
+    if(mode!=='excel'&&mode!=='digit'&&mode!=='dwg'&&!f){toast('Pilih bidang (NIB) yang dimohon pada daftar Eksplorasi Bidang, atau gunakan Telaah dari Excel.',5000);return;}
     var p=prefs();
     $('ptJenis').value=p.jenis||JENIS[0];$('ptPemohon').value='';
     $('ptPenelaah1').value=p.penelaah1||DEF.penelaah1;$('ptPenelaah2').value=p.penelaah2||DEF.penelaah2;
@@ -521,10 +568,10 @@
     $('ptLabelMode').value=p.labelMode||'short';$('ptBase').value=p.base||'0';$('ptScale').value='auto';
     $('ptTheme').value=THEMES[p.theme]?p.theme:'1';$('ptPaper').value=PAPERS[p.paper]?p.paper:'A3';
     shell.querySelectorAll('[data-pt-kkp]').forEach(function(c){c.checked=false;});
-    shell.querySelector('[data-pt-mode="digit"]').hidden=!dg;$('ptShowNb').checked=true;
+    shell.querySelector('[data-pt-mode="digit"]').hidden=!dg;$('ptNbSrc').value=defaultNbSrc();$('ptDwgLabels').checked=false;$('ptDwgLabel').value='Dimohon';syncNbOptions();
     $('ptNibList').innerHTML=list.slice(0,5000).map(function(x){var n=nibOf(x);return n?'<option value="'+esc(n)+'">':'';}).join('');
     shell.classList.add('open');shell.setAttribute('aria-hidden','false');document.body.classList.add('pt-open');st.open=true;st.view='citra';st.pages=[];
-    setTimeout(function(){ensureMap();sizeFrame();switchBase();if(mode==='excel'||mode==='digit')setMode(mode);else{setMode('shp',true);setFeature(f,false);}},60);
+    setTimeout(function(){ensureMap();sizeFrame();switchBase();if(mode==='excel'||mode==='digit'||mode==='dwg')setMode(mode);else{setMode('shp',true);setFeature(f,false);}},60);
   }
   function close(){shell.classList.remove('open');shell.setAttribute('aria-hidden','true');document.body.classList.remove('pt-open');st.open=false;st.token++;}
 
@@ -539,7 +586,7 @@
   });
   shell.addEventListener('change',function(ev){var c=ev.target.closest&&ev.target.closest('[data-pt-page]');if(!c)return;var p=pageById(c.getAttribute('data-pt-page'));if(p)p.on=c.checked;});
   document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&st.open)close();});
-  document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-peta-telaah]');if(b&&!shell.contains(b)){var m=b.getAttribute('data-peta-telaah');open(m==='excel'||m==='digit'?m:'shp');}});
+  document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-peta-telaah]');if(b&&!shell.contains(b)){var m=b.getAttribute('data-peta-telaah');open(m==='excel'||m==='digit'||m==='dwg'?m:'shp');}});
   $('ptNib').addEventListener('change',function(){
     var v=this.value.trim();if(!v)return;
     var f=features().filter(function(x){return nibOf(x)===v;})[0];
@@ -553,7 +600,15 @@
   $('ptBase').addEventListener('change',function(){switchBase();});
   $('ptPola').addEventListener('change',function(){regen(false);if(st.view==='pola')renderPreview();});
   $('ptLabelMode').addEventListener('change',renderPreview);
-  $('ptShowNb').addEventListener('change',function(){subjectInfo();renderPreview();});
+  $('ptNbSrc').addEventListener('change',function(){syncNbOptions();subjectInfo();renderPreview();});
+  $('ptDwgLabels').addEventListener('change',renderPreview);
+  $('ptDwgLabel').addEventListener('input',function(){if(isDwg(st.feature))renderPreview();});
+  $('ptDwgFind').addEventListener('change',function(){
+    var D=dwg(),v=this.value.trim();if(!D||!v)return;
+    var list=D.features(),f=list.filter(function(x){return x.properties.__DWG_LABEL===v;})[0]||D.find(v)[0];
+    if(!f){toast('Bidang “'+v+'” tidak ditemukan di gambar DWG.',3500);return;}
+    useDwgFeature(f);
+  });
   $('ptLuasAcuan').addEventListener('change',function(ev){
     var r=ev.target.closest('input[name="ptAcuan"]'),L2=luasTool();if(!r||!st.feature||!st.luas||!L2)return;
     st.acuan=r.value==='tertulis'?'tertulis':'peta';st.scale=L2.factor(st.luas.info,st.luas.geom,st.acuan);
@@ -702,6 +757,40 @@
     if(!modelFor(f)&&typeof window.runAnalysis==='function'){try{window.runAnalysis(window.sobatDigitizedGeojson);}catch(_e){}}
     setFeature(f,false);
   }
+  /* ---------- Bidang dari gambar ukur DWG (js/dwg-bidang.js) ---------- */
+  function renderDwgInfo(){
+    var D=dwg(),box=$('ptDwgInfo');$('ptDwgPick').hidden=!D;
+    if(!D){box.innerHTML='<div class="pt-actions"><button type="button" class="pt-mini primary" id="ptDwgUpload"><i class="fas fa-ruler-combined" aria-hidden="true"></i>Unggah gambar ukur DWG/DXF</button></div><p class="pt-note">Koordinat gambar TM-3 (atau UTM). SHP sedesa yang sudah diunggah tetap dipakai sebagai bidang sandingan.</p>';return;}
+    st.dwgFile=D.fileName();
+    box.innerHTML='<p class="pt-note" style="margin:0 0 6px"><b>'+esc(D.fileName())+'</b>: '+num(D.features().length)+' bidang • '+esc(D.crsLabel())+' <button type="button" class="pt-mini" id="ptDwgUpload" style="padding:3px 7px;margin-left:4px">Ganti</button></p>';
+    var seen={};$('ptDwgList').innerHTML=D.features().slice(0,5000).map(function(f){var l=f.properties.__DWG_LABEL;if(seen[l])return '';seen[l]=1;return '<option value="'+esc(l)+'">'+esc(f.properties.__DWG_TEXTS.filter(function(t){return t!==l;}).slice(0,3).join(' • '))+'</option>';}).join('');
+    $('ptDwgFind').value=isDwg(st.feature)?st.feature.properties.__DWG_LABEL:'';
+  }
+  // Belum ada bidang DWG terpilih: pratinjau menampilkan seluruh gambar agar bidang bisa diklik.
+  function showDwgOverview(fit){
+    var D=dwg();if(!D||!st.map||!D.features().length)return;
+    var g=st.groups;g.neighbors.clearLayers();g.labels.clearLayers();g.subject.clearLayers();g.overlay.clearLayers();
+    var lay=L.geoJSON(D.features(),{style:{color:DWGC,weight:2,opacity:1,dashArray:'5 3',fillColor:DWGC,fillOpacity:.06},onEachFeature:function(f,layer){layer.on('click',function(){useDwgFeature(f);});layer.bindTooltip('Bidang DWG '+f.properties.__DWG_LABEL,{sticky:true});}}).addTo(g.neighbors);
+    if(fit!==false){try{st.map.fitBounds(lay.getBounds(),{padding:[20,20],maxZoom:19});}catch(_e){}}
+    $('ptLegend').innerHTML='<span><i style="border:2px dashed '+DWGC+'"></i>Bidang gambar DWG — klik untuk memilih</span>';
+  }
+  function useDwgFeature(f){
+    var D=dwg(),e=explorer();if(!D||!f)return;
+    if(e&&e.clearSelection&&e.selectedIndex&&e.selectedIndex()>=0){try{e.clearSelection();}catch(_e){}}
+    st.dwgFile=D.fileName();
+    if(D.selected()!==f)D.select(f,{zoom:false,scroll:false});
+    if(!modelFor(f)&&typeof window.runAnalysis==='function'){window.sobatSpatialSource={type:'dwg',fileName:D.fileName(),label:'Gambar ukur DWG • '+D.fileName()};try{window.runAnalysis({type:'FeatureCollection',features:[f]});}catch(_e){}}
+    setFeature(f,false);renderDwgInfo();
+  }
+  shell.addEventListener('click',function(ev){if(ev.target.closest('#ptDwgUpload')){var D=window.sobatDwg;if(D)D.openFile();else toast('Modul DWG belum termuat.',3000);}});
+  document.addEventListener('sobat:dwg-changed',function(){
+    if(!st.open)return;syncNbOptions();
+    if(st.mode!=='dwg'){if(isDwg(st.feature))setMode('shp');return;}
+    var D=dwg(),sf=D&&D.selected();
+    if(isDwg(st.feature)&&(!D||D.features().indexOf(st.feature)<0))st.feature=null;
+    renderDwgInfo();
+    if(!st.feature){if(sf)useDwgFeature(sf);else if(D){$('ptNbSrc').value=defaultNbSrc();syncNbOptions();showDwgOverview();$('ptStatus').textContent='Pilih bidang DWG yang ditelaah.';}}
+  });
   function handleExcel(file){
     $('ptStatus').textContent='Membaca '+file.name+'…';
     readExcelFile(file).then(function(rows){
@@ -745,7 +834,7 @@
     // Luas bingkai cetak di permukaan bumi, dipakai untuk memilih bidang sandingan dan kelas layer.
     var mpp=scale*0.0002645833333,halfW=l.mapW*MM*mpp/2,halfH=l.mapH*MM*mpp/2,kx=111320*Math.cos(c.lat*Math.PI/180),ky=110574;
     var frame=[c.lng-halfW/kx,c.lat-halfH/ky,c.lng+halfW/kx,c.lat+halfH/ky],dx=(frame[2]-frame[0])*.05,dy=(frame[3]-frame[1])*.05,wide=[frame[0]-dx,frame[1]-dy,frame[2]+dx,frame[3]+dy];
-    var nb=(showNeighbors()?neighborsIn(wide,4000):[]).map(function(x){return {g:x.geometry,t:labelFor(x),p:labelPoint(x),bm:!!bmInfo(x)};});
+    var nb=(showNeighbors()?neighborsIn(wide,4000):[]).map(function(x){return {g:x.geometry,t:labelFor(x),p:labelPoint(x),bm:!!bmInfo(x),dwg:isDwg(x)};});
     var on=st.pages.filter(function(p){return p.on;}),src=polaSource(),base=BASES[Number($('ptBase').value)]||BASES[0];
     var pages=on.map(function(p){
       if(p.kind==='citra')return {kind:'citra',title:'Latar Citra Satelit',source:base.credit};
@@ -755,7 +844,7 @@
       var r=result(p.id),def=defById(p.id)||{};
       return {kind:'limit',title:p.title,features:list,legend:legend,stat:r?'irisan '+areaPct(r.area,T)+(cats(r).length>1?' — '+cats(r).map(function(c){return c.name+' '+areaPct(c.area,T);}).join('; '):''):'',source:p.title+(def.sub?' — '+def.sub:'')};
     });
-    var desa=$('ptDesa').value.trim(),kec=$('ptKec').value.trim(),excel=isExcel(f),digit=isDigit(f);
+    var desa=$('ptDesa').value.trim(),kec=$('ptKec').value.trim(),excel=isExcel(f),digit=isDigit(f),dwgf=isDwg(f);
     return {
       theme:theme,layout:l,paper:$('ptPaper').value,
       pages:pages,center:[c.lat,c.lng],zoom:zoom,scale:scale,bar:scaleBar(scale,l.side*(theme==='2'?.4:.7)),base:base,
@@ -763,12 +852,12 @@
       title:{jenis:$('ptJenis').value.trim(),pemohon:$('ptPemohon').value.trim().toUpperCase(),luas:$('ptLuas').value.trim(),
         lokasi:desa?$('ptDesaWord').value+' '+desa:'',kec:kec,kab:'Sumbawa Barat',prov:$('ptProvinsi').value.trim()},
       showNb:showNeighbors(),
-      info:{nib:excel||digit?'':nibOf(f),excel:excel,digit:digit,excelFile:excel&&st.excel?st.excel.fileName:'',excelCrs:excel&&st.excel?st.excel.crsLabel:'',luasSpasial:num(totalArea())},
+      info:{nib:excel||digit||dwgf?'':nibOf(f),excel:excel,digit:digit,dwg:dwgf,dwgFile:dwgf?st.dwgFile:'',excelFile:excel&&st.excel?st.excel.fileName:'',excelCrs:excel&&st.excel?st.excel.crsLabel:'',luasSpasial:num(totalArea())},
       hasil:$('ptHasil').value.split('\n').map(function(s){return s.trim().replace(/^\d+[\.\)]\s*/,'');}).filter(Boolean),
       telaah:{tgl:dateId($('ptTglTelaah').value),p1:$('ptPenelaah1').value.trim(),p2:$('ptPenelaah2').value.trim()},
       sah:{tgl:dateId($('ptTglSah').value),jabatan:$('ptJabatan').value.trim(),nama:$('ptPejabat').value.trim(),nip:fmtNip($('ptNip').value)},
       kantor:$('ptKantor').value.trim(),provinsi:$('ptProvinsi').value.trim(),printed:new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}),
-      filename:['PETA_TELAAH',digit?'DIGITASI':excel?'EXCEL':'NIB',excel||digit?'':fileToken(labelFor(f)||nibOf(f)||'TANPA'),fileToken($('ptPemohon').value),fileToken(desa),$('ptPaper').value].filter(Boolean).join('_')
+      filename:['PETA_TELAAH',digit?'DIGITASI':excel?'EXCEL':dwgf?'DWG':'NIB',excel||digit?'':dwgf?fileToken(f.properties.__DWG_LABEL):fileToken(labelFor(f)||nibOf(f)||'TANPA'),fileToken($('ptPemohon').value),fileToken(desa),$('ptPaper').value].filter(Boolean).join('_')
     };
   }
 
@@ -835,8 +924,11 @@
         if(page.kind!=='pola')tiles=L.tileLayer(R.base.url,{maxZoom:23,maxNativeZoom:R.base.max}).addTo(map);
         if(page.features){var op=page.kind==='pola';L.geoJSON(page.features,{interactive:false,smoothFactor:0,style:function(f){return {color:f.properties.color,weight:op?.5:1.2,opacity:1,fillColor:f.properties.color,fillOpacity:op?1:.5};}}).addTo(map);}
         var nbGeo=R.neighbors.map(function(n){return {type:'Feature',properties:{},geometry:n.g};});
+        var shpGeo=nbGeo.filter(function(_g,k){return !R.neighbors[k].dwg;}),dwgGeo=nbGeo.filter(function(_g,k){return R.neighbors[k].dwg;});
         if(t2)L.geoJSON(nbGeo,{interactive:false,smoothFactor:0,style:{color:'#1b1b1b',weight:3.2,opacity:.55,fill:false}}).addTo(map);
-        L.geoJSON(nbGeo,{interactive:false,smoothFactor:0,style:{color:t2?'#ffc21a':'#f5a300',weight:t2?1.6:1.8,opacity:1,fill:false}}).addTo(map);
+        L.geoJSON(shpGeo,{interactive:false,smoothFactor:0,style:{color:t2?'#ffc21a':'#f5a300',weight:t2?1.6:1.8,opacity:1,fill:false}}).addTo(map);
+        // Bidang sandingan dari gambar ukur DWG: biru putus-putus.
+        if(dwgGeo.length)L.geoJSON(dwgGeo,{interactive:false,smoothFactor:0,style:{color:'#0a84ff',weight:t2?1.6:1.8,opacity:1,dashArray:'6 3',fill:false}}).addTo(map);
         // Bidang sandingan yang tercatat bermasalah: garis merah tebal.
         var bmGeo=R.neighbors.filter(function(n){return n.bm;}).map(function(n){return {type:'Feature',properties:{},geometry:n.g};});
         if(bmGeo.length)L.geoJSON(bmGeo,{interactive:false,smoothFactor:0,style:{color:'#d0021b',weight:2.6,opacity:1,fill:true,fillColor:'#d0021b',fillOpacity:.18}}).addTo(map);
@@ -896,7 +988,9 @@
     var sb='<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><defs><pattern id="lh" patternUnits="userSpaceOnUse" width="2.4" height="2.4" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2.4" stroke="#e6007e" stroke-width=".7"/></pattern></defs><rect x=".8" y=".8" width="14.4" height="6.4" fill="url(#lh)" stroke="#e6007e" stroke-width="1.4"/></svg>Area Permohonan Bidang Tanah</div>';
     var cls=(page.legend||[]).slice(0,14).map(function(i){return '<div class="li cls"><i class="sw" style="background:'+esc(i.color)+';'+(page.kind==='limit'?'opacity:.75;':'')+'border:.2mm solid rgba(0,0,0,.3)"></i>'+esc(i.label)+'</div>';}).join('');
     var bmLi=R.showNb!==false&&(R.neighbors||[]).some(function(n){return n.bm;})?'<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><rect x="1" y="1" width="14" height="6" fill="rgba(208,2,27,.18)" stroke="#d0021b" stroke-width="1.8"/></svg>Bidang Bermasalah</div>':'';
-    return (R.showNb===false?'':nb)+bmLi+sb+cls;
+    var nbs=R.neighbors||[],hasDwg=nbs.some(function(n){return n.dwg;}),hasShp=nbs.some(function(n){return !n.dwg;});
+    var dw=hasDwg?'<div class="li"><svg class="sw" viewBox="0 0 16 8" preserveAspectRatio="none"><rect x="1" y="1" width="14" height="6" fill="none" stroke="#0a84ff" stroke-width="1.6" stroke-dasharray="3 1.5"/></svg>Bidang Sandingan (Gambar Ukur)</div>':'';
+    return (R.showNb===false||(hasDwg&&!hasShp)?'':nb)+dw+bmLi+sb+cls;
   }
   function barSvg(bar){
     var w=bar.widthMm,segs='',labels='';
@@ -920,7 +1014,7 @@
   }
   function sideTheme2(R,page,n,total){
     var t=R.title,i=R.info,u=function(p){return new URL(p,location.href).href;};
-    var kv=[['NIB',i.digit?'Belum ada (hasil digitasi)':i.excel?'Belum ada (koordinat Excel)':(i.nib||'—')],['Luas permohonan',t.luas?t.luas+' m²':'—'],['Luas spasial',i.luasSpasial+' m²'],['Lokasi',[t.lokasi,t.kec?'Kec. '+t.kec:''].filter(Boolean).join(', ')||'—'],['Kabupaten','Sumbawa Barat, '+String(t.prov||'').replace(/^Provinsi\s+/i,'')]];
+    var kv=[['NIB',i.digit?'Belum ada (hasil digitasi)':i.excel?'Belum ada (koordinat Excel)':i.dwg?'Belum ada (gambar ukur DWG)':(i.nib||'—')],['Luas permohonan',t.luas?t.luas+' m²':'—'],['Luas spasial',i.luasSpasial+' m²'],['Lokasi',[t.lokasi,t.kec?'Kec. '+t.kec:''].filter(Boolean).join(', ')||'—'],['Kabupaten','Sumbawa Barat, '+String(t.prov||'').replace(/^Provinsi\s+/i,'')]];
     return '<aside class="side">'+
       '<header class="kop"><img src="'+u('assets/app/logo-atr-bpn.jpg')+'" alt=""><div><b>KEMENTERIAN AGRARIA DAN TATA RUANG/</b><b>BADAN PERTANAHAN NASIONAL</b><span>'+esc(R.kantor)+'</span><span>'+esc(R.provinsi)+'</span></div></header>'+
       '<section class="sec ttl"><p class="cap">Peta Telaah Spasial</p><h1>'+esc(t.jenis||'Permohonan')+'</h1>'+(t.pemohon?'<div class="pm">'+esc(t.pemohon)+'</div>':'<div class="pm" style="color:#9aa9b1">Nama pemohon belum diisi</div>')+
@@ -934,7 +1028,7 @@
     '</aside>';
   }
   function printNow(){
-    if(!st.feature){toast(st.mode==='digit'?'Belum ada bidang hasil digitasi.':st.mode==='excel'?'Unggah Excel koordinat bidang terlebih dahulu.':'Pilih bidang yang dimohon terlebih dahulu.',4000);return;}
+    if(!st.feature){toast(st.mode==='dwg'?'Pilih bidang DWG yang ditelaah terlebih dahulu.':st.mode==='digit'?'Belum ada bidang hasil digitasi.':st.mode==='excel'?'Unggah Excel koordinat bidang terlebih dahulu.':'Pilih bidang yang dimohon terlebih dahulu.',4000);return;}
     if(!st.pages.some(function(p){return p.on;})){toast('Pilih minimal satu halaman yang dicetak.',3500);return;}
     var win=window.open('','_blank');
     if(!win){toast('Izinkan pop-up untuk membuka Peta Telaah.',5000);return;}
@@ -945,7 +1039,7 @@
     var R=collectPayload(),u=function(x){return new URL(x,location.href).href;},n=R.pages.length;
     // Nomor register dari Google Sheet (js/akses-cetak.js); null bila fitur akses belum aktif.
     var sc=subjectCenter(),regP=window.sobatAkses?window.sobatAkses.daftar('telaah',{desa:$('ptDesa').value.trim(),kecamatan:$('ptKec').value.trim(),koordinat:sc.lat.toFixed(6)+', '+sc.lng.toFixed(6),luas:Math.round(totalArea()*100)/100,
-      ket:[R.title.pemohon?'Pemohon '+R.title.pemohon:'',R.info.nib?'NIB '+R.info.nib:R.info.excel?'Koordinat Excel':R.info.digit?'Poligon digitasi':'',R.paper].filter(Boolean).join('; ')}):Promise.resolve(null);
+      ket:[R.title.pemohon?'Pemohon '+R.title.pemohon:'',R.info.nib?'NIB '+R.info.nib:R.info.excel?'Koordinat Excel':R.info.digit?'Poligon digitasi':R.info.dwg?'Gambar ukur DWG '+R.info.dwgFile:'',R.paper].filter(Boolean).join('; ')}):Promise.resolve(null);
     regP.then(function(reg){
     var st2={css:'',mini:'',tanda:''}; // Format mengikuti juknis: tanpa QR/label register; cetakan tetap dicatat di sheet Rekap.
     var body=R.pages.map(function(page,i){return '<section class="sheet"><div class="mapbox"><div class="map"></div>'+st2.mini+'</div>'+(R.theme==='2'?sideTheme2(R,page,i+1,n):sideTheme1(R,page))+'</section>';}).join('');
