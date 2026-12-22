@@ -476,8 +476,8 @@ body.explorer-mode #analysisPanel{right:72px!important;top:92px!important;max-wi
 <label id="uploadDrop" class="st-dropzone" for="uploadFile">
 <i class="fas fa-upload" aria-hidden="true"></i>
 <span class="st-dropzone-main"><b>Pilih berkas</b><span class="st-drop-desktop"> atau seret ke sini</span></span>
-<span class="st-dropzone-sub">KML, atau ZIP Shapefile</span>
-<input type="file" id="uploadFile" accept=".kml,.zip">
+<span class="st-dropzone-sub">KML, ZIP Shapefile, atau DWG/DXF gambar ukur</span>
+<input type="file" id="uploadFile" accept=".kml,.zip,.dwg,.dxf">
 </label>
 <div id="uploadProgress" class="upload-progress" role="status" aria-live="polite"><div class="upload-progress-head"><span id="uploadProgressText">Menyiapkan berkas…</span><span id="uploadProgressValue" class="upload-progress-value">0%</span></div><div id="uploadProgressTrack" class="upload-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="uploadProgressBar" class="upload-progress-bar"></div></div></div>
 
@@ -3990,12 +3990,13 @@ map.on('moveend zoomend resize',refreshAnalysisConnector);
 <script src="js/admin-lookup.js?v=1"></script>
 <script src="js/geotag.js?v=1"></script>
 <script src="js/luas-acuan.js?v=1"></script>
-<script src="js/sobat-ux.js?v=22"></script>
+<script src="js/sobat-ux.js?v=23"></script>
 <script src="js/drive-shp.js?v=5"></script>
 <script src="js/print-report.js?v=8"></script>
 <script src="js/sobat-bidang.js?v=5"></script>
 <script src="js/kunci-fitur.js?v=1"></script>
-<script src="js/peta-telaah.js?v=14"></script>
+<script src="js/peta-telaah.js?v=15"></script>
+<script src="js/dwg-bidang.js?v=1"></script>
 <script src="js/cetak-eksplor.js?v=3"></script>
 <script src="js/koordinat-manual.js?v=1"></script>
 <script src="js/peta-analisis.js?v=17"></script>

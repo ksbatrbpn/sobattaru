@@ -46,6 +46,7 @@
       '<button type="button" role="menuitem" data-st-tool="distance"><i class="fas fa-ruler-horizontal" aria-hidden="true"></i>Ukur Jarak</button>'+
       '<button type="button" role="menuitem" data-st-tool="area"><i class="fas fa-object-group" aria-hidden="true"></i>Ukur Luas</button>'+
       '<button type="button" role="menuitem" data-st-tool="coords"><i class="fas fa-map-pin" aria-hidden="true"></i>Input Koordinat Manual</button>'+
+      '<button type="button" role="menuitem" data-st-tool="dwg"><i class="fas fa-ruler-combined" aria-hidden="true"></i>Gambar Ukur DWG/DXF</button>'+
       '<button type="button" role="menuitem" data-st-tool="shp-kml"><i class="fas fa-exchange-alt" aria-hidden="true"></i>SHP ke KML</button>'+
       '<button type="button" role="menuitem" data-st-tool="kml-shp"><i class="fas fa-exchange-alt" aria-hidden="true"></i>KML ke SHP</button>'+
       '<button type="button" role="menuitem" data-st-tool="pdf-kkpr"><i class="fas fa-file-pdf" aria-hidden="true"></i>PDF KKPR ke Poligon</button>'+
@@ -375,6 +376,7 @@
     closeMenus();
     if(item.dataset.stTool==='geotag'){if(typeof window.brGeotagOpen==='function')window.brGeotagOpen();return;}
     if(item.dataset.stTool==='install'){installApp();return;}
+    if(item.dataset.stTool==='dwg'){if(window.sobatDwg){if(isPhone())hideResult(true);window.sobatDwg.openPanel();}return;}
     if(item.dataset.stTool==='coords'){if(window.sobatManualCoords){if(isPhone())hideResult(true);window.sobatManualCoords.open();}return;}
     if(item.dataset.stTool==='area'||item.dataset.stTool==='distance')drawMode=item.dataset.stTool;
     var original=document.querySelector('.sobat-toolbox-item[data-tool="'+item.dataset.stTool+'"]');
@@ -438,7 +440,7 @@
         '<div class="st-drop-card">'+
           '<i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>'+
           '<b>Lepaskan berkas untuk dianalisis</b>'+
-          '<span>ZIP Shapefile, KML, atau PDF KKPR</span>'+
+          '<span>ZIP Shapefile, KML, DWG/DXF, atau PDF KKPR</span>'+
         '</div>'+
       '</div>');
     var depth=0;
@@ -452,6 +454,7 @@
     function kindOf(file){
       var ext=String(file.name||'').split('.').pop().toLowerCase();
       if(ext==='zip'||ext==='kml')return ext;
+      if(ext==='dwg'||ext==='dxf')return 'dwg';
       if(ext==='pdf'||file.type==='application/pdf')return 'pdf';
       if(/^(shp|shx|dbf|prj|cpg|sbn|sbx|qmd|xml)$/.test(ext))return 'shp-part';
       return '';
@@ -493,13 +496,13 @@
       var files=Array.prototype.slice.call((event.dataTransfer&&event.dataTransfer.files)||[]);
       if(!files.length)return;
       var main=null,kind='';
-      ['zip','kml','pdf'].some(function(wanted){
+      ['zip','kml','dwg','pdf'].some(function(wanted){
         return files.some(function(file){if(kindOf(file)===wanted){main=file;kind=wanted;return true;}return false;});
       });
       if(!main){
         if(files.some(function(file){return kindOf(file)==='shp-part';}))
           showToast('Kemas berkas .shp, .shx, .dbf dan .prj ke dalam satu ZIP, lalu seret ZIP tersebut.',4200);
-        else showToast('Format belum didukung. Gunakan ZIP Shapefile, KML, atau PDF KKPR.',3600);
+        else showToast('Format belum didukung. Gunakan ZIP Shapefile, KML, DWG/DXF, atau PDF KKPR.',3600);
         return;
       }
       if(files.length>1)showToast('Hanya satu berkas yang diproses: '+main.name,3000);

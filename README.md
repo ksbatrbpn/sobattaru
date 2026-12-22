@@ -170,6 +170,11 @@ terpilih, serta **Buat Peta Telaah Spasial** dan **Telaah dari Excel Koordinat**
      (`.xlsx`, `.xls`, atau `.csv`, maks 5 MB dan 2.000 titik). Sistem koordinat dideteksi
      otomatis (UTM 50S, TM-3 50.1/50.2, geografis desimal, atau derajat-menit-detik) dan bisa
      dipilih manual. Titik di luar Sumbawa Barat ditolak; poligon yang memotong dirinya diberi peringatan.
+   - **Gambar DWG**: untuk bidang baru yang baru berupa gambar ukur CAD (belum ada di KKP,
+     belum ber-NIB). Lihat bagian *Gambar Ukur DWG/DXF* di bawah. SHP tidak wajib.
+   - **Bidang sekitar (sandingan)**: SHP sedesa, bidang lain di gambar DWG, keduanya, atau tidak
+     ditampilkan. Pada pilihan SHP + DWG, bidang DWG yang sama dengan bidang SHP tidak digambar dua kali.
+     Bidang sandingan DWG dicetak biru putus-putus; label teksnya tersembunyi kecuali dicentang.
 3. Isi jenis permohonan, nama pemohon, luas tekstual, penelaah, dan pejabat yang mengetahui.
 4. Butir **Hasil Analisis** disusun otomatis dari kawasan hutan (SIGAP), PIPPIB, pola ruang
    (RDTR/RTRW), LSD, LP2B, sempadan, selisih luas, dan tumpang tindih dengan bidang lain di SHP.
@@ -184,6 +189,25 @@ terpilih, serta **Buat Peta Telaah Spasial** dan **Telaah dari Excel Koordinat**
 
 Bidang lain di SHP tampil sebagai Bidang Sandingan berlabel NIB (5 digit terakhir atau lengkap).
 Nama penelaah, pejabat, kantor, tema, dan kertas diingat di perangkat untuk cetakan berikutnya.
+
+## Gambar Ukur DWG/DXF
+
+Untuk telaah bidang yang belum ada di SHP KKP karena baru berupa gambar ukur CAD.
+
+1. Unggah berkas `.dwg` atau `.dxf` lewat **Unggah SHP/KML** (atau seret ke layar, menu
+   **Alat → Gambar Ukur DWG/DXF**, atau tombol **Gambar DWG** di dialog Peta Telaah).
+   Berkas dibaca di perangkat dengan LibreDWG WebAssembly (`js/vendor/libredwg`, ±8 MB, dimuat
+   hanya saat dipakai); tidak dikirim ke server.
+2. Bidang dibentuk otomatis dari garis batas: LINE dan polyline yang saling bersambung,
+   polyline tertutup, dan HATCH. Layer batas dipilih otomatis (layer `020100`/bernama bidang,
+   lalu layer garis lain yang menambah bidang berlabel) dan bisa diubah di **Pengaturan gambar**.
+3. Koordinat gambar dideteksi otomatis (TM-3 50.1/50.2, UTM 50S, geografis) dan bisa dipilih
+   manual. Gambar dengan koordinat lokal (bukan TM-3/UTM) tidak bisa ditumpangkan ke peta.
+4. Teks di dalam bidang (nomor, NIB, nama pemilik) menjadi label dan bahan pencarian. Label DWG
+   di peta **tersembunyi secara bawaan**; pilih *Label bidang* atau *Semua teks* untuk memunculkannya.
+5. Panel **Gambar Ukur DWG** berisi pencarian bidang, daftar bidang, dan tombol **Analisis** serta
+   **Peta Telaah Spasial** untuk bidang terpilih. Klik bidang biru di peta juga memilihnya.
+   Bidang DWG tampil di atas SHP sedesa sehingga keduanya bisa ditumpangkan.
 
 ## Peta Analisis (Penatagunaan Tanah)
 
