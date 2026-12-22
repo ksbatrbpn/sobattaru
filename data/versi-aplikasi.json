@@ -1,9 +1,15 @@
 {
-  "versi": "7.8",
-  "pembaruan": 63,
-  "tanggal": "2026-12-21T16:50:26+08:00",
-  "commit": "f8364eb",
+  "versi": "7.9",
+  "pembaruan": 64,
+  "tanggal": "2026-12-22T10:22:30+08:00",
+  "commit": "085470e",
   "riwayat": [
+    {
+      "versi": "7.9",
+      "pembaruan": 64,
+      "tanggal": "2026-12-22T10:22:30+08:00",
+      "judul": "Tanda bidang bermasalah untuk semua akun yang login"
+    },
     {
       "versi": "7.8",
       "pembaruan": 63,
@@ -117,12 +123,6 @@
       "pembaruan": 45,
       "tanggal": "2026-12-20T11:03:01+08:00",
       "judul": "Ringkas disclaimer dan sembunyikan tombol Tentang"
-    },
-    {
-      "versi": "5.9",
-      "pembaruan": 44,
-      "tanggal": "2026-12-20T10:40:44+08:00",
-      "judul": "Drive: cache ZIP di peramban dan pilih banyak ZIP kecamatan"
     }
   ]
 }
