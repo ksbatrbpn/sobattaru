@@ -97,7 +97,7 @@ akun dibaca dari Google Sheet lewat Apps Script (`apps-script/akses-cetak.gs`):
 
 | Profil | Cetak Ringkas | Cetak hasil analisis lengkap & Cetak 1 Halaman | Peta Analisis | Peta Telaah Spasial | Tanda bidang bermasalah |
 |---|---|---|---|---|---|
-| Umum (otomatis, tidak terdaftar) | ✓ | | | | |
+| Umum (otomatis, tidak terdaftar) | ✓ | | | | ✓ (status saja) |
 | Pegawai Kantah | ✓ | ✓ | | | ✓ |
 | Peta Analisis | ✓ | ✓ | ✓ | | ✓ |
 | Telaah Spasial | ✓ | ✓ | | ✓ | ✓ |
@@ -139,9 +139,13 @@ jadi file Akses tidak perlu dibagikan kepada mereka.
 - Peta Telaah Spasial: bidang sandingan bermasalah bergaris merah (pratinjau dan cetakan, dengan
   legenda), dan butir Hasil Analisis ditambah otomatis (bisa disunting/dihapus).
 - Peta Analisis: kotak peringatan di dialog dan butir pertimbangan otomatis (bisa disunting/dihapus).
-- Hanya untuk akun yang sudah masuk dengan profil **Pegawai Kantah, Peta Analisis, Telaah Spasial,
-  atau Semua** (izin `bermasalah`), termasuk Pegawai Kantah yang tidak dapat mencetak peta. Akun Umum
-  dan pengguna yang belum masuk tidak menerima data ini; tanda dihapus saat keluar atau sesi berakhir.
+- Untuk semua akun yang sudah masuk dengan Google (izin `bermasalah`, kecuali akun yang diblokir di
+  Buku Tamu). Profil Umum hanya menerima status (mis. "Sengketa"); kolom Keterangan hanya dikirim ke
+  profil pegawai. Pengguna yang belum masuk tidak menerima data ini; tanda dihapus saat keluar atau sesi berakhir.
+- Pengaman: satu pemeriksaan paling banyak 30.000 bidang (± satu kecamatan) dan tiap akun paling banyak
+  30 pemeriksaan per jam serta 100.000 bidang per 6 jam, agar register tidak mudah disedot lewat API.
+- Pemeriksaan berjalan setiap kali SHP berisi lebih dari satu poligon dibuka di Eksplorasi Bidang
+  (tidak harus sedesa); SHP satu bidang tidak diperiksa.
 - Pencocokan memakai kunci **5 digit terakhir NIB + Desa/Kelurahan + Kecamatan**, sehingga di sheet cukup
   ditulis 5 digit terakhir NIB (NIB lengkap juga boleh). Nama wilayah tidak peka huruf besar/kecil, spasi,
   tanda baca, dan awalan "Desa"/"Kel."/"Kec.". Bila sheet berisi NIB lengkap, NIB yang sama persis juga
