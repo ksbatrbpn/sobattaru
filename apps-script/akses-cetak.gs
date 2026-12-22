@@ -67,14 +67,16 @@ var BM_BATAS_6JAM = 100000;
 // Izin tiap profil. "Umum" berlaku untuk semua akun yang tidak terdaftar di sheet Akses.
 var PROFIL = {
 // 'bermasalah' = melihat tanda bidang bermasalah (sheet "Bidang Bermasalah") di peta; bukan izin cetak.
+// 'bm_edit' = membuka dashboard dan mengubah sheet Bidang Bermasalah. 'admin' = dashboard admin penuh.
   'Umum':           ['ringkas', 'bermasalah'],
-  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah'],
-  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah'],
-  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah'],
-  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah'],
+  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah', 'bm_edit'],
+  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah', 'bm_edit'],
+  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah', 'bm_edit'],
+  'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit'],
+  'Admin':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit', 'admin'],
   'Diblokir':       []
 };
-var PROFIL_PILIHAN = ['Pegawai Kantah', 'Peta Analisis', 'Telaah Spasial', 'Semua'];
+var PROFIL_PILIHAN = ['Pegawai Kantah', 'Peta Analisis', 'Telaah Spasial', 'Semua', 'Admin'];
 
 // Jenis cetak → izin yang dibutuhkan.
 var JENIS = {
@@ -251,6 +253,8 @@ function doPost(e) {
     if (body.aksi === 'profil') return json(aksiProfil(body));
     if (body.aksi === 'catat') return json(aksiCatat(body));
     if (body.aksi === 'bermasalah') return json(aksiBermasalah(body));
+    if (body.aksi === 'kunjungan') return json(aksiKunjungan(body));
+    if (DASHBOARD_AKSI[body.aksi]) return json(DASHBOARD_AKSI[body.aksi](body));
     return json({ok: false, pesan: 'Aksi tidak dikenal.'});
   } catch (err) {
     return json({ok: false, pesan: String(err && err.message || err)});
@@ -293,6 +297,8 @@ function akun(token) {
 
 function profilDari(email, namaGoogle) {
   if (daftarBlokir().indexOf(email) >= 0) return {email: email, nama: namaGoogle || email, profil: 'Diblokir', izin: []};
+  // Pemilik skrip (akun yang men-deploy) selalu Admin, agar dashboard tidak pernah terkunci.
+  if (email === emailPemilik()) return {email: email, nama: namaGoogle || email, profil: 'Admin', izin: PROFIL['Admin']};
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES);
   var rows = sh ? sh.getDataRange().getValues() : [];
   for (var i = 1; i < rows.length; i++) {
@@ -303,14 +309,16 @@ function profilDari(email, namaGoogle) {
     if (!aktif || !PROFIL[profil]) break;
     return {email: email, nama: String(r[1]).trim() || namaGoogle || email, profil: profil, izin: PROFIL[profil]};
   }
+  // Admin dapat menutup sementara akses akun Umum (yang tidak terdaftar di sheet Akses) dari dashboard.
+  if (pengaturan().umumDitutup) return {email: email, nama: namaGoogle || email, profil: 'Diblokir', izin: [], alasan: 'umum-ditutup'};
   return {email: email, nama: namaGoogle || email, profil: 'Umum', izin: PROFIL['Umum']};
 }
 
 function aksiProfil(b) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
-  if (b.masuk) { try { catatTamu(p); } catch (err) {} }
-  return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin, drive: p.profil === 'Diblokir' ? false : aksesDrive(p.email)};
+  if (b.masuk) { try { catatTamu(p); } catch (err) {} try { catatMasuk(p); } catch (err) {} }
+  return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin, alasan: p.alasan || '', drive: p.profil === 'Diblokir' ? false : aksesDrive(p.email)};
 }
 
 /* ---------------- Akses SHP di Google Drive kantor ---------------- */
@@ -470,4 +478,421 @@ function samarkan(email) {
 
 function teks(v, max) {
   return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 100);
+}
+
+/* ================================================================
+ * Dashboard SOBAT TARU (dashboard.html)
+ *
+ *  - Semua profil pegawai (izin 'bm_edit'): melihat & mengubah sheet Bidang Bermasalah.
+ *  - Profil Admin (izin 'admin', serta pemilik skrip): mengelola sheet Akses dan status Buku Tamu,
+ *    menutup sementara akses Umum, dan melihat infografis kunjungan, Telaah Spasial, Peta Analisis.
+ * Setiap perubahan dari dashboard dicatat di sheet "Log Admin".
+ * Setelah memperbarui skrip, jalankan `siapkanDashboard` sekali dari editor, lalu perbarui deployment.
+ * ================================================================ */
+var SHEET_MASUK = 'Log Masuk';
+var MASUK_KOLOM = ['Waktu', 'Email', 'Profil'];
+var SHEET_KUNJUNGAN = 'Kunjungan Harian';
+var KUNJUNGAN_KOLOM = ['Tanggal', 'Kunjungan', 'HP', 'Desktop'];
+var SHEET_LOG_ADMIN = 'Log Admin';
+var LOG_ADMIN_KOLOM = ['Waktu', 'Email', 'Aksi', 'Rincian'];
+var TZ = 'Asia/Makassar';
+var DASH_VERSI = '1';
+
+function emailPemilik() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('pemilik');
+  if (hit !== null) return hit;
+  var e = '';
+  try { e = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); } catch (err) {}
+  cache.put('pemilik', e, 21600);
+  return e;
+}
+
+var _pengaturan = null;
+function pengaturan() {
+  if (_pengaturan) return _pengaturan;
+  try { _pengaturan = JSON.parse(PropertiesService.getScriptProperties().getProperty('PENGATURAN') || '{}'); } catch (err) { _pengaturan = {}; }
+  return _pengaturan;
+}
+
+function sheetDenganKolom(nama, kolom, warna) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(nama);
+  if (sh) return sh;
+  sh = ss.insertSheet(nama);
+  sh.appendRow(kolom);
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, kolom.length).setFontWeight('bold').setBackground(warna || '#0b4f44').setFontColor('#ffffff');
+  return sh;
+}
+
+// Sheet tambahan dan dropdown profil "Admin". Dipanggil otomatis sekali; boleh juga dijalankan manual dari editor.
+function siapkanDashboard() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var akses = ss.getSheetByName(SHEET_AKSES);
+  if (akses) {
+    akses.getRange('C2:C1000').setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(PROFIL_PILIHAN, true).setAllowInvalid(false)
+        .setHelpText('Pilih profil akses. Akun yang tidak terdaftar otomatis berprofil Umum. Admin = dashboard admin.').build());
+  }
+  sheetDenganKolom(SHEET_MASUK, MASUK_KOLOM);
+  sheetDenganKolom(SHEET_KUNJUNGAN, KUNJUNGAN_KOLOM).getRange('A:A').setNumberFormat('@');
+  sheetDenganKolom(SHEET_LOG_ADMIN, LOG_ADMIN_KOLOM, '#5b3a00');
+  sheetTamu();
+  PropertiesService.getScriptProperties().setProperty('DASH_VERSI', DASH_VERSI);
+  Logger.log('Dashboard siap. Pemilik skrip (selalu Admin): ' + emailPemilik());
+}
+function pastikanDashboard() {
+  if (PropertiesService.getScriptProperties().getProperty('DASH_VERSI') === DASH_VERSI) return;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('DASH_VERSI') !== DASH_VERSI) siapkanDashboard();
+  } finally { lock.releaseLock(); }
+}
+
+// Nilai dari dashboard ditulis sebagai teks; awalan = + - @ diberi tanda kutip agar tidak dibaca sebagai rumus.
+function sel(v, max) {
+  var t = teks(v, max);
+  return /^[=+\-@]/.test(t) ? "'" + t : t;
+}
+function tgl(v) {
+  if (v instanceof Date) return v.toISOString();
+  return v === '' || v == null ? '' : String(v);
+}
+function emailSah(v) {
+  var e = String(v || '').trim().toLowerCase();
+  if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(e) || e.length > 120) throw new Error('Alamat email tidak valid.');
+  return e;
+}
+function catatAdmin(email, aksi, rincian) {
+  try { CacheService.getScriptCache().remove('dash_stat'); } catch (err) {}
+  try {
+    var sh = sheetDenganKolom(SHEET_LOG_ADMIN, LOG_ADMIN_KOLOM, '#5b3a00'), at = sh.getLastRow() + 1;
+    sh.getRange(at, 2, 1, 3).setNumberFormat('@');
+    sh.getRange(at, 1, 1, 4).setValues([[new Date(), email, aksi, sel(rincian, 400)]]);
+    sh.getRange(at, 1).setNumberFormat('dd/MM/yyyy HH:mm:ss');
+  } catch (err) { console.warn('Log Admin gagal: ' + err); }
+}
+
+// Setiap kali akun benar-benar masuk (untuk grafik login harian).
+function catatMasuk(p) {
+  var sh = sheetDenganKolom(SHEET_MASUK, MASUK_KOLOM), at = sh.getLastRow() + 1;
+  sh.getRange(at, 2, 1, 2).setNumberFormat('@');
+  sh.getRange(at, 1, 1, 3).setValues([[new Date(), p.email, p.profil]]);
+  sh.getRange(at, 1).setNumberFormat('dd/MM/yyyy HH:mm');
+}
+
+// Penghitung kunjungan anonim: satu kali per sesi peramban, tanpa email/nama/IP.
+function aksiKunjungan(b) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return {ok: false};
+  try {
+    var sh = sheetDenganKolom(SHEET_KUNJUNGAN, KUNJUNGAN_KOLOM), hari = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+    var hp = b && b.perangkat === 'hp' ? 1 : 0, last = sh.getLastRow();
+    if (last > 1 && String(sh.getRange(last, 1).getDisplayValue()) === hari) {
+      var r = sh.getRange(last, 2, 1, 3).getValues()[0];
+      sh.getRange(last, 2, 1, 3).setValues([[(Number(r[0]) || 0) + 1, (Number(r[1]) || 0) + hp, (Number(r[2]) || 0) + (1 - hp)]]);
+    } else {
+      sh.getRange(last + 1, 1).setNumberFormat('@');
+      sh.getRange(last + 1, 1, 1, 4).setValues([[hari, 1, hp, 1 - hp]]);
+    }
+    return {ok: true};
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------- Pintu masuk dashboard ---------- */
+function penggunaDashboard(b, perlu) {
+  var a = akun(b.token);
+  var p = profilDari(a.email, teks(b.nama, 80));
+  if (p.izin.indexOf(perlu) < 0) {
+    var e = new Error(perlu === 'admin' ? 'Fitur ini khusus admin SOBAT TARU.' : 'Dashboard hanya untuk akun pegawai yang terdaftar di sheet Akses.');
+    throw e;
+  }
+  pastikanDashboard();
+  return p;
+}
+
+var DASHBOARD_AKSI = {
+  dash_muat: function (b) {
+    var p = penggunaDashboard(b, 'bm_edit'), admin = p.izin.indexOf('admin') >= 0;
+    var out = {ok: true, saya: {email: p.email, nama: p.nama, profil: p.profil, admin: admin, pemilik: p.email === emailPemilik()}, bm: daftarBm()};
+    if (admin) {
+      out.profilPilihan = PROFIL_PILIHAN;
+      out.izinProfil = PROFIL;
+      out.akses = daftarAkses();
+      out.tamu = daftarTamu();
+      out.pengaturan = {umumDitutup: !!pengaturan().umumDitutup};
+      out.statistik = statistik();
+    }
+    out.waktu = new Date().toISOString();
+    return out;
+  },
+
+  dash_akses_simpan: function (b) {
+    var p = penggunaDashboard(b, 'admin');
+    var email = emailSah(b.email), profil = String(b.profil || '').trim();
+    if (PROFIL_PILIHAN.indexOf(profil) < 0) throw new Error('Profil tidak dikenal.');
+    var aktif = b.aktif !== false;
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try {
+      var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES);
+      var rows = sh.getDataRange().getValues(), at = 0;
+      for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim().toLowerCase() === email) { at = i + 1; break; }
+      var baru = !at;
+      if (baru) at = sh.getLastRow() + 1;
+      sh.getRange(at, 1, 1, 3).setNumberFormat('@');
+      sh.getRange(at, 5).setNumberFormat('@');
+      sh.getRange(at, 1, 1, 3).setValues([[email, sel(b.nama, 80), profil]]);
+      sh.getRange(at, 4).insertCheckboxes().setValue(aktif);
+      sh.getRange(at, 5).setValue(sel(b.catatan, 200));
+      catatAdmin(p.email, baru ? 'Tambah akses' : 'Ubah akses', email + ' → ' + profil + (aktif ? '' : ' (nonaktif)'));
+    } finally { lock.releaseLock(); }
+    return {ok: true, akses: daftarAkses()};
+  },
+
+  dash_akses_hapus: function (b) {
+    var p = penggunaDashboard(b, 'admin'), email = emailSah(b.email);
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try {
+      var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES), rows = sh.getDataRange().getValues(), n = 0;
+      for (var i = rows.length - 1; i >= 1; i--) if (String(rows[i][0]).trim().toLowerCase() === email) { sh.deleteRow(i + 1); n++; }
+      if (!n) throw new Error('Email tidak ada di sheet Akses.');
+      catatAdmin(p.email, 'Hapus akses', email + ' → kembali Umum');
+    } finally { lock.releaseLock(); }
+    return {ok: true, akses: daftarAkses()};
+  },
+
+  dash_tamu_status: function (b) {
+    var p = penggunaDashboard(b, 'admin'), email = emailSah(b.email), status = String(b.status || '');
+    if (STATUS_PILIHAN.indexOf(status) < 0) throw new Error('Status harus Izinkan atau Blokir.');
+    if (status === 'Blokir' && (email === p.email || email === emailPemilik())) throw new Error('Akun admin ini tidak dapat diblokir dari dashboard.');
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try {
+      var sh = sheetTamu();
+      var cell = sh.getRange('A:A').createTextFinder(email).matchEntireCell(true).matchCase(false).findNext();
+      if (cell && cell.getRow() > 1) {
+        sh.getRange(cell.getRow(), 7).setValue(status);
+        if (b.catatan != null) sh.getRange(cell.getRow(), 8).setValue(sel(b.catatan, 200));
+      } else {
+        var at = sh.getLastRow() + 1;
+        sh.getRange(at, 1, 1, 3).setNumberFormat('@');
+        sh.getRange(at, 1, 1, 8).setValues([[email, '', '', '', '', 0, status, sel(b.catatan, 200)]]);
+      }
+      CacheService.getScriptCache().remove('blokir');
+      catatAdmin(p.email, status === 'Blokir' ? 'Blokir akun' : 'Buka blokir', email);
+    } finally { lock.releaseLock(); }
+    return {ok: true, tamu: daftarTamu()};
+  },
+
+  dash_pengaturan: function (b) {
+    var p = penggunaDashboard(b, 'admin');
+    var cfg = pengaturan();
+    cfg.umumDitutup = !!b.umumDitutup;
+    PropertiesService.getScriptProperties().setProperty('PENGATURAN', JSON.stringify(cfg));
+    catatAdmin(p.email, cfg.umumDitutup ? 'Tutup akses Umum' : 'Buka akses Umum', '');
+    return {ok: true, pengaturan: {umumDitutup: cfg.umumDitutup}};
+  },
+
+  dash_bm_simpan: function (b) {
+    var p = penggunaDashboard(b, 'bm_edit');
+    var nib = nibAngka(b.nib);
+    if (nib.length < 5 || nib.length > 20) throw new Error('NIB minimal 5 digit (angka).');
+    var kec = sel(b.kecamatan, 80), desa = sel(b.desa, 80);
+    if (!kec || !desa) throw new Error('Kecamatan dan Desa/Kelurahan wajib diisi.');
+    var row = [nib, kec, desa, sel(b.status, 40) || 'Lainnya', sel(b.ket, 500), !!b.selesai, p.email, new Date()];
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try {
+      var sh = sheetBermasalah(), at = Number(b.baris) || 0;
+      if (at) {
+        if (at < 2 || at > sh.getLastRow()) throw new Error('Baris tidak ditemukan. Muat ulang data.');
+        if (nibAngka(sh.getRange(at, 1).getValue()) !== nibAngka(b.nibLama)) throw new Error('Data di sheet sudah berubah. Muat ulang lalu coba lagi.');
+      } else {
+        at = sh.getLastRow() + 1;
+      }
+      sh.getRange(at, 1).setNumberFormat('@');
+      sh.getRange(at, 1, 1, 5).setValues([row.slice(0, 5)]);
+      sh.getRange(at, 6).insertCheckboxes().setValue(row[5]);
+      sh.getRange(at, 7, 1, 2).setValues([row.slice(6)]);
+      sh.getRange(at, 8).setNumberFormat('dd/MM/yyyy');
+      catatAdmin(p.email, b.baris ? 'Ubah bidang bermasalah' : 'Tambah bidang bermasalah', nib + ' ' + desa + ', ' + kec + ' — ' + row[3] + (row[5] ? ' (selesai)' : ''));
+    } finally { lock.releaseLock(); }
+    return {ok: true, bm: daftarBm()};
+  },
+
+  dash_bm_hapus: function (b) {
+    var p = penggunaDashboard(b, 'admin');
+    var lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try {
+      var sh = sheetBermasalah(), at = Number(b.baris) || 0;
+      if (at < 2 || at > sh.getLastRow()) throw new Error('Baris tidak ditemukan. Muat ulang data.');
+      var r = sh.getRange(at, 1, 1, 4).getValues()[0];
+      if (nibAngka(r[0]) !== nibAngka(b.nib)) throw new Error('Data di sheet sudah berubah. Muat ulang lalu coba lagi.');
+      sh.deleteRow(at);
+      catatAdmin(p.email, 'Hapus bidang bermasalah', nibAngka(r[0]) + ' ' + r[2] + ', ' + r[1] + ' — ' + r[3]);
+    } finally { lock.releaseLock(); }
+    return {ok: true, bm: daftarBm()};
+  }
+};
+
+/* ---------- Data untuk dashboard ---------- */
+function daftarAkses() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_AKSES), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues().forEach(function (r) {
+    var email = String(r[0]).trim().toLowerCase();
+    if (!email) return;
+    out.push({email: email, nama: teks(r[1], 80), profil: teks(r[2], 40), aktif: r[3] === '' || r[3] === true || String(r[3]).toUpperCase() === 'TRUE', catatan: teks(r[4], 200)});
+  });
+  return out;
+}
+
+function daftarTamu() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_TAMU), out = [];
+  if (!sh || sh.getLastRow() < 2) return out;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(function (r) {
+    var email = String(r[0]).trim().toLowerCase();
+    if (!email) return;
+    out.push({email: email, nama: teks(r[1], 80), profil: teks(r[2], 40), pertama: tgl(r[3]), terakhir: tgl(r[4]), jumlah: Number(r[5]) || 0, status: teks(r[6], 20) || 'Izinkan', catatan: teks(r[7], 200)});
+  });
+  out.sort(function (a, b) { return String(b.terakhir).localeCompare(String(a.terakhir)); });
+  return out.slice(0, 3000);
+}
+
+function daftarBm() {
+  var out = [];
+  var sh;
+  try { sh = sheetBermasalah(); } catch (err) { return {siap: false, pesan: String(err.message || err), daftar: []}; }
+  if (sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(function (r, i) {
+      var nib = nibAngka(r[0]);
+      if (!nib && !String(r[1]).trim() && !String(r[2]).trim()) return;
+      out.push({baris: i + 2, nib: nib, kecamatan: teks(r[1], 80), desa: teks(r[2], 80), status: teks(r[3], 40), ket: teks(r[4], 500),
+        selesai: r[5] === true || /^(true|ya|selesai)$/i.test(String(r[5]).trim()), oleh: teks(r[6], 120), tanggal: tgl(r[7])});
+    });
+  }
+  return {siap: true, daftar: out};
+}
+
+/* ---------- Infografis ---------- */
+function kunciBulan(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM'); }
+function kunciHari(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function sebagaiTanggal(v) {
+  if (v instanceof Date) return v;
+  var m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0));
+  var d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+function deretBulan(n) {
+  var out = [], d = new Date();
+  d.setDate(1);
+  for (var i = n - 1; i >= 0; i--) { var x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push(kunciBulan(x)); }
+  return out;
+}
+function deretHari(n) {
+  var out = [], now = new Date();
+  for (var i = n - 1; i >= 0; i--) out.push(kunciHari(new Date(now.getTime() - i * 86400000)));
+  return out;
+}
+function teratas(obj, n) {
+  return Object.keys(obj).map(function (k) { return [k, obj[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, n || 10);
+}
+function tambah(obj, k, n) { if (!k) return; obj[k] = (obj[k] || 0) + (n == null ? 1 : n); }
+
+function ringkasRekap(nama) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nama);
+  var bulan = deretBulan(12), perBulan = {}, kec = {}, desa = {}, petugas = {}, jenis = {};
+  bulan.forEach(function (k) { perBulan[k] = 0; });
+  var total = 0, bulanIni = 0, hari30 = 0, luas = 0, batas30 = Date.now() - 30 * 86400000, kBulanIni = kunciBulan(new Date());
+  if (sh && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues().forEach(function (r) {
+      if (!String(r[0]).trim()) return;
+      total++;
+      var d = sebagaiTanggal(r[1]);
+      if (d) {
+        var kb = kunciBulan(d);
+        if (kb in perBulan) perBulan[kb]++;
+        if (kb === kBulanIni) bulanIni++;
+        if (d.getTime() >= batas30) hari30++;
+      }
+      tambah(kec, String(r[7]).trim() || '(tanpa kecamatan)');
+      if (String(r[6]).trim()) tambah(desa, String(r[6]).trim() + (String(r[7]).trim() ? ', ' + String(r[7]).trim() : ''));
+      tambah(petugas, String(r[3]).trim() || String(r[2]).trim());
+      tambah(jenis, String(r[5]).trim());
+      luas += Number(r[9]) || 0;
+    });
+  }
+  return {total: total, bulanIni: bulanIni, hari30: hari30, luas: Math.round(luas),
+    perBulan: bulan.map(function (k) { return [k, perBulan[k]]; }),
+    perKecamatan: teratas(kec, 12), perDesa: teratas(desa, 10), perPetugas: teratas(petugas, 10), perJenis: teratas(jenis, 8)};
+}
+
+function ringkasKunjungan() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), hari = deretHari(60), idx = {};
+  var harian = hari.map(function (k, i) { idx[k] = i; return {tgl: k, kunjungan: 0, hp: 0, desktop: 0, masuk: 0}; });
+  var total = 0, totalHp = 0, sejak = '';
+  var kj = ss.getSheetByName(SHEET_KUNJUNGAN);
+  if (kj && kj.getLastRow() > 1) {
+    kj.getRange(2, 1, kj.getLastRow() - 1, 4).getDisplayValues().forEach(function (r) {
+      var k = String(r[0]).trim(), n = Number(r[1]) || 0;
+      if (!k) return;
+      if (!sejak) sejak = k;
+      total += n; totalHp += Number(r[2]) || 0;
+      if (k in idx) { var h = harian[idx[k]]; h.kunjungan += n; h.hp += Number(r[2]) || 0; h.desktop += Number(r[3]) || 0; }
+    });
+  }
+  var lm = ss.getSheetByName(SHEET_MASUK), masukSejak = '';
+  if (lm && lm.getLastRow() > 1) {
+    var mulai = Math.max(2, lm.getLastRow() - 20000);
+    lm.getRange(mulai, 1, lm.getLastRow() - mulai + 1, 1).getValues().forEach(function (r) {
+      var d = sebagaiTanggal(r[0]); if (!d) return;
+      var k = kunciHari(d);
+      if (!masukSejak) masukSejak = k;
+      if (k in idx) harian[idx[k]].masuk++;
+    });
+  }
+  // Buku Tamu: seluruh akun yang pernah masuk.
+  var tamu = ss.getSheetByName(SHEET_TAMU), akunTotal = 0, aktif7 = 0, aktif30 = 0, masukTotal = 0, diblokir = 0, profil = {}, baru = {};
+  var bulan = deretBulan(12); bulan.forEach(function (k) { baru[k] = 0; });
+  var now = Date.now();
+  if (tamu && tamu.getLastRow() > 1) {
+    tamu.getRange(2, 1, tamu.getLastRow() - 1, 7).getValues().forEach(function (r) {
+      if (!String(r[0]).trim()) return;
+      akunTotal++;
+      masukTotal += Number(r[5]) || 0;
+      if (String(r[6]).trim().toLowerCase() === 'blokir') diblokir++;
+      tambah(profil, String(r[2]).trim() || 'Umum');
+      var t = sebagaiTanggal(r[4]);
+      if (t) { if (now - t.getTime() <= 7 * 86400000) aktif7++; if (now - t.getTime() <= 30 * 86400000) aktif30++; }
+      var p = sebagaiTanggal(r[3]);
+      if (p) { var kb = kunciBulan(p); if (kb in baru) baru[kb]++; }
+    });
+  }
+  return {total: total, totalHp: totalHp, sejak: sejak, masukSejak: masukSejak, harian: harian,
+    akun: {total: akunTotal, aktif7: aktif7, aktif30: aktif30, masukTotal: masukTotal, diblokir: diblokir,
+      perProfil: teratas(profil, 10), baruPerBulan: bulan.map(function (k) { return [k, baru[k]]; })}};
+}
+
+function ringkasBm() {
+  var d = daftarBm().daftar, status = {}, kec = {}, aktif = 0;
+  d.forEach(function (r) { if (r.selesai) return; aktif++; tambah(status, r.status || 'Lainnya'); tambah(kec, r.kecamatan || '(tanpa kecamatan)'); });
+  return {total: d.length, aktif: aktif, selesai: d.length - aktif, perStatus: teratas(status, 8), perKecamatan: teratas(kec, 10)};
+}
+
+function statistik() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('dash_stat');
+  if (hit) return JSON.parse(hit);
+  var out = {kunjungan: ringkasKunjungan(), telaah: ringkasRekap('Rekap Telaah Spasial'), analisis: ringkasRekap('Rekap Peta Analisis'),
+    umum: ringkasRekap(REKAP_UMUM), bm: ringkasBm(), dibuat: new Date().toISOString()};
+  try { cache.put('dash_stat', JSON.stringify(out), 120); } catch (err) {}
+  return out;
+}
+
+// Jalankan dari editor untuk memeriksa dashboard tanpa membuka web.
+function ujiDashboard() {
+  pastikanDashboard();
+  CacheService.getScriptCache().remove('dash_stat');
+  var s = statistik();
+  Logger.log('Pemilik/Admin: ' + emailPemilik());
+  Logger.log('Akses: ' + daftarAkses().length + ' baris, Buku Tamu: ' + daftarTamu().length + ' akun, Bidang bermasalah: ' + daftarBm().daftar.length);
+  Logger.log('Kunjungan tercatat: ' + s.kunjungan.total + ', Telaah: ' + s.telaah.total + ', Peta Analisis: ' + s.analisis.total + ', Cetak umum: ' + s.umum.total);
 }
