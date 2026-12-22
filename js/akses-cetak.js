@@ -99,7 +99,7 @@
     var s=sesi();
     return panggil({aksi:'profil',token:s.token,nama:s.nama||'',masuk:!!masuk}).then(function(j){
       if(!j||!j.ok){var e=new Error('profil');e.pesan=(j&&j.pesan)||'Profil akses tidak dapat dibaca.';throw e;}
-      var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];
+      var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];n.alasan=j.alasan||'';
       // drive: true = email ini dibagikan folder SHP kantor, false = tidak, null = belum diketahui (Apps Script lama).
       n.drive=typeof j.drive==='boolean'?j.drive:null;n.t=Date.now();simpan(n);return n;
     });
@@ -219,6 +219,12 @@
   }
   function layarBlokir(){
     var s=sesi();
+    if(s&&s.alasan==='umum-ditutup'){
+      buka('<div class="sa-ico warn"><i class="fas fa-lock" aria-hidden="true"></i></div><h2 id="saTitle">Akses Umum Sedang Ditutup</h2>'+
+        '<p>Untuk sementara fitur cetak SOBAT TARU hanya dapat dipakai pegawai Kantor Pertanahan Kabupaten Sumbawa Barat yang terdaftar. Anda tetap dapat melihat peta dan hasil analisis di panel.</p>'+akunHtml(s)+
+        '<div class="sa-actions one"><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
+      return;
+    }
     buka('<div class="sa-ico warn"><i class="fas fa-ban" aria-hidden="true"></i></div><h2 id="saTitle">Akses Cetak Diblokir</h2>'+
       '<p>Akun ini tidak dapat mencetak di SOBAT TARU. Anda tetap dapat melihat hasil analisis di panel. Hubungi Kantor Pertanahan Kabupaten Sumbawa Barat bila ini keliru.</p>'+akunHtml(s)+
       '<div class="sa-actions one"><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
@@ -229,15 +235,16 @@
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="lanjut"><i class="fas fa-print" aria-hidden="true"></i>Lanjut cetak</button></div>');
   }
 
-  var HAK=[['ringkas','Cetak Ringkas'],['lengkap','Cetak hasil analisis lengkap & Cetak 1 Halaman'],['analisis','Peta Analisis'],['telaah','Peta Telaah Spasial'],['bermasalah','Tanda bidang bermasalah (sengketa/perkara/blokir)']];
+  var HAK=[['ringkas','Cetak Ringkas'],['lengkap','Cetak hasil analisis lengkap & Cetak 1 Halaman'],['analisis','Peta Analisis'],['telaah','Peta Telaah Spasial'],['bermasalah','Tanda bidang bermasalah (sengketa/perkara/blokir)'],['bm_edit','Dashboard: ubah data bidang bermasalah'],['admin','Dashboard admin: pengguna, akses, infografis']];
   function layarAkun(){
     var s=sesi();
     buka('<div class="sa-ico"><i class="fas fa-user-check" aria-hidden="true"></i></div><h2 id="saTitle">'+esc(s&&(s.nama||s.email)||'Akun cetak')+'</h2>'+
       '<p>'+esc(s&&s.email||'')+' • profil <b>'+esc(s&&s.profil||'Umum')+'</b></p>'+
-      '<ul class="sa-list sa-hak">'+HAK.map(function(h){var ok=punya(s,h[0]);return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+esc(h[1])+'</li>';}).join('')+
+      '<ul class="sa-list sa-hak">'+HAK.filter(function(h){return h[0]!=='admin'||punya(s,'admin');}).map(function(h){var ok=punya(s,h[0]);return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+esc(h[1])+'</li>';}).join('')+
         (s&&typeof s.drive==='boolean'?'<li class="'+(s.drive?'ok':'no')+'">'+(s.drive?'✓ ':'✕ ')+'Ambil SHP dari Google Drive kantor</li>':'')+'</ul>'+
       (punya(s,'lengkap')?'':'<div class="sa-note">Cetak lengkap, Peta Analisis, dan Telaah Spasial diberikan kepada petugas Kantor Pertanahan oleh admin SOBAT TARU.</div>')+
-      '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="keluar">Keluar</button><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
+      (punya(s,'bm_edit')?'<div class="sa-actions one" style="margin-bottom:8px"><a class="sa-btn primary" href="dashboard.html" style="text-decoration:none"><i class="fas fa-tachometer-alt" aria-hidden="true"></i>Buka Dashboard'+(punya(s,'admin')?' Admin':'')+'</a></div>':'')+
+      '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="keluar">Keluar</button><button type="button" class="sa-btn'+(punya(s,'bm_edit')?'':' primary')+'" data-sa="batal">Tutup</button></div>');
   }
   function bukaAkun(){
     if(!aktif())return;
@@ -401,8 +408,18 @@
     }
     if(body){ajak(body);new MutationObserver(function(){ajak(body);}).observe(body,{childList:true,subtree:true});}
     perbaruiUi();segarkanLatar();
+    if(head)catatKunjungan();
     // Token Google berlaku ±1 jam: perbarui tampilan saat berakhir.
     setInterval(perbaruiUi,60000);
+  }
+  // Penghitung kunjungan anonim (sekali per sesi peramban, tanpa data pribadi) untuk infografis dashboard admin.
+  function catatKunjungan(){
+    if(!aktif()||/^(localhost|127\.)/.test(location.hostname))return;
+    try{if(sessionStorage.getItem('sobatKunjungan'))return;sessionStorage.setItem('sobatKunjungan','1');}catch(_e){return;}
+    var hp=window.matchMedia&&matchMedia('(max-width:760px)').matches;
+    setTimeout(function(){
+      try{fetch(CONFIG.SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi:'kunjungan',perangkat:hp?'hp':'desktop'}),keepalive:true}).catch(function(){});}catch(_e){}
+    },4000);
   }
   if(document.body&&!/verifikasi\.html/.test(location.pathname))pasangUi();
   else if(!/verifikasi\.html/.test(location.pathname))document.addEventListener('DOMContentLoaded',pasangUi);
