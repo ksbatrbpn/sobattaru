@@ -15,6 +15,12 @@
  *  5. Setelah skrip diubah, perbarui deployment yang sama (Kelola deployment → Edit → Versi baru)
  *     agar URL tidak berubah.
  *
+ * Akses SHP di Google Drive kantor memakai login yang sama. Saat profil dibaca, skrip memeriksa apakah
+ * email itu termasuk orang yang dibagikan folder SHP (DRIVE_FOLDER_ID) lalu mengirim drive: true/false.
+ * Menambah/mencabut petugas cukup lewat tombol Bagikan di folder itu (terbaca paling lambat 5 menit).
+ * Setelah memperbarui skrip ini, jalankan fungsi `ujiAksesDrive` sekali dari editor dan izinkan akses
+ * Google Drive, lalu perbarui deployment. Akun pemilik skrip harus pemilik/editor folder SHP.
+ *
  * Mengatur akses: isi sheet "Akses" (Email, Nama, Profil, Aktif). Email yang tidak ada di sana
  * otomatis berprofil "Umum" (hanya Cetak Ringkas). Tidak perlu mengubah kode.
  *
@@ -44,6 +50,9 @@ var SHEET_TAMU = 'Buku Tamu';
 var TAMU_KOLOM = ['Email', 'Nama', 'Profil', 'Pertama Masuk', 'Terakhir Masuk', 'Jumlah Masuk', 'Status', 'Catatan'];
 var STATUS_PILIHAN = ['Izinkan', 'Blokir'];
 var PREFIX = 'ST';
+// Folder Google Drive berisi ZIP SHP kantor (sama dengan FOLDER_ID di js/drive-shp.js).
+var DRIVE_FOLDER_ID = '1nVtNV6fEqvFB0taMM7-GJZphP46rFV3u';
+var DRIVE_CACHE_DETIK = 300;
 // Bidang bermasalah (sengketa, konflik, perkara, blokir, sita). Hanya dibaca oleh profil yang punya izin 'bermasalah'.
 var SHEET_BM = 'Bidang Bermasalah';
 var BM_KOLOM = ['NIB', 'Kecamatan', 'Desa/Kelurahan', 'Status', 'Keterangan', 'Selesai', 'Dicatat oleh', 'Tanggal Dicatat'];
@@ -301,7 +310,42 @@ function aksiProfil(b) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
   if (b.masuk) { try { catatTamu(p); } catch (err) {} }
-  return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin};
+  return {ok: true, email: p.email, nama: p.nama, profil: p.profil, izin: p.izin, drive: p.profil === 'Diblokir' ? false : aksesDrive(p.email)};
+}
+
+/* ---------------- Akses SHP di Google Drive kantor ---------------- */
+// Daftar email yang dibagikan folder SHP (pemilik, editor, pelihat/komentator). Disimpan 5 menit.
+// null = folder tidak dapat dibaca skrip (belum diizinkan / bukan pemilik), sehingga aplikasi tidak menebak.
+function anggotaDrive() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('drive_anggota');
+  if (hit) return JSON.parse(hit);
+  var out = null;
+  try {
+    var f = DriveApp.getFolderById(DRIVE_FOLDER_ID), emails = [];
+    var akses = f.getSharingAccess();
+    var publik = akses === DriveApp.Access.ANYONE || akses === DriveApp.Access.ANYONE_WITH_LINK;
+    var pemilik = f.getOwner();
+    if (pemilik) emails.push(pemilik.getEmail());
+    f.getEditors().concat(f.getViewers()).forEach(function (u) { emails.push(u.getEmail()); });
+    out = {publik: publik, email: emails.map(function (e) { return String(e || '').trim().toLowerCase(); }).filter(String)};
+  } catch (err) {
+    console.warn('Folder SHP tidak dapat dibaca: ' + err);
+    return null;
+  }
+  cache.put('drive_anggota', JSON.stringify(out), DRIVE_CACHE_DETIK);
+  return out;
+}
+function aksesDrive(email) {
+  var a = anggotaDrive();
+  if (!a) return null;
+  return a.publik || a.email.indexOf(String(email || '').toLowerCase()) >= 0;
+}
+// Jalankan sekali dari editor setelah memperbarui skrip, untuk memberi izin Drive dan memeriksa folder.
+function ujiAksesDrive() {
+  CacheService.getScriptCache().remove('drive_anggota');
+  var a = anggotaDrive();
+  if (!a) { Logger.log('Folder SHP tidak dapat dibaca. Pastikan akun pemilik skrip adalah pemilik/editor folder ' + DRIVE_FOLDER_ID); return; }
+  Logger.log('Folder SHP terbaca. ' + a.email.length + ' akun punya akses' + (a.publik ? ' (folder masih publik!)' : '') + ':\n' + a.email.join('\n'));
 }
 
 /* ---------------- Catat cetakan ---------------- */

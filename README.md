@@ -221,6 +221,14 @@ tersambung internet.
 ## Ambil SHP dari Google Drive kantor
 
 Di kotak **Unggah SHP/KML** ada tombol **Ambil SHP dari Google Drive kantor** (`js/drive-shp.js`).
+
+**Satu login untuk cetak dan Drive.** Tombol ini memakai login Google yang sama dengan profil akses cetak
+(scope `openid email profile drive.file` diminta sekaligus). Saat profil dibaca, Apps Script memeriksa
+apakah email itu termasuk orang yang dibagikan folder SHP, lalu kotak unggah menampilkan
+"Akun ini punya akses SHP di Google Drive kantor" atau "Akun ini tidak punya akses SHP…" (tombol Drive
+dinonaktifkan; unggah dari perangkat tetap bisa). Tersedia tautan **Ganti akun** dan **Keluar**.
+Setelah memperbarui `apps-script/akses-cetak.gs`, jalankan `ujiAksesDrive` sekali dari editor
+(izinkan Google Drive) lalu perbarui deployment. Perubahan berbagi folder terbaca paling lambat 5 menit.
 Petugas masuk dengan akun Google, memilih ZIP dari folder SOBAT TARU lewat Google Picker, lalu
 ZIP diunduh langsung ke peramban dan diproses seperti unggah biasa. ZIP boleh berisi SHP langsung
 atau berisi ZIP per kecamatan; bila ada lebih dari satu Shapefile, petugas memilih kecamatan yang dimuat.
@@ -233,9 +241,9 @@ mengecek versi berkas di Drive; ZIP diunduh ulang hanya bila berkas di Drive sud
 - Proyek Google Cloud: `sobat-taru`. Nilai `CLIENT_ID`, `API_KEY`, `APP_ID` dan ID folder ada di bagian
   `CONFIG` pada `js/drive-shp.js`. Client secret tidak dipakai dan jangan ditaruh di kode.
 - Scope `drive.file`: aplikasi hanya bisa membuka berkas yang dipilih petugas di Picker.
-- **Tambah petugas**: masukkan Gmail-nya ke *Google Auth Platform › Audience › Test users* **dan**
-  bagikan folder Drive SOBAT TARU ke Gmail tersebut sebagai Pelihat.
-- **Cabut akses**: hapus Gmail dari menu Bagikan folder Drive (dan dari Test users).
+- **Tambah petugas**: bagikan folder Drive SOBAT TARU ke Gmail tersebut sebagai Pelihat (selama status
+  OAuth masih *Testing*, Gmail itu juga harus ada di *Google Auth Platform › Audience › Test users*).
+- **Cabut akses**: hapus Gmail dari menu Bagikan folder Drive.
 - Selama status OAuth masih *Testing*, peringatan "Google belum memverifikasi aplikasi ini" itu normal:
   pilih *Lanjutkan*. Login berlaku sekitar 1 jam per tab; setelah itu tombol akan meminta masuk lagi.
 - API key dibatasi ke `https://ksbatrbpn.github.io/sobattaru/*`, jadi tombol ini hanya berfungsi di situs
