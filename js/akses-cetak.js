@@ -220,7 +220,7 @@
   function layarBlokir(){
     var s=sesi();
     if(s&&s.alasan==='umum-ditutup'){
-      buka('<div class="sa-ico warn"><i class="fas fa-lock" aria-hidden="true"></i></div><h2 id="saTitle">Akses Umum Sedang Ditutup</h2>'+
+      buka('<div class="sa-ico warn"><i class="fas fa-lock" aria-hidden="true"></i></div><h2 id="saTitle">Layanan Cetak untuk Umum Sedang Ditutup</h2>'+
         '<p>Untuk sementara fitur cetak SOBAT TARU hanya dapat dipakai pegawai Kantor Pertanahan Kabupaten Sumbawa Barat yang terdaftar. Anda tetap dapat melihat peta dan hasil analisis di panel.</p>'+akunHtml(s)+
         '<div class="sa-actions one"><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
       return;
