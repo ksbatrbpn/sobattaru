@@ -69,9 +69,9 @@ var PROFIL = {
 // 'bermasalah' = melihat tanda bidang bermasalah (sheet "Bidang Bermasalah") di peta; bukan izin cetak.
 // 'bm_edit' = membuka dashboard dan mengubah sheet Bidang Bermasalah. 'admin' = dashboard admin penuh.
   'Umum':           ['ringkas', 'bermasalah'],
-  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah', 'bm_edit'],
-  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah', 'bm_edit'],
-  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah', 'bm_edit'],
+  'Pegawai Kantah': ['ringkas', 'lengkap', 'bermasalah'],
+  'Peta Analisis':  ['ringkas', 'lengkap', 'analisis', 'bermasalah'],
+  'Telaah Spasial': ['ringkas', 'lengkap', 'telaah', 'bermasalah'],
   'Semua':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit'],
   'Admin':          ['ringkas', 'lengkap', 'analisis', 'telaah', 'bermasalah', 'bm_edit', 'admin'],
   'Diblokir':       []
@@ -483,7 +483,7 @@ function teks(v, max) {
 /* ================================================================
  * Dashboard SOBAT TARU (dashboard.html)
  *
- *  - Semua profil pegawai (izin 'bm_edit'): melihat & mengubah sheet Bidang Bermasalah.
+ *  - Profil Semua dan Admin (izin 'bm_edit'): melihat & mengubah sheet Bidang Bermasalah.
  *  - Profil Admin (izin 'admin', serta pemilik skrip): mengelola sheet Akses dan status Buku Tamu,
  *    menutup sementara akses Umum, dan melihat infografis kunjungan, Telaah Spasial, Peta Analisis.
  * Setiap perubahan dari dashboard dicatat di sheet "Log Admin".
@@ -563,6 +563,18 @@ function emailSah(v) {
   if (!/^[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}$/.test(e) || e.length > 120) throw new Error('Alamat email tidak valid.');
   return e;
 }
+// Baris pertama setelah data terakhir. getLastRow() tidak dipakai karena kotak centang kosong
+// (mis. kolom Aktif/Selesai yang dipasang sampai baris 1000/10000) ikut dihitung sebagai isi.
+function barisSetelahData(sh, kolom) {
+  var last = sh.getLastRow();
+  if (last < 2) return 2;
+  var v = sh.getRange(2, 1, last - 1, kolom).getValues();
+  for (var i = v.length - 1; i >= 0; i--) {
+    for (var j = 0; j < kolom; j++) if (String(v[i][j]).trim() !== '') return i + 3;
+  }
+  return 2;
+}
+
 function catatAdmin(email, aksi, rincian) {
   try { CacheService.getScriptCache().remove('dash_stat'); } catch (err) {}
   try {
@@ -604,7 +616,7 @@ function penggunaDashboard(b, perlu) {
   var a = akun(b.token);
   var p = profilDari(a.email, teks(b.nama, 80));
   if (p.izin.indexOf(perlu) < 0) {
-    var e = new Error(perlu === 'admin' ? 'Fitur ini khusus admin SOBAT TARU.' : 'Dashboard hanya untuk akun pegawai yang terdaftar di sheet Akses.');
+    var e = new Error(perlu === 'admin' ? 'Fitur ini khusus admin SOBAT TARU.' : 'Dashboard hanya untuk akun berprofil Semua atau Admin di sheet Akses.');
     throw e;
   }
   pastikanDashboard();
@@ -638,7 +650,7 @@ var DASHBOARD_AKSI = {
       var rows = sh.getDataRange().getValues(), at = 0;
       for (var i = 1; i < rows.length; i++) if (String(rows[i][0]).trim().toLowerCase() === email) { at = i + 1; break; }
       var baru = !at;
-      if (baru) at = sh.getLastRow() + 1;
+      if (baru) at = barisSetelahData(sh, 3);
       sh.getRange(at, 1, 1, 3).setNumberFormat('@');
       sh.getRange(at, 5).setNumberFormat('@');
       sh.getRange(at, 1, 1, 3).setValues([[email, sel(b.nama, 80), profil]]);
@@ -706,7 +718,7 @@ var DASHBOARD_AKSI = {
         if (at < 2 || at > sh.getLastRow()) throw new Error('Baris tidak ditemukan. Muat ulang data.');
         if (nibAngka(sh.getRange(at, 1).getValue()) !== nibAngka(b.nibLama)) throw new Error('Data di sheet sudah berubah. Muat ulang lalu coba lagi.');
       } else {
-        at = sh.getLastRow() + 1;
+        at = barisSetelahData(sh, 5);
       }
       sh.getRange(at, 1).setNumberFormat('@');
       sh.getRange(at, 1, 1, 5).setValues([row.slice(0, 5)]);

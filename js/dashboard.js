@@ -3,7 +3,7 @@
  *
  * Login memakai akun yang sama dengan fitur cetak (js/akses-cetak.js). Semua data dibaca dan diubah
  * lewat Apps Script (apps-script/akses-cetak.gs, aksi dash_*), yang memeriksa ulang hak akun:
- *   - Profil pegawai (Pegawai Kantah, Peta Analisis, Telaah Spasial, Semua): tab Bidang Bermasalah.
+ *   - Profil Semua: tab Bidang Bermasalah.
  *   - Profil Admin (dan pemilik Apps Script): juga Ringkasan infografis, Pengguna & Akses, Buku Tamu.
  */
 (function(){
@@ -54,7 +54,7 @@
   function layarMasuk(pesan){
     D=null;$('dbTabs').hidden=true;headerAkun();
     setMain('<section class="card center"><div class="ico"><i class="fas fa-user-shield" aria-hidden="true"></i></div><h1>Dashboard SOBAT TARU</h1>'+
-      '<p>Khusus pegawai Kantor Pertanahan yang terdaftar di sheet Akses. Masuk dengan akun Google yang sama dengan akun cetak.</p>'+
+      '<p>Khusus akun berprofil Semua atau Admin di sheet Akses. Masuk dengan akun Google yang sama dengan akun cetak.</p>'+
       '<p class="merr" id="dbMsg">'+esc(pesan||'')+'</p>'+
       '<button type="button" class="btn primary gbtn" id="dbMasuk"><span style="display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff">'+G_SVG+'</span>Masuk dengan Google</button></section>');
     A.muatGis().catch(function(){});
@@ -66,7 +66,7 @@
   function layarTolak(pesan){
     D=null;$('dbTabs').hidden=true;headerAkun();
     setMain('<section class="card center"><div class="ico warn"><i class="fas fa-lock" aria-hidden="true"></i></div><h1>Belum punya akses dashboard</h1>'+
-      '<p>'+esc(pesan)+'</p><p>Minta admin SOBAT TARU menambahkan email Anda dengan profil pegawai.</p>'+
+      '<p>'+esc(pesan)+'</p><p>Dashboard hanya untuk profil Semua dan Admin. Minta admin SOBAT TARU mengubah profil Anda bila perlu.</p>'+
       '<div class="mact" style="justify-content:center"><button type="button" class="btn" id="dbGanti">Ganti akun</button><a class="btn primary" href="./">Kembali ke peta</a></div></section>');
     $('dbGanti').addEventListener('click',function(){A.keluar();A.masukGoogle(true).then(muat).catch(function(e){toast(A.pesanMasuk(e),true);});});
   }
@@ -89,7 +89,7 @@
       headerAkun();render();
     }).catch(function(e){
       sibuk=false;tombol.disabled=false;
-      if(/khusus akun pegawai|khusus admin/i.test(e.message)){layarTolak(e.message);return;}
+      if(/hanya untuk akun berprofil|khusus admin/i.test(e.message)){layarTolak(e.message);return;}
       if(!A.akunDrive())return;
       if(D)toast(e.message,true);else layarGagal(e.message);
     });
@@ -190,10 +190,10 @@
   function renderAkses(){
     var tutup=D.pengaturan.umumDitutup,q=cari.akses.toLowerCase();
     var rows=D.akses.filter(function(r){return !q||(r.email+' '+r.nama+' '+r.profil+' '+r.catatan).toLowerCase().indexOf(q)>=0;});
-    var html='<section class="card'+(tutup?' alert':'')+'"><div class="switch-row"><div class="txt"><h2><i class="fas fa-globe" aria-hidden="true"></i>Akses Umum</h2>'+
-      '<p class="sub" style="margin:0">Akun Google yang <b>tidak terdaftar</b> di daftar di bawah berprofil Umum (Cetak Ringkas dan tanda bidang bermasalah). Saat ditutup, akun Umum tidak dapat mencetak apa pun. Peta tetap dapat dilihat semua orang.</p></div>'+
+    var html='<section class="card'+(tutup?' alert':'')+'"><div class="switch-row"><div class="txt"><h2><i class="fas fa-globe" aria-hidden="true"></i>Layanan cetak untuk Umum</h2>'+
+      '<p class="sub" style="margin:0">Akun Google yang <b>tidak terdaftar</b> di daftar di bawah berprofil Umum (Cetak Ringkas dan tanda bidang bermasalah). Saat ditutup, akun Umum tidak dapat mencetak apa pun, tidak melihat tanda bidang bermasalah, dan tidak dapat mengambil SHP dari Drive. Pegawai terdaftar tidak terpengaruh, dan peta tetap dapat dilihat semua orang.</p></div>'+
       '<span class="state '+(tutup?'closed':'open')+'"><i class="fas '+(tutup?'fa-lock':'fa-lock-open')+'" aria-hidden="true"></i>'+(tutup?'Ditutup':'Terbuka')+'</span>'+
-      '<button type="button" class="btn '+(tutup?'primary':'danger')+'" id="dbUmum">'+(tutup?'Buka akses Umum':'Tutup akses Umum')+'</button></div></section>'+
+      '<button type="button" class="btn '+(tutup?'primary':'danger')+'" id="dbUmum">'+(tutup?'Buka layanan cetak untuk Umum':'Tutup layanan cetak untuk Umum')+'</button></div></section>'+
       '<section class="card"><h2><i class="fas fa-user-cog" aria-hidden="true"></i>Pengguna terdaftar</h2><p class="sub">Isi sheet <b>Akses</b>. Menghapus pengguna mengembalikannya ke profil Umum.</p>'+
       '<div class="tools"><input class="inp grow" id="dbCariAkses" type="search" placeholder="Cari email, nama, profil…" value="'+esc(cari.akses)+'"><button type="button" class="btn primary" id="dbTambahAkses"><i class="fas fa-user-plus" aria-hidden="true"></i>Tambah pengguna</button></div>'+
       (rows.length?'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Email</th><th>Nama</th><th>Profil</th><th>Aktif</th><th>Catatan</th><th></th></tr></thead><tbody>'+
@@ -210,10 +210,10 @@
     $('dbTambahAkses').addEventListener('click',function(){formAkses(null);});
     $('dbUmum').addEventListener('click',function(){
       var tutupBaru=!D.pengaturan.umumDitutup;
-      konfirmasi(tutupBaru?'Tutup akses Umum?':'Buka akses Umum?',
-        tutupBaru?'Semua akun yang tidak terdaftar di sheet Akses tidak akan bisa mencetak (termasuk Cetak Ringkas) sampai dibuka lagi. Pegawai terdaftar tidak terpengaruh.':'Akun yang tidak terdaftar kembali dapat Cetak Ringkas.',
-        tutupBaru?'Tutup akses Umum':'Buka akses Umum',tutupBaru,function(){
-          return kirim({aksi:'dash_pengaturan',umumDitutup:tutupBaru}).then(function(j){D.pengaturan=j.pengaturan;renderAkses();toast(tutupBaru?'Akses Umum ditutup.':'Akses Umum dibuka.');});
+      konfirmasi(tutupBaru?'Tutup layanan cetak untuk Umum?':'Buka layanan cetak untuk Umum?',
+        tutupBaru?'Semua akun yang tidak terdaftar di sheet Akses tidak akan bisa mencetak (termasuk Cetak Ringkas), tidak melihat tanda bidang bermasalah, dan tidak dapat mengambil SHP dari Drive sampai dibuka lagi. Pegawai terdaftar tidak terpengaruh.':'Akun yang tidak terdaftar kembali dapat Cetak Ringkas dan melihat tanda bidang bermasalah.',
+        tutupBaru?'Tutup layanan cetak':'Buka layanan cetak',tutupBaru,function(){
+          return kirim({aksi:'dash_pengaturan',umumDitutup:tutupBaru}).then(function(j){D.pengaturan=j.pengaturan;renderAkses();toast(tutupBaru?'Layanan cetak untuk Umum ditutup.':'Layanan cetak untuk Umum dibuka.');});
         });
     });
     $('dbMain').querySelectorAll('[data-ubah-akses]').forEach(function(b){b.addEventListener('click',function(){var e=b.getAttribute('data-ubah-akses');formAkses(D.akses.filter(function(r){return r.email===e;})[0]);});});
@@ -258,10 +258,10 @@
       return !q||(r.email+' '+r.nama+' '+r.profil+' '+r.catatan).toLowerCase().indexOf(q)>=0;
     });
     var tampil=rows.slice(0,300),terdaftar={};D.akses.forEach(function(a){terdaftar[a.email]=a.profil;});
-    var html='<section class="card"><h2><i class="fas fa-address-book" aria-hidden="true"></i>Buku Tamu</h2><p class="sub">Semua akun Google yang pernah masuk. <b>Blokir</b> membuat akun tidak dapat mencetak apa pun, termasuk pegawai terdaftar.</p>'+
+    var html='<section class="card"><h2><i class="fas fa-address-book" aria-hidden="true"></i>Buku Tamu</h2><p class="sub">Semua akun Google yang pernah masuk. <b>Blokir akun ini</b> hanya untuk satu akun: akun itu tidak dapat mencetak apa pun, tidak melihat tanda bidang bermasalah, dan tidak dapat mengambil SHP dari Drive, termasuk bila ia pegawai terdaftar.</p>'+
       '<div class="tools"><input class="inp grow" id="dbCariTamu" type="search" placeholder="Cari email atau nama…" value="'+esc(cari.tamu)+'">'+
       '<select class="sel" id="dbFilterTamu"><option value="semua"'+(filterTamu==='semua'?' selected':'')+'>Semua akun</option><option value="umum"'+(filterTamu==='umum'?' selected':'')+'>Hanya Umum</option><option value="blokir"'+(filterTamu==='blokir'?' selected':'')+'>Diblokir</option></select>'+
-      '<button type="button" class="btn danger" id="dbBlokirBaru"><i class="fas fa-ban" aria-hidden="true"></i>Blokir email</button></div>'+
+      '<button type="button" class="btn danger" id="dbBlokirBaru"><i class="fas fa-ban" aria-hidden="true"></i>Blokir akun lain</button></div>'+
       (tampil.length?'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Email</th><th>Nama</th><th>Profil</th><th>Terakhir masuk</th><th>Masuk</th><th>Status</th><th></th></tr></thead><tbody>'+
         tampil.map(function(r){
           var blok=r.status==='Blokir',pf=terdaftar[r.email]||'Umum';
@@ -269,7 +269,7 @@
             '<td data-l="Terakhir masuk" class="mut">'+tglJam(r.terakhir)+'</td><td data-l="Masuk" class="num">'+angka(r.jumlah)+'×</td>'+
             '<td data-l="Status">'+(blok?'<span class="badge red"><i class="fas fa-ban" aria-hidden="true"></i>Blokir</span>':'<span class="badge">Izinkan</span>')+'</td>'+
             '<td class="act">'+(terdaftar[r.email]?'':'<button type="button" class="btn sm" data-jadikan="'+esc(r.email)+'" title="Tambahkan ke sheet Akses"><i class="fas fa-user-plus" aria-hidden="true"></i>Beri akses</button> ')+
-            '<button type="button" class="btn sm'+(blok?'':' danger')+'" data-status="'+esc(r.email)+'" data-ke="'+(blok?'Izinkan':'Blokir')+'">'+(blok?'Buka blokir':'Blokir')+'</button></td></tr>';
+            '<button type="button" class="btn sm'+(blok?'':' danger')+'" data-status="'+esc(r.email)+'" data-ke="'+(blok?'Izinkan':'Blokir')+'">'+(blok?'Buka blokir':'Blokir akun ini')+'</button></td></tr>';
         }).join('')+'</tbody></table></div>'+(rows.length>tampil.length?'<div class="more">Menampilkan 300 dari '+angka(rows.length)+' akun. Persempit dengan pencarian.</div>':'')
         :'<div class="empty">'+(semua.length?'Tidak ada yang cocok.':'Belum ada akun yang masuk.')+'</div>')+'</section>';
     setMain(html);
@@ -279,7 +279,7 @@
     $('dbMain').querySelectorAll('[data-status]').forEach(function(b){b.addEventListener('click',function(){
       var email=b.getAttribute('data-status'),ke=b.getAttribute('data-ke');
       if(ke==='Blokir'&&(email===D.saya.email)){toast('Akun Anda sendiri tidak dapat diblokir.',true);return;}
-      konfirmasi((ke==='Blokir'?'Blokir ':'Buka blokir ')+email+'?',ke==='Blokir'?'Akun ini tidak akan dapat mencetak apa pun dan tidak melihat tanda bidang bermasalah.':'Akun kembali mendapat hak sesuai profilnya.',ke==='Blokir'?'Blokir':'Buka blokir',ke==='Blokir',function(){
+      konfirmasi((ke==='Blokir'?'Blokir ':'Buka blokir ')+email+'?',ke==='Blokir'?'Akun ini tidak akan dapat mencetak apa pun, tidak melihat tanda bidang bermasalah, dan tidak dapat mengambil SHP dari Drive.':'Akun kembali mendapat hak sesuai profilnya.',ke==='Blokir'?'Blokir akun ini':'Buka blokir',ke==='Blokir',function(){
         return kirim({aksi:'dash_tamu_status',email:email,status:ke}).then(function(j){D.tamu=j.tamu;render();toast(email+(ke==='Blokir'?' diblokir.':' dibuka blokirnya.'));});
       });
     });});
@@ -289,10 +289,10 @@
     });});
   }
   function formBlokir(){
-    modal('<h3 id="dbModalJudul">Blokir email</h3><p class="sub">Untuk akun yang perlu diblokir sebelum pernah masuk. Akun yang sudah ada di daftar cukup diblokir dari tabel.</p>'+
+    modal('<h3 id="dbModalJudul">Blokir akun lain</h3><p class="sub">Untuk akun yang perlu diblokir sebelum pernah masuk. Akun itu tidak dapat mencetak, tidak melihat tanda bidang bermasalah, dan tidak dapat mengambil SHP dari Drive. Akun yang sudah ada di daftar cukup diblokir dari tabel.</p>'+
       '<div class="form"><label class="full">Email Google<input class="inp" id="fEmail" type="email" autocomplete="off" placeholder="nama@gmail.com"></label>'+
       '<label class="full">Alasan (opsional)<input class="inp" id="fCatatan" maxlength="200"></label></div><div class="merr" id="fErr"></div>'+
-      '<div class="mact"><button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primary" id="fSimpan" style="background:var(--red);border-color:var(--red)">Blokir</button></div>');
+      '<div class="mact"><button type="button" class="btn" data-tutup>Batal</button><button type="button" class="btn primary" id="fSimpan" style="background:var(--red);border-color:var(--red)">Blokir akun ini</button></div>');
     $('fSimpan').addEventListener('click',function(){
       var email=$('fEmail').value.trim().toLowerCase();
       if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)){$('fErr').textContent='Alamat email tidak valid.';return;}
