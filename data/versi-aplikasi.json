@@ -1,9 +1,15 @@
 {
-  "versi": "8.3",
-  "pembaruan": 68,
-  "tanggal": "2026-12-22T12:15:28+08:00",
-  "commit": "4ab8e88",
+  "versi": "8.4",
+  "pembaruan": 69,
+  "tanggal": "2026-12-22T13:08:46+08:00",
+  "commit": "8b31112",
   "riwayat": [
+    {
+      "versi": "8.4",
+      "pembaruan": 69,
+      "tanggal": "2026-12-22T13:08:46+08:00",
+      "judul": "Dashboard: perjelas nama blokir akun dan tutup layanan cetak Umum"
+    },
     {
       "versi": "8.3",
       "pembaruan": 68,
@@ -117,12 +123,6 @@
       "pembaruan": 50,
       "tanggal": "2026-12-20T12:52:38+08:00",
       "judul": "Profil akses cetak lewat Google Sheet + Cetak Ringkas untuk umum"
-    },
-    {
-      "versi": "6.4",
-      "pembaruan": 49,
-      "tanggal": "2026-12-20T12:43:29+08:00",
-      "judul": "Halaman Kebijakan Privasi untuk verifikasi OAuth Google"
     }
   ]
 }
