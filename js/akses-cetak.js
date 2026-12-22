@@ -7,6 +7,8 @@
  *   Pegawai Kantah                  → + Cetak hasil analisis lengkap dan Cetak 1 Halaman
  *   Peta Analisis / Telaah Spasial  → + Peta Analisis / Peta Telaah Spasial
  *   Semua                           → semua jenis cetak
+ * Login yang sama dipakai untuk mengambil SHP dari Google Drive kantor (js/drive-shp.js). Apps Script
+ * memberi tahu apakah email itu termasuk orang yang dibagikan folder SHP (drive: true/false).
  * Setiap cetakan dicatat di sheet "Rekap" dan mendapat nomor register serta QR verifikasi
  * (verifikasi.html). Cetakan yang gagal dicatat diberi tanda "DRAF – TIDAK TERDAFTAR".
  *
@@ -22,7 +24,10 @@
   var CONFIG={
     SCRIPT_URL:'https://script.google.com/macros/s/AKfycbzuFGzO19l7My8zOXW-dJ7Y-3t60qflZhUpJjP_Ep-YxsG-s5dkgDoZI7Z28jNUPcoy/exec',
     CLIENT_ID:'215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com',
-    SCOPE:'openid email profile'
+    // Satu kali masuk untuk cetak dan untuk SHP di Google Drive kantor. drive.file hanya membuka berkas
+    // yang dipilih pengguna lewat Google Picker, bukan seluruh isi Drive.
+    SCOPE:'openid email profile https://www.googleapis.com/auth/drive.file',
+    DRIVE_SCOPE:'https://www.googleapis.com/auth/drive.file'
   };
   var GIS_URL='https://accounts.google.com/gsi/client';
   var KEY='sobatAksesCetak',SEGAR_MS=10*60*1000;
@@ -46,6 +51,7 @@
   function tokenBerlaku(s){return !!(s&&s.token&&Date.now()<s.exp-60000);}
   function profilSegar(s){return tokenBerlaku(s)&&s.profil&&Date.now()-(s.t||0)<SEGAR_MS;}
   function punya(s,izin){return !!(s&&s.izin&&s.izin.indexOf(izin)>=0);}
+  function adaScopeDrive(s){return !!(s&&s.scope&&String(s.scope).split(/\s+/).indexOf(CONFIG.DRIVE_SCOPE)>=0);}
 
   /* ---------- Google Identity Services ---------- */
   var gisPromise=null;
@@ -61,13 +67,13 @@
     return gisPromise;
   }
   // Harus dipanggil langsung dari klik agar jendela masuk Google tidak diblokir.
-  function mintaToken(pilihAkun){
+  function mintaToken(pilihAkun,ekstra){
     return new Promise(function(res,rej){
-      var client=google.accounts.oauth2.initTokenClient({
+      var client=google.accounts.oauth2.initTokenClient(Object.assign({
         client_id:CONFIG.CLIENT_ID,scope:CONFIG.SCOPE,
         callback:function(r){if(!r||r.error){rej(new Error(r&&r.error==='access_denied'?'denied':'gagal'));return;}res(r);},
         error_callback:function(e){rej(new Error(e&&e.type==='popup_closed'?'closed':e&&e.type==='popup_failed_to_open'?'blocked':'gagal'));}
-      });
+      },ekstra||{}));
       client.requestAccessToken({prompt:pilihAkun?'select_account':''});
     });
   }
@@ -92,12 +98,14 @@
     var s=sesi();
     return panggil({aksi:'profil',token:s.token,nama:s.nama||'',masuk:!!masuk}).then(function(j){
       if(!j||!j.ok){var e=new Error('profil');e.pesan=(j&&j.pesan)||'Profil akses tidak dapat dibaca.';throw e;}
-      var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];n.t=Date.now();simpan(n);return n;
+      var n=sesi()||{};n.email=j.email;n.nama=j.nama||n.nama||j.email;n.profil=j.profil;n.izin=j.izin||[];
+      // drive: true = email ini dibagikan folder SHP kantor, false = tidak, null = belum diketahui (Apps Script lama).
+      n.drive=typeof j.drive==='boolean'?j.drive:null;n.t=Date.now();simpan(n);return n;
     });
   }
   function masukLalu(pilihAkun){
     return muatGis().then(function(){return mintaToken(pilihAkun);}).then(function(r){
-      var s={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000};simpan(s);
+      var s={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000,scope:r.scope||''};simpan(s);
       return fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+s.token}}).then(function(x){return x.ok?x.json():{};}).catch(function(){return {};})
         .then(function(u){var n=sesi();n.nama=u.name||'';n.email=u.email||'';simpan(n);return muatProfil(true);});
     });
@@ -111,6 +119,22 @@
   function keluar(){
     var s=sesi();simpan(null);
     if(s&&s.token&&window.google&&google.accounts&&google.accounts.oauth2)try{google.accounts.oauth2.revoke(s.token,function(){});}catch(_e){}
+    // Modul Drive menghapus salinan ZIP di perangkat saat pengguna keluar.
+    try{document.dispatchEvent(new CustomEvent('sobat:keluar'));}catch(_e){}
+  }
+  // Izin Drive untuk akun yang sudah masuk (mis. sesi lama sebelum login disatukan, atau izin Drive
+  // tidak dicentang di layar persetujuan Google). Akun yang sama diminta lewat login_hint.
+  function mintaIzinDrive(){
+    var s=sesi();
+    return muatGis().then(function(){
+      return mintaToken(false,{scope:CONFIG.DRIVE_SCOPE,include_granted_scopes:true,login_hint:s&&s.email||''});
+    }).then(function(r){
+      var lama=sesi()||{};
+      var n={token:r.access_token,exp:Date.now()+(Number(r.expires_in)||3600)*1000,scope:r.scope||'',nama:lama.nama||'',email:lama.email||''};
+      simpan(n);
+      // Profil dibaca ulang dengan token baru, sehingga bila akun yang dipilih berbeda, profilnya ikut benar.
+      return muatProfil(false);
+    });
   }
 
   /* ---------- Dialog ---------- */
@@ -165,6 +189,7 @@
   function layarMasuk(jenis,pesan){
     buka('<div class="sa-ico"><i class="fas fa-user-lock" aria-hidden="true"></i></div><h2 id="saTitle">Masuk untuk Mencetak</h2>'+
       '<p>'+(jenis?esc(NAMA[jenis])+' memerlukan akun Google.':'Masuk dengan akun Google untuk membuka fitur cetak sesuai profil akses Anda.')+' Setiap cetakan dicatat dan diberi nomor register. Yang dibaca dari akun Anda hanya nama dan alamat email.</p>'+
+      '<p>Login yang sama dipakai untuk mengambil SHP dari Google Drive kantor bila akun Anda terdaftar. Izin Google Drive hanya membuka berkas yang Anda pilih sendiri.</p>'+
       '<div class="sa-msg" id="saMsg" role="status" aria-live="polite">'+esc(pesan||'')+'</div>'+
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="masuk">'+G_SVG+'Masuk dengan Google</button></div>');
     muatGis().catch(function(){});
@@ -208,7 +233,8 @@
     var s=sesi();
     buka('<div class="sa-ico"><i class="fas fa-user-check" aria-hidden="true"></i></div><h2 id="saTitle">'+esc(s&&(s.nama||s.email)||'Akun cetak')+'</h2>'+
       '<p>'+esc(s&&s.email||'')+' • profil <b>'+esc(s&&s.profil||'Umum')+'</b></p>'+
-      '<ul class="sa-list sa-hak">'+HAK.map(function(h){var ok=punya(s,h[0]);return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+esc(h[1])+'</li>';}).join('')+'</ul>'+
+      '<ul class="sa-list sa-hak">'+HAK.map(function(h){var ok=punya(s,h[0]);return '<li class="'+(ok?'ok':'no')+'">'+(ok?'✓ ':'✕ ')+esc(h[1])+'</li>';}).join('')+
+        (s&&typeof s.drive==='boolean'?'<li class="'+(s.drive?'ok':'no')+'">'+(s.drive?'✓ ':'✕ ')+'Ambil SHP dari Google Drive kantor</li>':'')+'</ul>'+
       (punya(s,'lengkap')?'':'<div class="sa-note">Cetak lengkap, Peta Analisis, dan Telaah Spasial diberikan kepada petugas Kantor Pertanahan oleh admin SOBAT TARU.</div>')+
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="keluar">Keluar</button><button type="button" class="sa-btn primary" data-sa="batal">Tutup</button></div>');
   }
@@ -351,8 +377,8 @@
       btn.title=masuk?'Akun cetak: '+s.email+' ('+s.profil+')':'Masuk dengan Google untuk mencetak';
     });
     // Modul lain (mis. js/bidang-bermasalah.js) diberi tahu saat akun masuk/keluar atau profil berubah.
-    var jejak=on?(masuk?s.email+'|'+s.profil+'|'+(s.izin||[]).join(','):'anon'):'off';
-    if(jejak!==jejakAkses){jejakAkses=jejak;setTimeout(function(){try{document.dispatchEvent(new CustomEvent('sobat:akses',{detail:{masuk:masuk,profil:masuk?s.profil:''}}));}catch(_e){}},0);}
+    var jejak=on?(masuk?s.email+'|'+s.profil+'|'+(s.izin||[]).join(',')+'|'+s.drive+'|'+adaScopeDrive(s):'anon'):'off';
+    if(jejak!==jejakAkses){jejakAkses=jejak;setTimeout(function(){try{document.dispatchEvent(new CustomEvent('sobat:akses',{detail:{masuk:masuk,profil:masuk?s.profil:'',email:masuk?s.email:'',drive:masuk?s.drive:null}}));}catch(_e){}},0);}
   }
   function pasangUi(){
     var st=document.createElement('style');st.textContent=uiCss;document.head.appendChild(st);
@@ -388,7 +414,23 @@
     var s=sesi();if(!aktif()||!tokenBerlaku(s))return Promise.reject(new Error('belum-masuk'));
     return panggil(Object.assign({},body,{token:s.token,nama:s.nama||''}));
   }
-  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,izin:izin,sudahMasuk:sudahMasuk,kirim:kirim,_config:CONFIG};
+  /* ---------- Dipakai js/drive-shp.js: satu login untuk cetak dan SHP Drive ---------- */
+  // akunDrive() → null bila belum masuk, selain itu {email, nama, profil, drive, token, izinDrive}.
+  //   drive     : true/false/null (akun dibagikan folder SHP kantor menurut Apps Script)
+  //   izinDrive : token ini sudah membawa izin drive.file
+  function akunDrive(){
+    var s=sesi();if(!aktif()||!tokenBerlaku(s)||!s.profil)return null;
+    return {email:s.email,nama:s.nama,profil:s.profil,drive:typeof s.drive==='boolean'?s.drive:null,token:s.token,exp:s.exp,izinDrive:adaScopeDrive(s)};
+  }
+  // masukGoogle(pilihAkun): buka jendela masuk Google langsung (tanpa dialog cetak). Harus dari klik.
+  function masukGoogle(pilihAkun){
+    if(!aktif())return Promise.reject(new Error('nonaktif'));
+    return masukLalu(!!pilihAkun).then(function(){return akunDrive();});
+  }
+  // Token ditolak Google (401): sesi dianggap berakhir.
+  function tokenBasi(){var s=sesi();if(s){s.exp=0;simpan(s);}}
+  window.sobatAkses={aktif:aktif,bukaAkun:bukaAkun,minta:minta,daftar:daftar,stempel:stempel,keluar:keluar,akunTeks:akunTeks,izin:izin,sudahMasuk:sudahMasuk,kirim:kirim,
+    akunDrive:akunDrive,masukGoogle:masukGoogle,mintaIzinDrive:function(){return mintaIzinDrive().then(function(){return akunDrive();});},tokenBasi:tokenBasi,pesanMasuk:pesanMasuk,muatGis:muatGis,_config:CONFIG};
 
   /* ---------- Pasang ke fitur cetak yang sudah ada ---------- */
   // Peta Analisis & Peta Telaah memanggil window.sobatKunci.minta(nama, lanjut).

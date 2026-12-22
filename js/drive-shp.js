@@ -10,6 +10,10 @@
  * diteruskan ke alur "Unggah SHP/KML" yang sama (input #uploadFile), jadi analisis,
  * Eksplorasi Bidang, Peta Telaah dll. bekerja seperti unggah biasa.
  *
+ * Login: bila profil akses cetak aktif (js/akses-cetak.js), tombol ini memakai login Google yang sama
+ * dengan profil cetak, jadi tidak perlu masuk dua kali. Apps Script memberi tahu apakah akun itu
+ * dibagikan folder SHP; bila tidak, kotak unggah menampilkan pesannya dan tombol Drive dinonaktifkan.
+ *
  * Keamanan: tidak ada client secret di sini. Akses dibatasi oleh Google:
  *   1) akun harus terdaftar sebagai Test user di Google Auth Platform (selama status Testing), dan
  *   2) folder Drive harus dibagikan ke akun tersebut.
@@ -76,7 +80,32 @@
   function preload(){if(preloaded)return;preloaded=true;loadGis().catch(function(){});loadPicker().catch(function(){});}
 
   /* ---------- Masuk dengan Google ---------- */
+  // Login bersama dengan profil cetak (js/akses-cetak.js) bila modul itu aktif.
+  function bersama(){var a=window.sobatAkses;return !!(a&&a.aktif&&a.aktif()&&a.akunDrive);}
+  function errAkses(){var e=new Error('akses');e.tanpaAkses=true;return e;}
+  function pakaiAkun(akun){
+    if(!akun)throw new Error('gagal');
+    if(akun.drive===false){token=null;throw errAkses();}
+    token=akun.token;tokenExpiry=akun.exp||Date.now()+3600000;userEmail=akun.email||userEmail;
+    renderAccount();
+    return token;
+  }
+  function getTokenBersama(){
+    var A=window.sobatAkses,akun=A.akunDrive();
+    if(!akun)return A.masukGoogle(false).then(function(a){
+      // Izin Drive tidak dicentang di layar persetujuan Google: minta sekali lagi pada klik berikutnya.
+      if(a&&a.drive!==false&&!a.izinDrive){var e=new Error('izin-drive');throw e;}
+      return pakaiAkun(a);
+    });
+    if(akun.drive===false)return Promise.reject(errAkses());
+    if(akun.izinDrive)return Promise.resolve(pakaiAkun(akun));
+    return A.mintaIzinDrive().then(function(a){
+      if(a&&a.drive!==false&&!a.izinDrive)throw new Error('denied');
+      return pakaiAkun(a);
+    });
+  }
   function getToken(){
+    if(bersama())return getTokenBersama();
     if(token&&Date.now()<tokenExpiry-60000)return Promise.resolve(token);
     return loadGis().then(function(){
       return new Promise(function(resolve,reject){
@@ -101,6 +130,7 @@
       .catch(function(){});
   }
   function signOut(){
+    if(bersama()){window.sobatAkses.keluar();toast('Sudah keluar dari akun Google.');return;}
     var t=token;token=null;tokenExpiry=0;userEmail='';catalogs={};renderAccount();
     idbClear();
     if(t&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(t,function(){});
@@ -110,7 +140,10 @@
     var m=err&&err.message;
     if(m==='closed')return 'Jendela masuk Google ditutup sebelum selesai.';
     if(m==='blocked')return 'Jendela masuk Google diblokir peramban. Izinkan pop-up untuk situs ini lalu coba lagi.';
-    if(m==='denied')return 'Akses ditolak. Pastikan akun Google Anda sudah didaftarkan admin SOBAT TARU.';
+    if(m==='denied')return 'Izin Google Drive tidak diberikan, jadi SHP kantor tidak bisa dibuka.';
+    if(m==='izin-drive')return 'Anda sudah masuk, tetapi izin Google Drive belum dicentang. Tekan tombol Google Drive sekali lagi lalu izinkan.';
+    if(m==='akses')return 'Akun '+(userEmail||'ini')+' tidak punya akses ke SHP di Google Drive kantor. Unggah SHP dari perangkat tetap bisa.';
+    if(m==='profil')return (err&&err.pesan)||'Profil akun tidak dapat dibaca. Coba lagi.';
     return 'Gagal masuk dengan Google. Periksa koneksi internet lalu coba lagi.';
   }
 
@@ -210,7 +243,7 @@
   function driveMeta(file){
     var url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?fields=id,name,size,version,modifiedTime,md5Checksum&supportsAllDrives=true';
     return fetch(url,{headers:{Authorization:'Bearer '+token}}).then(function(resp){
-      if(resp.status===401){token=null;throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
+      if(resp.status===401){dropToken();throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
       if(resp.status===403||resp.status===404)throw new Error('Akun ini tidak punya akses ke '+file.name+'. Minta admin membagikan folder SOBAT TARU ke akun Anda.');
       if(!resp.ok)throw new Error('Gagal membaca info berkas dari Google Drive (kode '+resp.status+').');
       return resp.json();
@@ -236,12 +269,14 @@
     });
   }
 
+  function dropToken(){token=null;tokenExpiry=0;if(bersama()&&window.sobatAkses.tokenBasi)window.sobatAkses.tokenBasi();}
+
   /* ---------- Unduh dari Drive ---------- */
   function download(file,step){
     step=step||{from:10,to:30,label:''};
     var url='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(file.id)+'?alt=media&supportsAllDrives=true';
     return fetch(url,{headers:{Authorization:'Bearer '+token}}).then(function(resp){
-      if(resp.status===401){token=null;throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
+      if(resp.status===401){dropToken();throw new Error('Sesi Google berakhir. Tekan tombol Google Drive lagi untuk masuk ulang.');}
       if(resp.status===403||resp.status===404)throw new Error('Akun ini tidak punya akses ke berkas tersebut. Minta admin membagikan folder SOBAT TARU ke akun Anda.');
       if(!resp.ok)throw new Error('Unduhan dari Google Drive gagal (kode '+resp.status+').');
       var total=Number(resp.headers.get('Content-Length'))||file.size||0;
@@ -336,6 +371,10 @@
     '.sd-btn:hover{background:#f2f8f6;border-color:#0f7a63}.sd-btn:disabled{opacity:.55;cursor:wait}.sd-btn svg{width:18px;height:18px;flex:none}'+
     '.sd-note{margin:0;color:#6b7b76;font-size:11.5px;line-height:1.4;text-align:center}'+
     '.sd-acct{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#55665f;font-size:11px;line-height:1.35}.sd-acct[hidden]{display:none}'+
+    '.sd-status{margin:0;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.4;text-align:left}.sd-status[hidden]{display:none}'+
+    '.sd-status.ok{background:#e7f5ef;color:#0b5c49;border-left:3px solid #0f7a63}.sd-status.no{background:#fff6e5;color:#6b4a00;border-left:3px solid #e0a800}'+
+    '@keyframes sdFlash{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}.sd-status.flash{animation:sdFlash .35s 2}'+
+    '.sd-btn.is-locked{opacity:.55;cursor:not-allowed}.sd-btn.is-locked:hover{background:#fff;border-color:#c9d6d2}.sd-links{display:flex;gap:10px}.sd-link[hidden]{display:none}'+
     '.sd-acct b{color:#0d6655;word-break:break-all}.sd-link{border:0;background:none;color:#0f7a63;font:700 11px Arial,sans-serif;text-decoration:underline;cursor:pointer;padding:2px 0;white-space:nowrap}'+
     '.sd-shell{position:fixed;inset:0;z-index:31000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,30,26,.6)}.sd-shell.open{display:flex}'+
     '.sd-card{display:flex;flex-direction:column;width:min(460px,100%);max-height:86vh;border-radius:16px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.34);font-family:Arial,sans-serif;overflow:hidden}'+
@@ -465,7 +504,7 @@
     if(btn)btn.disabled=true;
     var hadToken=!!token;
     getToken().then(function(){
-      if(!hadToken||!userEmail)fetchEmail();
+      if(!bersama()&&(!hadToken||!userEmail))fetchEmail();
       return openPicker();
     }).then(function(files){
       if(btn)btn.disabled=false;
@@ -478,7 +517,10 @@
     }).catch(function(err){
       if(btn)btn.disabled=false;
       var m=err&&err.message;
-      if(m==='closed'||m==='blocked'||m==='denied'||m==='gagal'){fail(loginMessage(err));return;}
+      // Tanpa akses: pesannya sudah tampil di kotak status di bawah tombol, tidak perlu diulang di bilah proses.
+      if(m==='akses'&&bersama()){renderAccount();sorot();return;}
+      if(m==='akses'||m==='izin-drive'||m==='profil'){renderAccount();fail(loginMessage(err));return;}
+      if(m==='closed'||m==='blocked'||m==='denied'||m==='gagal'||m==='gis'){fail(window.sobatAkses&&window.sobatAkses.pesanMasuk&&m==='gis'?window.sobatAkses.pesanMasuk(err):loginMessage(err));return;}
       fail(m||'Gagal memuat dari Google Drive.');
     });
   }
@@ -487,9 +529,29 @@
   var G_ICON='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
   function renderAccount(){
     var row=$('sdAcct');if(!row)return;
-    row.hidden=!token;
-    var who=$('sdWho');if(who)who.innerHTML=userEmail?'Masuk sebagai <b>'+esc(userEmail)+'</b>':'Sudah masuk dengan Google';
+    var who=$('sdWho'),note=$('sdNote'),stat=$('sdStatus'),btn=$('sdDriveBtn'),ganti=$('sdSwitch');
+    if(bersama()){
+      var a=window.sobatAkses.akunDrive();
+      row.hidden=!a;if(ganti)ganti.hidden=!a;
+      if(note)note.hidden=!!a;
+      if(a&&who)who.innerHTML='Masuk sebagai <b>'+esc(a.email)+'</b>';
+      if(stat){
+        stat.className='sd-status';
+        if(a&&a.drive===true){stat.hidden=false;stat.classList.add('ok');stat.textContent='Akun ini punya akses SHP di Google Drive kantor.';}
+        else if(a&&a.drive===false){stat.hidden=false;stat.classList.add('no');stat.textContent='Akun ini tidak punya akses SHP di Google Drive kantor. Unggah SHP dari perangkat tetap bisa.';}
+        else stat.hidden=true;
+      }
+      if(btn){
+        var tolak=!!(a&&a.drive===false);
+        btn.classList.toggle('is-locked',tolak);btn.setAttribute('aria-disabled',tolak?'true':'false');
+        var lbl=btn.querySelector('span');if(lbl)lbl.textContent=a?'Ambil SHP dari Google Drive kantor':'Masuk & ambil SHP dari Google Drive kantor';
+      }
+      return;
+    }
+    row.hidden=!token;if(ganti)ganti.hidden=true;if(stat)stat.hidden=true;
+    if(who)who.innerHTML=userEmail?'Masuk sebagai <b>'+esc(userEmail)+'</b>':'Sudah masuk dengan Google';
   }
+  function sorot(){var st=$('sdStatus');if(!st||st.hidden)return;st.classList.remove('flash');void st.offsetWidth;st.classList.add('flash');}
   function toast(text){
     var t=$('sobatToolToast');
     if(t){t.textContent=text;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},2600);}
@@ -502,11 +564,27 @@
     wrap.className='sd-drive';
     wrap.innerHTML='<div class="sd-or">atau</div>'+
       '<button id="sdDriveBtn" class="sd-btn" type="button" title="Masuk dengan akun Google yang terdaftar, lalu pilih ZIP Shapefile dari folder SOBAT TARU">'+G_ICON+'<span>Ambil SHP dari Google Drive kantor</span></button>'+
-      '<p class="sd-note">Khusus akun Gmail yang terdaftar.</p>'+
-      '<div id="sdAcct" class="sd-acct" hidden><span id="sdWho"></span><button id="sdLogout" class="sd-link" type="button">Keluar</button></div>';
+      '<p id="sdNote" class="sd-note">Khusus akun Gmail yang terdaftar.</p>'+
+      '<p id="sdStatus" class="sd-status" role="status" aria-live="polite" hidden></p>'+
+      '<div id="sdAcct" class="sd-acct" hidden><span id="sdWho"></span><span class="sd-links"><button id="sdSwitch" class="sd-link" type="button" hidden>Ganti akun</button><button id="sdLogout" class="sd-link" type="button">Keluar</button></span></div>';
     drop.parentNode.insertBefore(wrap,drop.nextSibling);
-    $('sdDriveBtn').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(box.classList.contains('is-processing'))return;start();});
+    $('sdDriveBtn').addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();if(box.classList.contains('is-processing'))return;
+      if(this.classList.contains('is-locked')){sorot();return;}
+      start();
+    });
     $('sdLogout').addEventListener('click',function(e){e.preventDefault();e.stopPropagation();signOut();});
+    $('sdSwitch').addEventListener('click',function(e){
+      e.preventDefault();e.stopPropagation();if(!bersama())return;
+      var A=window.sobatAkses;A.keluar();
+      A.masukGoogle(true).then(function(){renderAccount();var a=A.akunDrive();if(a&&a.drive!==false)toast('Masuk sebagai '+a.email+'.');})
+        .catch(function(err){renderAccount();if(err&&err.message!=='closed')fail(loginMessage(err));});
+    });
+    // Akun dari login profil cetak: tampilkan status akses SHP Drive tanpa perlu menekan tombol.
+    document.addEventListener('sobat:akses',renderAccount);
+    // Keluar dari akun (di mana pun) menghapus salinan ZIP Drive di perangkat.
+    document.addEventListener('sobat:keluar',function(){token=null;tokenExpiry=0;userEmail='';catalogs={};idbClear();renderAccount();});
+    renderAccount();
     wrap.addEventListener('mouseenter',preload);wrap.addEventListener('touchstart',preload,{passive:true});
     new MutationObserver(function(){if(box.classList.contains('open'))preload();}).observe(box,{attributes:true,attributeFilter:['class']});
     if(box.classList.contains('open'))preload();
@@ -514,9 +592,9 @@
 
   window.sobatDrive={config:CONFIG,start:start,signOut:signOut,
     // Dipakai layer Bidang Tanah (js/bidang-tanah.js): token Google yang sama, tanpa masuk dua kali.
-    getToken:function(){var had=!!token;return getToken().then(function(t){if(!had||!userEmail)fetchEmail();return t;});},
-    hasToken:function(){return !!(token&&Date.now()<tokenExpiry-60000);},
-    dropToken:function(){token=null;tokenExpiry=0;},
+    getToken:function(){var had=!!token;return getToken().then(function(t){if(!bersama()&&(!had||!userEmail))fetchEmail();return t;});},
+    hasToken:function(){if(bersama()){var a=window.sobatAkses.akunDrive();return !!(a&&a.izinDrive&&a.drive!==false);}return !!(token&&Date.now()<tokenExpiry-60000);},
+    dropToken:dropToken,
     pickOne:function(title){return getToken().then(function(){return pickOne(title);});},
     preload:preload,
     loginMessage:loginMessage,
