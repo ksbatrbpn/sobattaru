@@ -24,9 +24,10 @@
   var CONFIG={
     SCRIPT_URL:'https://script.google.com/macros/s/AKfycbzuFGzO19l7My8zOXW-dJ7Y-3t60qflZhUpJjP_Ep-YxsG-s5dkgDoZI7Z28jNUPcoy/exec',
     CLIENT_ID:'215764276450-da9eusoo0cj74jkitj5md7nrlvpideqa.apps.googleusercontent.com',
-    // Satu kali masuk untuk cetak dan untuk SHP di Google Drive kantor. drive.file hanya membuka berkas
-    // yang dipilih pengguna lewat Google Picker, bukan seluruh isi Drive.
-    SCOPE:'openid email profile https://www.googleapis.com/auth/drive.file',
+    // Login biasa hanya nama & email. Izin drive.file (hanya berkas yang dipilih lewat Google Picker)
+    // diminta untuk akun yang sama saat tombol Google Drive ditekan, karena selama aplikasi OAuth masih
+    // berstatus Testing, Google menolak akun non-test user yang dimintai izin Drive.
+    SCOPE:'openid email profile',
     DRIVE_SCOPE:'https://www.googleapis.com/auth/drive.file'
   };
   var GIS_URL='https://accounts.google.com/gsi/client';
@@ -189,7 +190,7 @@
   function layarMasuk(jenis,pesan){
     buka('<div class="sa-ico"><i class="fas fa-user-lock" aria-hidden="true"></i></div><h2 id="saTitle">Masuk untuk Mencetak</h2>'+
       '<p>'+(jenis?esc(NAMA[jenis])+' memerlukan akun Google.':'Masuk dengan akun Google untuk membuka fitur cetak sesuai profil akses Anda.')+' Setiap cetakan dicatat dan diberi nomor register. Yang dibaca dari akun Anda hanya nama dan alamat email.</p>'+
-      '<p>Login yang sama dipakai untuk mengambil SHP dari Google Drive kantor bila akun Anda terdaftar. Izin Google Drive hanya membuka berkas yang Anda pilih sendiri.</p>'+
+      '<p>Login yang sama dipakai untuk mengambil SHP dari Google Drive kantor bila akun Anda terdaftar; izin Google Drive baru diminta saat Anda membukanya.</p>'+
       '<div class="sa-msg" id="saMsg" role="status" aria-live="polite">'+esc(pesan||'')+'</div>'+
       '<div class="sa-actions"><button type="button" class="sa-btn" data-sa="batal">Batal</button><button type="button" class="sa-btn primary" data-sa="masuk">'+G_SVG+'Masuk dengan Google</button></div>');
     muatGis().catch(function(){});
